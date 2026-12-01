@@ -189,7 +189,7 @@ export interface BenchResults {
      * exhausted; the results are incomplete (the issues it left are
      * `not-run:quota`).
      */
-    stopped: null | 'max-requests' | 'max-credits' | 'max-minutes' | 'interrupted' | 'run-error' | 'quota-exceeded';
+    stopped: null | BenchStopReason;
     /** Usage the budget ledger recorded over the bench (live; null in fake mode). */
     ledger: {
         premiumRequests: number;
@@ -199,6 +199,9 @@ export interface BenchResults {
     issues: BenchIssueResult[];
     totals: BenchTotals;
 }
+/** Every value of BenchResults.stopped but null (readBenchResults refuses any other). */
+export declare const BENCH_STOP_REASONS: readonly ["max-requests", "max-credits", "max-minutes", "interrupted", "run-error", "quota-exceeded"];
+export type BenchStopReason = typeof BENCH_STOP_REASONS[number];
 /** The outcome of an issue the bench did not finish because the Copilot quota ran out: neither a pass nor a failure. */
 export declare const QUOTA_NOT_RUN = "not-run:quota";
 /** Whether a run state is parked on the exhausted Copilot quota. */

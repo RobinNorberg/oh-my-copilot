@@ -741,8 +741,9 @@ export function factoryRunCommand(deps: FactoryRunDeps = defaultFactoryRunDeps):
           if (!json) console.log(`run ${index + 1}: exit ${r.exitCode}${r.next !== null ? ` #${r.next}` : ''}: ${plainText(r.message)}`);
         },
       });
-      const summary = `--parallel ${n}: ${result.children.length} run(s) ended${result.interrupted ? ' (stopped by a signal)' : ''}; exit ${result.exitCode}`;
-      if (json) console.log(JSON.stringify({ ok: result.exitCode === 0, parallel: n, interrupted: result.interrupted, exitCode: result.exitCode, children: result.children.map((c) => ({ index: c.index, exitCode: c.exitCode, next: c.next, message: plainText(c.message) })), message: summary }, null, 2));
+      const quota = result.quotaStopped ? ' (no new run started after one parked at quota-exceeded: the Copilot quota is exhausted; rerun after it resets)' : '';
+      const summary = `--parallel ${n}: ${result.children.length} run(s) ended${result.interrupted ? ' (stopped by a signal)' : ''}${quota}; exit ${result.exitCode}`;
+      if (json) console.log(JSON.stringify({ ok: result.exitCode === 0, parallel: n, interrupted: result.interrupted, quotaStopped: result.quotaStopped, exitCode: result.exitCode, children: result.children.map((c) => ({ index: c.index, exitCode: c.exitCode, next: c.next, message: plainText(c.message) })), message: summary }, null, 2));
       else console.log(summary);
       return result.exitCode;
     } finally {

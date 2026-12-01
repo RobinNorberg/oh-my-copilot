@@ -318,7 +318,7 @@ export function defaultPollHealScan(exec: Exec, config: (root: string) => { conf
  * the item it took (null: none). Never rejects.
  */
 /** `issue`: run that item (`omg factory run <issue>`) instead of `--next` (omg factory bench picks its own items). */
-export type PollAutoStart = (o: { root: string; parallel?: number; issue?: number; args?: readonly string[] }) => Promise<{ exitCode: number; parsed: boolean; next: number | null; message: string }>;
+export type PollAutoStart = (o: { root: string; parallel?: number; issue?: number; args?: readonly string[] }) => Promise<{ exitCode: number; parsed: boolean; next: number | null; message: string; gate?: string }>;
 
 /** Null when there is budget headroom for one more run; otherwise why not. */
 export type PollBudget = (root: string) => string | null;
@@ -351,17 +351,32 @@ export function autoStartTimeoutMs(limits: FactoryRunLimits): number {
  * documents (src/cli/commands/factory.ts), which all carry `message` or
  * `error`. Anything else is not parsed.
  */
-export function parseRunNextOutcome(stdout: string): { parsed: boolean; next: number | null; message: string } {
+export function parseRunNextOutcome(stdout: string): RunNextOutcome {
   let raw: unknown;
   try {
     raw = JSON.parse(stdout);
   } catch {
     raw = undefined;
   }
-  const o = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as { next?: unknown; message?: unknown; error?: unknown };
+  const o = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as { next?: unknown; message?: unknown; error?: unknown; gate?: unknown };
   const text = typeof o.message === 'string' ? o.message : typeof o.error === 'string' ? o.error : undefined;
   if (text === undefined) return { parsed: false, next: null, message: 'no outcome on stdout' };
-  return { parsed: true, next: Number.isSafeInteger(o.next) && (o.next as number) > 0 ? o.next as number : null, message: text };
+  // The park's gate name (a run that parked), only as a plain gate token.
+  const gate = o.gate && typeof o.gate === 'object' ? (o.gate as { name?: unknown }).name : undefined;
+  return {
+    parsed: true,
+    next: Number.isSafeInteger(o.next) && (o.next as number) > 0 ? o.next as number : null,
+    message: text,
+    ...(typeof gate === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(gate) ? { gate } : {}),
+  };
+}
+
+/** One `omg factory run` child's outcome as its JSON stdout gives it; `gate`: the park's name when the run parked. */
+export interface RunNextOutcome {
+  parsed: boolean;
+  next: number | null;
+  message: string;
+  gate?: string;
 }
 
 export interface PollAutoStartOptions {
@@ -399,7 +414,7 @@ export function defaultPollAutoStart(entry: string | undefined = process.argv[1]
     let timer: NodeJS.Timeout | undefined;
     let killer: NodeJS.Timeout | undefined;
     let unsubscribe = (): void => {};
-    const settle = (r: { exitCode: number; parsed: boolean; next: number | null; message: string }): void => {
+    const settle = (r: { exitCode: number; parsed: boolean; next: number | null; message: string; gate?: string }): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -432,7 +447,7 @@ export function defaultPollAutoStart(entry: string | undefined = process.argv[1]
         settle({ exitCode: code ?? 1, parsed: false, next: null, message: `omg factory run --next ran past its ${Math.round(timeoutMs / 60_000)} min limit and was stopped${ended}` });
         return;
       }
-      const out = truncated ? { parsed: false, next: null, message: `the outcome on stdout exceeded ${AUTO_START_MAX_STDOUT} bytes` } : parseRunNextOutcome(stdout);
+      const out: RunNextOutcome = truncated ? { parsed: false, next: null, message: `the outcome on stdout exceeded ${AUTO_START_MAX_STDOUT} bytes` } : parseRunNextOutcome(stdout);
       settle({ exitCode: code ?? 1, ...out, message: out.parsed ? out.message : `${out.message}${ended}` });
     });
     timer = setTimeout(() => {

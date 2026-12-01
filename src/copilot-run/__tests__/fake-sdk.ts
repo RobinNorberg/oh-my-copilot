@@ -13,9 +13,12 @@ import type { LoadedSdk, SdkSessionConfig, SpawnedStdioOptions } from '../../smo
  * `sandbox-weakened`: reports the session's sandbox still enabled but with outbound network allowed mid-turn, then answers and idles.
  * `quota`: the first model call fails with HTTP 402 (the runtime's model.call_failure with quotaSnapshots, model.turn_failed,
  * session.error errorType "quota"), then idles with no usage and no message, as a session on an exhausted quota does.
- * `error-recovered`: a rate-limit session.error, then a model call that succeeds (usage, message) and idle.
+ * `error-recovered`: a rate-limit session.error in turn 0, then a root turn 1 whose model call succeeds (usage, message) and idle.
+ * `subagent-after-quota`: `quota`, then a sub-agent's turn and successful call (envelope agentId) before idle.
+ * `log-error`: answers, then a timeline session.error (errorType mcp, no turnId, no status) before idle.
+ * `teardown-error`: answers and idles; a quota session.error arrives while the session disconnects.
  */
-export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered';
+export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered' | 'subagent-after-quota' | 'log-error' | 'teardown-error';
 
 /** The quota snapshots a 402 model call failure carries (the shape the runtime emitted; values are examples). */
 export const QUOTA_SNAPSHOTS = {
@@ -127,19 +130,29 @@ export function fakeSdk(behavior: FakeBehavior, calls: FakeCalls, sandbox: FakeS
     sessionId = `sess-${calls.sessions.length}`;
     rpc: never;
     constructor(private readonly cfg: SdkSessionConfig) { this.rpc = fakeSessionRpc(sandbox, calls, cfg.permissions.sandbox); }
-    private emit(type: string, data: Record<string, unknown> = {}) { this.cfg.events?.onEvent?.({ type, data }); }
+    private emit(type: string, data: Record<string, unknown> = {}, envelope: Record<string, unknown> = {}) { this.cfg.events?.onEvent?.({ type, data, ...envelope }); }
     async send({ prompt }: { prompt: string }) {
       calls.prompts.push(prompt);
       setTimeout(() => {
         if (behavior === 'hang') return;
-        if (behavior === 'quota') {
+        if (behavior === 'quota' || behavior === 'subagent-after-quota') {
+          this.emit('assistant.turn_start', { turnId: '0' });
           this.emit('model.call_failure', { model: 'gpt-test', statusCode: 402, errorCode: 'quota_exceeded', errorMessage: '{"message":"You have exceeded your monthly quota","code":"quota_exceeded"}', quotaSnapshots: QUOTA_SNAPSHOTS });
           this.emit('model.turn_failed', { kind: 'turn_failed', model: 'gpt-test', error: 'You have exceeded your monthly quota' });
-          this.emit('session.error', { errorType: 'quota', message: 'You have exceeded your monthly quota (Request ID: TEST:0000)', statusCode: 402, errorCode: 'quota_exceeded' });
+          this.emit('session.error', { errorType: 'quota', message: 'You have exceeded your monthly quota (Request ID: TEST:0000)', statusCode: 402, errorCode: 'quota_exceeded', turnId: '0' });
+          if (behavior === 'subagent-after-quota') {
+            // A sub-agent's turn and call on an unmetered model succeed; the root agent's call failed.
+            this.emit('assistant.turn_start', { turnId: '0', parentToolCallId: 'call-1' }, { agentId: 'sub-1' });
+            this.emit('assistant.usage', { initiator: 'sub-agent', model: 'gpt-free', copilotUsage: { totalNanoAiu: 0 } }, { agentId: 'sub-1' });
+          }
           this.emit('session.idle');
           return;
         }
-        if (behavior === 'error-recovered') this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited' });
+        if (behavior === 'error-recovered') {
+          this.emit('assistant.turn_start', { turnId: '0' });
+          this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited', turnId: '0' });
+          this.emit('assistant.turn_start', { turnId: '1' });
+        }
         if (behavior === 'sandbox-off') {
           this.emit('session.sandbox_state_changed', { incarnation: 1, revision: 2, config: this.cfg.permissions.sandbox ?? {}, configSource: 'session_flag', disabledForSession: true, autoApproveBypass: false, sessionOverride: false });
         }
@@ -153,11 +166,17 @@ export function fakeSdk(behavior: FakeBehavior, calls: FakeCalls, sandbox: FakeS
         }
         this.emit('assistant.usage', { initiator: 'user', model: 'gpt-test', copilotUsage: { totalNanoAiu: 1e9 } });
         this.emit('assistant.message', { content: 'Done.' });
+        // A timeline error (session.log at level error): no turnId, no status.
+        if (behavior === 'log-error') this.emit('session.error', { errorType: 'mcp', message: 'MCP server "docs" failed to start' });
         this.emit('session.idle');
       }, 5);
     }
     async abort() { setTimeout(() => this.emit('session.idle'), 1); }
-    async disconnect() { this.emit('session.shutdown', { totalPremiumRequests: 1, totalNanoAiu: 2e9, currentModel: 'gpt-test' }); }
+    async disconnect() {
+      // A model-call error that arrives while the session closes, after the outcome was decided.
+      if (behavior === 'teardown-error') this.emit('session.error', { errorType: 'quota', message: 'late quota error', statusCode: 402, errorCode: 'quota_exceeded', turnId: '1' });
+      this.emit('session.shutdown', { totalPremiumRequests: 1, totalNanoAiu: 2e9, currentModel: 'gpt-test' });
+    }
   }
   class Client {
     cliProcess = null;

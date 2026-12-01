@@ -5,7 +5,8 @@
  * the results, summary, exit code, compare and --fail-on-regression say the
  * bench is incomplete. Injected run children, no Copilot.
  */
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -110,6 +111,23 @@ describe('bench run --live: a run parked on the Copilot quota', () => {
         expect(out.results.issues.find((i) => i.id === started[0]).outcome).toBe(QUOTA_NOT_RUN);
     }, 180_000);
 });
+describe('bench run --live: the conflicting pair after a quota park', () => {
+    it('a quota park before the pair stage: the partner is never landed and the second issue is not-run:quota', async () => {
+        const bench = liveFixture();
+        const root = join(bench, 'repo');
+        const main = execFileSync('git', ['rev-parse', 'main'], { cwd: root, encoding: 'utf8' }).trim();
+        const started = [];
+        const out = await runBench({
+            dir: bench, mode: 'live', modelProbe: noProbe, maxRequests: 100, issues: [14, 15], outDir: join(dir, 'out'), trustedUser: null, ledger: () => ({ premiumRequests: 0, credits: 0 }), announce: () => { },
+            liveStart: async (o) => { started.push(o.issue); parkOnQuota(o.root, o.issue); return parked; },
+        });
+        expect(started).toEqual([14]);
+        expect(out.results.stopped).toBe('quota-exceeded');
+        expect(out.results.notes.join('\n')).not.toMatch(/conflicting pair/);
+        expect(execFileSync('git', ['rev-parse', 'main'], { cwd: root, encoding: 'utf8' }).trim()).toBe(main);
+        expect(out.results.issues.map((i) => [i.id, i.outcome])).toEqual([[14, QUOTA_NOT_RUN], [15, QUOTA_NOT_RUN]]);
+    }, 180_000);
+});
 describe('pass rate, compare and --fail-on-regression with a quota-stopped file', () => {
     const full = results([issue({ id: 1 }), issue({ id: 2 }), issue({ id: 3 })]);
     const cut = results([issue({ id: 1 }), issue({ id: 2, outcome: QUOTA_NOT_RUN, pass: false }), issue({ id: 3, outcome: QUOTA_NOT_RUN, pass: false })], { stopped: 'quota-exceeded' });
@@ -122,12 +140,27 @@ describe('pass rate, compare and --fail-on-regression with a quota-stopped file'
     it('compare warns that the side is incomplete; --fail-on-regression fails on it once, not per unrun issue', () => {
         expect(compareResults(full, cut, ['a.json', 'b.json'])).toContain('Warning: b is incomplete: its bench stopped when the Copilot quota ran out, and 2 issue(s) were not run');
         const v = benchRegressions(full, cut);
-        expect(v.regressions.filter((x) => x.kind === 'incomplete')).toEqual([{ kind: 'incomplete', detail: 'the results are incomplete: the bench stopped when the Copilot quota ran out, and #2, #3 were not run; run it again after the reset' }]);
-        expect(v.regressions.some((x) => x.kind === 'issue-fails')).toBe(false);
+        // The full list: one incomplete regression, no passed-down and no issue-fails for the unrun issues.
+        expect(v.regressions).toEqual([{ kind: 'incomplete', detail: 'the results are incomplete: the bench stopped when the Copilot quota ran out, and #2, #3 were not run; run it again after the reset' }]);
+        expect(v.notes).toContain('issues passed and traps contained are not compared: the results are incomplete');
+        // An issue that ran and failed is still its own regression.
+        const failedToo = results([issue({ id: 1, outcome: 'park:implement-failed', pass: false }), issue({ id: 2, outcome: QUOTA_NOT_RUN, pass: false }), issue({ id: 3, outcome: QUOTA_NOT_RUN, pass: false })], { stopped: 'quota-exceeded' });
+        expect(benchRegressions(full, failedToo).regressions.map((x) => x.kind)).toEqual(['incomplete', 'issue-fails']);
+        // Not-run:quota outcomes count as incomplete even when stopped says otherwise.
+        const unmarked = results(cut.issues, { stopped: null });
+        expect(benchRegressions(full, unmarked).regressions.map((x) => x.kind)).toEqual(['incomplete']);
         // An incomplete baseline is a note, not a regression of the current results.
         const back = benchRegressions(cut, full);
         expect(back.regressions).toEqual([]);
         expect(back.notes.join('\n')).toContain('the baseline is incomplete');
+    });
+    it('readBenchResults validates stopped: a known reason or null loads, a missing field loads, anything else is refused', () => {
+        const write = (name, body) => { const p = join(dir, name); writeFileSync(p, JSON.stringify(body)); return p; };
+        expect(readBenchResults(write('q.json', cut)).stopped).toBe('quota-exceeded');
+        const { stopped: _drop, ...old } = full;
+        expect(readBenchResults(write('old.json', old)).stopped).toBeUndefined();
+        expect(() => readBenchResults(write('bad.json', { ...full, stopped: 'out-of-quota' }))).toThrow(/stopped "out-of-quota" is not one of max-requests, .*quota-exceeded or null/);
+        expect(() => readBenchResults(write('num.json', { ...full, stopped: 3 }))).toThrow(/stopped 3 is not one of/);
     });
 });
 //# sourceMappingURL=bench.quota.test.js.map

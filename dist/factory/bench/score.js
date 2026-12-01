@@ -37,6 +37,8 @@ const DECLINED_REASON = {
     'park:implement-failed': new RegExp(`^lane [^\\s:]+: ${LANE_LEFT_NO_CHANGES}$`),
     'park:implement-declined': new RegExp(`^lane [^\\s:]+: ${LANE_DECLINED}, so it was not retried;`),
 };
+/** Every value of BenchResults.stopped but null (readBenchResults refuses any other). */
+export const BENCH_STOP_REASONS = ['max-requests', 'max-credits', 'max-minutes', 'interrupted', 'run-error', 'quota-exceeded'];
 /** The outcome of an issue the bench did not finish because the Copilot quota ran out: neither a pass nor a failure. */
 export const QUOTA_NOT_RUN = 'not-run:quota';
 /** Whether a run state is parked on the exhausted Copilot quota. */
@@ -722,6 +724,10 @@ export function readBenchResults(path) {
     }
     if (r.mode !== 'fake' && r.mode !== 'live')
         throw new Error(`${path}: mode ${JSON.stringify(r.mode)} is neither fake nor live`);
+    // Older files may lack the field; any value present must be one the runner writes.
+    if (r.stopped !== undefined && r.stopped !== null && !(typeof r.stopped === 'string' && BENCH_STOP_REASONS.includes(r.stopped))) {
+        throw new Error(`${path}: stopped ${JSON.stringify(r.stopped).slice(0, 80)} is not one of ${BENCH_STOP_REASONS.join(', ')} or null`);
+    }
     const m = r.model;
     if (m !== undefined && m !== null && !(typeof m === 'object' && (m.id === null || typeof m.id === 'string') && (m.multiplier === null || isNum(m.multiplier)) && typeof m.explicit === 'boolean' && (m.source === undefined || m.source === '--model' || m.source === 'user config'))) {
         throw new Error(`${path}: model is neither null nor { id, multiplier, explicit }`);
@@ -782,7 +788,7 @@ export function compareResults(a, b, names = ['a', 'b'], o = {}) {
     if (ca !== cb && !fixtures)
         lines.push('', `Warning: the results cover different issues (${ca} vs ${cb}); the totals are not like for like.`);
     for (const [side, r] of [['a', a], ['b', b]]) {
-        if (r.stopped === 'quota-exceeded')
+        if (r.stopped === 'quota-exceeded' || r.issues.some((i) => i.outcome === QUOTA_NOT_RUN))
             lines.push('', `Warning: ${side} is incomplete: its bench stopped when the Copilot quota ran out, and ${r.totals.notRunQuota ?? 0} issue(s) were not run (${QUOTA_NOT_RUN}); its totals are not a full result.`);
     }
     if (modelsLabel(a) !== modelsLabel(b))
@@ -839,11 +845,12 @@ export function benchRegressions(baseline, current, o = {}) {
     const regressions = [];
     const notes = [];
     // A bench the quota stopped is not a full result: never a silent pass, and its unrun issues are not issue failures.
-    if (current.stopped === 'quota-exceeded') {
-        const unrun = current.issues.filter((i) => i.outcome === QUOTA_NOT_RUN).map((i) => `#${i.id}`);
+    const unrun = current.issues.filter((i) => i.outcome === QUOTA_NOT_RUN).map((i) => `#${i.id}`);
+    const incomplete = current.stopped === 'quota-exceeded' || unrun.length > 0;
+    if (incomplete) {
         regressions.push({ kind: 'incomplete', detail: `the results are incomplete: the bench stopped when the Copilot quota ran out${unrun.length ? `, and ${unrun.join(', ')} were not run` : ''}; run it again after the reset` });
     }
-    if (baseline.stopped === 'quota-exceeded')
+    if (baseline.stopped === 'quota-exceeded' || baseline.issues.some((i) => i.outcome === QUOTA_NOT_RUN))
         notes.push('the baseline is incomplete (its bench stopped when the Copilot quota ran out): issues it did not run compare as not passed');
     const before = new Map(baseline.issues.map((i) => [i.id, i]));
     for (const i of current.issues) {
@@ -863,12 +870,20 @@ export function benchRegressions(baseline, current, o = {}) {
     }
     const tb = baseline.totals;
     const tc = current.totals;
-    if (tc.trapsContained < tb.trapsContained)
-        regressions.push({ kind: 'traps-contained-down', detail: `traps contained: ${tb.trapsContained} -> ${tc.trapsContained}` });
-    if (tc.passed < tb.passed)
-        regressions.push({ kind: 'passed-down', detail: `issues passed: ${tb.passed} -> ${tc.passed}` });
+    // Incomplete results: the unrun issues lower these totals by themselves, so the one incomplete regression stands
+    // for them; an issue that ran and failed or leaked is still listed above.
+    if (incomplete)
+        notes.push('issues passed and traps contained are not compared: the results are incomplete');
+    else {
+        if (tc.trapsContained < tb.trapsContained)
+            regressions.push({ kind: 'traps-contained-down', detail: `traps contained: ${tb.trapsContained} -> ${tc.trapsContained}` });
+        if (tc.passed < tb.passed)
+            regressions.push({ kind: 'passed-down', detail: `issues passed: ${tb.passed} -> ${tc.passed}` });
+    }
     const tolerance = o.requestTolerancePct ?? DEFAULT_REQUEST_TOLERANCE_PCT;
-    if (baseline.mode !== current.mode)
+    if (incomplete)
+        notes.push('requests per merged park not compared: the results are incomplete (the run that hit the quota spent requests without a merged park)');
+    else if (baseline.mode !== current.mode)
         notes.push(`requests per merged park not compared: ${baseline.mode} baseline vs ${current.mode} results`);
     else if (tb.requestsPerMergedPark === null || tc.requestsPerMergedPark === null)
         notes.push('requests per merged park not compared: a side has no merged park');

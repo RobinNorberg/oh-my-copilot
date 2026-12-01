@@ -63660,13 +63660,18 @@ function sessionErrorKind(errorType, statusCode, errorCode) {
   if (errorType === "quota" || statusCode === 402 || code === "quota_exceeded") return "quota";
   if (errorType === "rate_limit" || statusCode === 429 || code === "rate_limited") return "rate-limit";
   if (errorType === "authentication" || errorType === "authorization" || statusCode === 401 || statusCode === 403) return "auth";
+  if (code === "ai_credit_soft_cap_exhausted") return "credit-cap";
   return "other";
 }
+function sessionErrorEndsTurn(data, e2) {
+  return e2.kind !== "other" || typeof data.turnId === "string" && data.turnId !== "" || e2.statusCode !== void 0;
+}
 function sessionErrorOf(data, resetDate) {
-  const errorType = typeof data.errorType === "string" ? data.errorType : "unknown";
+  const errorType = typeof data.errorType === "string" && ERROR_TYPE.test(data.errorType) ? data.errorType : "unknown";
   const statusCode = typeof data.statusCode === "number" && Number.isInteger(data.statusCode) ? data.statusCode : void 0;
-  const errorCode = typeof data.errorCode === "string" && data.errorCode ? data.errorCode.slice(0, 80) : void 0;
-  const raw = typeof data.message === "string" && data.message.trim() ? data.message : `session.error ${errorType}`;
+  const errorCode = typeof data.errorCode === "string" && ERROR_CODE.test(data.errorCode) ? data.errorCode : void 0;
+  const text3 = typeof data.message === "string" ? data.message.replace(new RegExp("\\p{Cc}+", "gu"), " ") : "";
+  const raw = text3.trim() ? text3 : `session.error ${errorType}`;
   const message = raw.replace(/\s*\(Request ID: [^)]*\)\s*$/i, "").replace(/\s+/g, " ").trim().slice(0, MESSAGE_MAX);
   const kind = sessionErrorKind(errorType, statusCode, errorCode);
   return {
@@ -63700,15 +63705,17 @@ function quotaResetDate(data) {
   return void 0;
 }
 function describeSessionError(e2) {
-  const label = e2.kind === "quota" ? "Copilot quota exhausted" : e2.kind === "rate-limit" ? "Copilot rate limit" : e2.kind === "auth" ? "Copilot authentication failed" : `Copilot session error (${e2.errorType})`;
+  const label = e2.kind === "quota" ? "Copilot quota exhausted" : e2.kind === "rate-limit" ? "Copilot rate limit" : e2.kind === "auth" ? "Copilot authentication failed" : e2.kind === "credit-cap" ? "Copilot session AI-credit limit reached (the session's --max-ai-credits cap, not the account quota)" : `Copilot session error (${e2.errorType})`;
   const codes = [e2.statusCode !== void 0 ? `HTTP ${e2.statusCode}` : "", e2.errorCode ?? ""].filter(Boolean).join(" ");
   return `${label}${codes ? ` (${codes})` : ""}: ${e2.message}`;
 }
-var MESSAGE_MAX;
+var MESSAGE_MAX, ERROR_TYPE, ERROR_CODE;
 var init_session_error = __esm({
   "src/copilot-run/session-error.ts"() {
     "use strict";
     MESSAGE_MAX = 300;
+    ERROR_TYPE = /^[a-z_]{1,40}$/;
+    ERROR_CODE = /^[A-Za-z0-9_.-]{1,80}$/;
   }
 });
 
@@ -64450,6 +64457,8 @@ var init_job = __esm({
           finalText: null,
           error: null,
           sessionError: null,
+          rootTurnAfterError: false,
+          endedOnError: null,
           quotaResetDate: void 0,
           notes,
           usage: { premiumRequests: 0, credits: 0, measured: false },
@@ -64919,7 +64928,7 @@ var init_job = __esm({
               if (typeof data.content === "string" && data.content.trim()) job.finalText = scrubTokens(data.content, job.secrets);
               break;
             case "assistant.usage":
-              job.sessionError = null;
+              if (event.agentId === void 0 && job.rootTurnAfterError) job.sessionError = null;
               job.usage.credits += usageCredits(event);
               if (data.initiator === "user") job.usage.premiumRequests += 1;
               if (typeof data.model === "string" && !job.model) job.model = data.model;
@@ -64940,10 +64949,18 @@ var init_job = __esm({
               if (reset) job.quotaResetDate = reset;
               break;
             }
-            case "session.error":
-              job.sessionError = sessionErrorOf(data, job.quotaResetDate);
+            case "assistant.turn_start":
+              if (event.agentId === void 0 && data.parentToolCallId === void 0 && job.sessionError) job.rootTurnAfterError = true;
+              break;
+            case "session.error": {
+              const e2 = sessionErrorOf(data, job.quotaResetDate);
+              if (sessionErrorEndsTurn(data, e2)) {
+                job.sessionError = e2;
+                job.rootTurnAfterError = false;
+              }
               job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
               break;
+            }
             case "model.turn_failed":
               job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
               break;
@@ -65043,6 +65060,7 @@ var init_job = __esm({
           outcome = job.stopReason === "timeout" ? "timeout" : job.stopReason === "cancelled" ? "cancelled" : job.stopReason === "capped" || job.stopReason === "sandbox-escaped" || job.sandbox?.mode === "refused" ? "failed" : "completed";
           if (outcome === "completed" && job.sessionError) {
             outcome = "failed";
+            job.endedOnError = job.sessionError;
             job.error = describeSessionError(job.sessionError);
           }
           if (job.stopReason === "capped") job.error = `credit cap ${job.maxCredits} reached (${job.usage.credits.toFixed(2)} AI credits); the turn was aborted`;
@@ -65127,7 +65145,8 @@ var init_job = __esm({
           // Lane output reaches state, PR comments and the ledger from here: no token passes.
           finalText: job.finalText === null ? null : scrub(job.finalText),
           error: job.error === null ? null : scrub(job.error),
-          ...job.sessionError ? { sessionError: { ...job.sessionError, message: scrub(job.sessionError.message) } } : {},
+          // Only the error the job ended failed on: one emitted later (during teardown) never rides on another outcome.
+          ...job.endedOnError && job.status === "failed" ? { sessionError: { ...job.endedOnError, message: scrub(job.endedOnError.message) } } : {},
           usage,
           ...job.worktree ? { worktree: { ...job.worktree, baseCommit: job.baseCommit, removed: job.cleanedUp, ...job.headCommit ? { headCommit: job.headCommit } : {} } } : {},
           ...job.changes ? { changes: job.changes } : {},
@@ -78539,9 +78558,16 @@ function sandboxPark(result) {
 }
 function quotaPark(result, kind, laneId, resume) {
   const e2 = result.sessionError;
-  if (e2?.kind !== "quota") return null;
+  if (e2?.kind !== "quota" || result.state === "completed") return null;
   const reset = e2.resetDate ? ` The quota resets at ${e2.resetDate}.` : "";
-  return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e2)}); nothing was committed or pushed, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again with a new lane`;
+  return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e2)}); nothing was committed or pushed${laneChangesDiscarded(result, kind)}, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again from the start with a new lane`;
+}
+function laneChangesDiscarded(result, kind) {
+  if (kind === "review" || !result.changes) return "";
+  const files = [.../* @__PURE__ */ new Set([...result.changes.changedFiles, ...result.changes.untrackedFiles])];
+  if (files.length === 0) return "";
+  const shown = files.slice(0, 5).join(", ");
+  return `; the lane's uncommitted changes (${files.length} file${files.length === 1 ? "" : "s"}: ${shown}${files.length > 5 ? ", ..." : ""}) were discarded`;
 }
 function laneSandboxEnforced(s) {
   return !!s && s.unsandboxedCalls === 0 && !s.stateEscaped && (s.mode === "enforced" || s.mode === "read-only-no-shell" || s.mode === "refused");
@@ -81024,7 +81050,10 @@ ${this.state.plan?.text ?? ""}`, baseSha, (m) => this.o.warn?.(m));
         }
         const quota = quotaPark(result, lane.kind, lane.id, this.resume);
         if (quota) return this.gate(QUOTA_EXCEEDED_GATE, quota);
-        if (result.state !== "completed") return this.laneFailed(key, lane.kind, `lane ${lane.id} ended ${result.state}${result.error ? `: ${result.error}` : ""}`);
+        if (result.state !== "completed") {
+          const lost = result.sessionError ? laneChangesDiscarded(result, lane.kind) : "";
+          return this.laneFailed(key, lane.kind, `lane ${lane.id} ended ${result.state}${result.error ? `: ${result.error}` : ""}${lost}`);
+        }
         if (result.sandbox?.mode === "detect-only") {
           this.o.warn?.(`omg factory run: ${lane.kind} lane ${lane.id} ran without an OS sandbox (writeUnsandboxed "detect-only"${result.sandbox.reason ? `: ${result.sandbox.reason}` : ""})`);
         }

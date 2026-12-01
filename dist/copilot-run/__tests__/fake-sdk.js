@@ -91,21 +91,30 @@ export function fakeSdk(behavior, calls, sandbox = 'supported', deniedPaths = fa
             this.cfg = cfg;
             this.rpc = fakeSessionRpc(sandbox, calls, cfg.permissions.sandbox);
         }
-        emit(type, data = {}) { this.cfg.events?.onEvent?.({ type, data }); }
+        emit(type, data = {}, envelope = {}) { this.cfg.events?.onEvent?.({ type, data, ...envelope }); }
         async send({ prompt }) {
             calls.prompts.push(prompt);
             setTimeout(() => {
                 if (behavior === 'hang')
                     return;
-                if (behavior === 'quota') {
+                if (behavior === 'quota' || behavior === 'subagent-after-quota') {
+                    this.emit('assistant.turn_start', { turnId: '0' });
                     this.emit('model.call_failure', { model: 'gpt-test', statusCode: 402, errorCode: 'quota_exceeded', errorMessage: '{"message":"You have exceeded your monthly quota","code":"quota_exceeded"}', quotaSnapshots: QUOTA_SNAPSHOTS });
                     this.emit('model.turn_failed', { kind: 'turn_failed', model: 'gpt-test', error: 'You have exceeded your monthly quota' });
-                    this.emit('session.error', { errorType: 'quota', message: 'You have exceeded your monthly quota (Request ID: TEST:0000)', statusCode: 402, errorCode: 'quota_exceeded' });
+                    this.emit('session.error', { errorType: 'quota', message: 'You have exceeded your monthly quota (Request ID: TEST:0000)', statusCode: 402, errorCode: 'quota_exceeded', turnId: '0' });
+                    if (behavior === 'subagent-after-quota') {
+                        // A sub-agent's turn and call on an unmetered model succeed; the root agent's call failed.
+                        this.emit('assistant.turn_start', { turnId: '0', parentToolCallId: 'call-1' }, { agentId: 'sub-1' });
+                        this.emit('assistant.usage', { initiator: 'sub-agent', model: 'gpt-free', copilotUsage: { totalNanoAiu: 0 } }, { agentId: 'sub-1' });
+                    }
                     this.emit('session.idle');
                     return;
                 }
-                if (behavior === 'error-recovered')
-                    this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited' });
+                if (behavior === 'error-recovered') {
+                    this.emit('assistant.turn_start', { turnId: '0' });
+                    this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited', turnId: '0' });
+                    this.emit('assistant.turn_start', { turnId: '1' });
+                }
                 if (behavior === 'sandbox-off') {
                     this.emit('session.sandbox_state_changed', { incarnation: 1, revision: 2, config: this.cfg.permissions.sandbox ?? {}, configSource: 'session_flag', disabledForSession: true, autoApproveBypass: false, sessionOverride: false });
                 }
@@ -119,11 +128,19 @@ export function fakeSdk(behavior, calls, sandbox = 'supported', deniedPaths = fa
                 }
                 this.emit('assistant.usage', { initiator: 'user', model: 'gpt-test', copilotUsage: { totalNanoAiu: 1e9 } });
                 this.emit('assistant.message', { content: 'Done.' });
+                // A timeline error (session.log at level error): no turnId, no status.
+                if (behavior === 'log-error')
+                    this.emit('session.error', { errorType: 'mcp', message: 'MCP server "docs" failed to start' });
                 this.emit('session.idle');
             }, 5);
         }
         async abort() { setTimeout(() => this.emit('session.idle'), 1); }
-        async disconnect() { this.emit('session.shutdown', { totalPremiumRequests: 1, totalNanoAiu: 2e9, currentModel: 'gpt-test' }); }
+        async disconnect() {
+            // A model-call error that arrives while the session closes, after the outcome was decided.
+            if (behavior === 'teardown-error')
+                this.emit('session.error', { errorType: 'quota', message: 'late quota error', statusCode: 402, errorCode: 'quota_exceeded', turnId: '1' });
+            this.emit('session.shutdown', { totalPremiumRequests: 1, totalNanoAiu: 2e9, currentModel: 'gpt-test' });
+        }
     }
     class Client {
         cliProcess = null;

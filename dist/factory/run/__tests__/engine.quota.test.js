@@ -3,6 +3,8 @@
  * parks the run at quota-exceeded at once: no fresh retry, no retry budget
  * used, and the rerun after the reset runs the same step with a new lane.
  */
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readShipState } from '../../../ship/state.js';
 import { EXIT_AWAITING_HUMAN } from '../engine.js';
@@ -12,6 +14,7 @@ import { commitFile, ISSUE, PR, quotaLane, QUOTA_RESET, review } from './fake-la
 import { h, run, useEngineHarness } from './engine-harness.js';
 useEngineHarness();
 const ids = (started) => started.map((s) => s.laneId.replace(`issue-${ISSUE}-`, ''));
+const QUOTA_ERROR = { kind: 'quota', errorType: 'quota', message: 'You have exceeded your monthly quota', statusCode: 402, errorCode: 'quota_exceeded' };
 const finding = { severity: 'major', file: 'src/greet.ts', line: 1, summary: 'greet must return hi' };
 /** A lane whose session ended on a rate limit (HTTP 429): an ordinary failure with the message. */
 const rateLimited = () => ({
@@ -75,6 +78,29 @@ describe('factory run: a lane that failed on the Copilot quota', () => {
         expect(resumed.gate?.name, resumed.message).toBe('merge');
         expect(ids(second.lanes.started)).toEqual(['fix-2', 'review-2']);
         expect(readShipState(h.root, PR).fixRounds).toBe(rounds);
+    });
+    it('a write lane that changed files before the quota failure parks quota-exceeded, commits nothing and says its changes were discarded', async () => {
+        const changedThenQuota = (ctx) => {
+            writeFileSync(join(ctx.worktree, 'partial.ts'), 'half done\n');
+            return quotaLane(ctx);
+        };
+        const first = run([changedThenQuota]);
+        const out = await first.done;
+        expect(out.gate?.name, out.message).toBe(QUOTA_EXCEEDED_GATE);
+        const s = readFactoryState(h.root, ISSUE);
+        expect(s.head ?? null).toBeNull();
+        expect(s.pendingCommit).toBeUndefined();
+        expect(s.retries).toEqual({});
+        expect(s.gate?.reason).toContain("nothing was committed or pushed; the lane's uncommitted changes (1 file: partial.ts) were discarded, and the lane was not retried");
+        expect(s.gate?.reason).toContain('the implement step runs again from the start with a new lane');
+    });
+    it('a completed lane that carries a quota session error is not parked', async () => {
+        const completedWithError = (ctx) => {
+            writeFileSync(join(ctx.worktree, 'a.ts'), 'work\n');
+            return { finalText: 'Changed a.ts.', sessionError: QUOTA_ERROR };
+        };
+        const out = await run([completedWithError, review('approve')]).done;
+        expect(out.gate?.name, out.message).toBe('merge');
     });
     it('another session error (a rate limit) keeps the fresh retry and its message reaches the park, not "left no changes"', async () => {
         const out = await run([rateLimited, rateLimited]).done;
