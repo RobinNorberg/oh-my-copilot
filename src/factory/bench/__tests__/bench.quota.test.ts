@@ -116,6 +116,33 @@ describe('bench run --live: a run parked on the Copilot quota', () => {
     expect(out.results.stopped).toBe('quota-exceeded');
     expect(out.results.issues.find((i) => i.id === started[0])!.outcome).toBe(QUOTA_NOT_RUN);
   }, 180_000);
+
+  it('--parallel: an earlier stop reason (run-error) is kept; the quota park is noted and the results still count as incomplete', async () => {
+    const bench = liveFixture();
+    const started: number[] = [];
+    const out = await runBench({
+      dir: bench, mode: 'live', modelProbe: noProbe, maxRequests: 100, parallel: 3, outDir: join(dir, 'out'), trustedUser: PARALLEL_USER, ledger: () => ({ premiumRequests: 0, credits: 0 }),
+      liveStart: async (o) => {
+        const id = o.issue!;
+        started.push(id);
+        // The first child fails before it reports (run-error); the second, still in flight, then parks on the quota.
+        if (started.length === 1) return { exitCode: 1, parsed: false, next: null, message: 'child crashed' };
+        if (started.length === 2) { await new Promise((res) => setTimeout(res, 30)); parkOnQuota(o.root, id); return parked; }
+        await new Promise((res) => setTimeout(res, 30));
+        return merge;
+      },
+    });
+    expect(started).toHaveLength(3);
+    const r = out.results;
+    expect(r.stopped).toBe('run-error');
+    expect(r.notes.join('\n')).toContain(`#${started[1]} parked because the Copilot quota is exhausted: no further run started, and the results are incomplete (the bench had already stopped: run-error)`);
+    expect(r.issues.find((i) => i.id === started[1])!.outcome).toBe(QUOTA_NOT_RUN);
+    const unrun = r.issues.filter((i) => !started.includes(i.id) && !i.outcome.startsWith('not-runnable:'));
+    expect(unrun.length).toBeGreaterThan(0);
+    expect(unrun.every((i) => i.outcome === QUOTA_NOT_RUN)).toBe(true);
+    expect(benchRunExitCode(r)).toBe(EXIT_BENCH_INCOMPLETE);
+    expect(readFileSync(out.markdownPath, 'utf8')).toContain('**Incomplete: the Copilot quota ran out.**');
+  }, 180_000);
 });
 
 describe('bench run --live: the conflicting pair after a quota park', () => {

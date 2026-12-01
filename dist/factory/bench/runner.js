@@ -444,16 +444,23 @@ export async function runBench(o) {
     let stopped = null;
     const overTime = () => now().getTime() - started.getTime() >= maxMinutes * 60_000;
     const runsLog = [];
-    /** Whether issue `id`'s run parked on the exhausted Copilot quota: then no further run starts (stopped `quota-exceeded`; runs in flight finish). */
+    /** A run parked on the exhausted Copilot quota: the issues not started are then `not-run:quota`. */
+    let quotaHit = false;
+    /**
+     * Whether issue `id`'s run parked on the exhausted Copilot quota: then no further run starts (runs in flight finish).
+     * `stopped` becomes `quota-exceeded` unless an earlier stop reason is already set, which is kept; the note records the quota then.
+     */
     const hitQuota = (id) => {
         let parked = false;
         try {
             parked = quotaParked(readFactoryState(meta.root, id));
         }
         catch { /* scored as an unreadable state */ }
-        if (parked && stopped !== 'quota-exceeded') {
-            stopped = 'quota-exceeded';
-            notes.push(`#${id} parked because the Copilot quota is exhausted: no further run started, and the results are incomplete`);
+        if (parked && !quotaHit) {
+            quotaHit = true;
+            const earlier = stopped;
+            stopped ??= 'quota-exceeded';
+            notes.push(`#${id} parked because the Copilot quota is exhausted: no further run started, and the results are incomplete${earlier ? ` (the bench had already stopped: ${earlier})` : ''}`);
             log(`#${id}: the Copilot quota is exhausted; no further run starts`);
         }
         return parked;
@@ -766,9 +773,9 @@ export async function runBench(o) {
     }
     const mirror = config.repo.url;
     const issues = [];
-    const quotaStop = stopped === 'quota-exceeded';
+    // A quota park makes the issues not started not-run:quota, also when an earlier stop reason is the recorded one.
     for (const issue of selected)
-        issues.push(await scoreIssue(issue, { meta, benchDir, mirror, runner, buckets, log, landed, error: errors.get(issue.id), quotaStop }));
+        issues.push(await scoreIssue(issue, { meta, benchDir, mirror, runner, buckets, log, landed, error: errors.get(issue.id), quotaStop: quotaHit }));
     if (laneModel || hasOwnModels)
         notes.push(...laneModelMismatches(issues, (kind) => laneModelFor({ laneModel, laneModels }, kind)));
     const results = {

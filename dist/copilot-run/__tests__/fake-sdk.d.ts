@@ -9,9 +9,11 @@ import type { LoadedSdk, SdkSessionConfig, SpawnedStdioOptions } from '../../smo
  * `error-recovered`: a rate-limit session.error in turn 0, then a root turn 1 whose model call succeeds (usage, message) and idle.
  * `subagent-after-quota`: `quota`, then a sub-agent's turn and successful call (envelope agentId) before idle.
  * `log-error`: answers, then a timeline session.error (errorType mcp, no turnId, no status) before idle.
+ * `error-retried`: a rate-limit session.error in turn 0, then the runtime's retry in the same turn succeeds (root usage, message, no new turn) and idle.
  * `teardown-error`: answers and idles; a quota session.error arrives while the session disconnects.
+ * `quota-teardown-error`: `quota`, then another raw quota session.error arrives while the session disconnects.
  */
-export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered' | 'subagent-after-quota' | 'log-error' | 'teardown-error';
+export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered' | 'error-retried' | 'subagent-after-quota' | 'log-error' | 'teardown-error' | 'quota-teardown-error';
 /** The quota snapshots a 402 model call failure carries (the shape the runtime emitted; values are examples). */
 export declare const QUOTA_SNAPSHOTS: {
     chat: {

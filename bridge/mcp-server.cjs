@@ -64457,7 +64457,6 @@ var init_job = __esm({
           finalText: null,
           error: null,
           sessionError: null,
-          rootTurnAfterError: false,
           endedOnError: null,
           quotaResetDate: void 0,
           notes,
@@ -64891,6 +64890,7 @@ var init_job = __esm({
           onShutdown = r;
         });
         let eventsFd = null;
+        let outcomeDecided = false;
         const onEvent = (event) => {
           job.lastEventAt = (/* @__PURE__ */ new Date()).toISOString();
           if (eventsFd !== null) {
@@ -64928,7 +64928,7 @@ var init_job = __esm({
               if (typeof data.content === "string" && data.content.trim()) job.finalText = scrubTokens(data.content, job.secrets);
               break;
             case "assistant.usage":
-              if (event.agentId === void 0 && job.rootTurnAfterError) job.sessionError = null;
+              if (event.agentId === void 0) job.sessionError = null;
               job.usage.credits += usageCredits(event);
               if (data.initiator === "user") job.usage.premiumRequests += 1;
               if (typeof data.model === "string" && !job.model) job.model = data.model;
@@ -64949,19 +64949,15 @@ var init_job = __esm({
               if (reset) job.quotaResetDate = reset;
               break;
             }
-            case "assistant.turn_start":
-              if (event.agentId === void 0 && data.parentToolCallId === void 0 && job.sessionError) job.rootTurnAfterError = true;
-              break;
             case "session.error": {
+              if (outcomeDecided) break;
               const e2 = sessionErrorOf(data, job.quotaResetDate);
-              if (sessionErrorEndsTurn(data, e2)) {
-                job.sessionError = e2;
-                job.rootTurnAfterError = false;
-              }
+              if (sessionErrorEndsTurn(data, e2)) job.sessionError = e2;
               job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
               break;
             }
             case "model.turn_failed":
+              if (outcomeDecided) break;
               job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
               break;
             default:
@@ -65069,6 +65065,7 @@ var init_job = __esm({
           outcome = job.stopReason === "cancelled" ? "cancelled" : "failed";
           job.error = errText4(err);
         } finally {
+          outcomeDecided = true;
           if (session) {
             try {
               await withTimeout3(session.disconnect(), RPC_TIMEOUT_MS2, "disconnect()");
@@ -78560,14 +78557,15 @@ function quotaPark(result, kind, laneId, resume) {
   const e2 = result.sessionError;
   if (e2?.kind !== "quota" || result.state === "completed") return null;
   const reset = e2.resetDate ? ` The quota resets at ${e2.resetDate}.` : "";
-  return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e2)}); nothing was committed or pushed${laneChangesDiscarded(result, kind)}, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again from the start with a new lane`;
+  return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e2)}); nothing was committed or pushed${laneChangesUncommitted(result, kind)}, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again from the start with a new lane`;
 }
-function laneChangesDiscarded(result, kind) {
+function laneChangesUncommitted(result, kind) {
   if (kind === "review" || !result.changes) return "";
   const files = [.../* @__PURE__ */ new Set([...result.changes.changedFiles, ...result.changes.untrackedFiles])];
   if (files.length === 0) return "";
   const shown = files.slice(0, 5).join(", ");
-  return `; the lane's uncommitted changes (${files.length} file${files.length === 1 ? "" : "s"}: ${shown}${files.length > 5 ? ", ..." : ""}) were discarded`;
+  const where = result.worktree ? ` and stay in its worktree ${result.worktree}` : "";
+  return `; the lane's changes (${files.length} file${files.length === 1 ? "" : "s"}: ${shown}${files.length > 5 ? ", ..." : ""}) were not committed${where}`;
 }
 function laneSandboxEnforced(s) {
   return !!s && s.unsandboxedCalls === 0 && !s.stateEscaped && (s.mode === "enforced" || s.mode === "read-only-no-shell" || s.mode === "refused");
@@ -81051,7 +81049,7 @@ ${this.state.plan?.text ?? ""}`, baseSha, (m) => this.o.warn?.(m));
         const quota = quotaPark(result, lane.kind, lane.id, this.resume);
         if (quota) return this.gate(QUOTA_EXCEEDED_GATE, quota);
         if (result.state !== "completed") {
-          const lost = result.sessionError ? laneChangesDiscarded(result, lane.kind) : "";
+          const lost = result.sessionError ? laneChangesUncommitted(result, lane.kind) : "";
           return this.laneFailed(key, lane.kind, `lane ${lane.id} ended ${result.state}${result.error ? `: ${result.error}` : ""}${lost}`);
         }
         if (result.sandbox?.mode === "detect-only") {

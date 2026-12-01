@@ -1049,7 +1049,6 @@ export class CopilotRunManager {
             finalText: null,
             error: null,
             sessionError: null,
-            rootTurnAfterError: false,
             endedOnError: null,
             quotaResetDate: undefined,
             notes,
@@ -1554,6 +1553,8 @@ export class CopilotRunManager {
         let idle = new Promise((r) => { onIdle = r; });
         const shutdown = new Promise((r) => { onShutdown = r; });
         let eventsFd = null;
+        /** Set when the job's outcome is decided: errors after it (teardown) change neither the outcome nor `job.error`. */
+        let outcomeDecided = false;
         const onEvent = (event) => {
             job.lastEventAt = new Date().toISOString();
             if (eventsFd !== null) {
@@ -1594,9 +1595,9 @@ export class CopilotRunManager {
                         job.finalText = scrubTokens(data.content, job.secrets);
                     break;
                 case 'assistant.usage':
-                    // The root agent's model call succeeded in a turn after the error: the session got past it. A sub-agent's
-                    // call (agentId set) or one in the failed turn itself does not clear it.
-                    if (event.agentId === undefined && job.rootTurnAfterError)
+                    // A root-agent model call succeeded after the error (a retry in the same turn or a later turn): the session got
+                    // past it. A sub-agent's call (agentId set) does not clear it.
+                    if (event.agentId === undefined)
                         job.sessionError = null;
                     job.usage.credits += usageCredits(event);
                     if (data.initiator === 'user')
@@ -1624,21 +1625,20 @@ export class CopilotRunManager {
                         job.quotaResetDate = reset;
                     break;
                 }
-                case 'assistant.turn_start':
-                    if (event.agentId === undefined && data.parentToolCallId === undefined && job.sessionError)
-                        job.rootTurnAfterError = true;
-                    break;
                 case 'session.error': {
+                    // Once the outcome is decided (an error during teardown), neither the outcome nor its error text changes.
+                    if (outcomeDecided)
+                        break;
                     // Only a failed model call ends the job failed; a timeline error (session.log at level error) stays informational.
                     const e = sessionErrorOf(data, job.quotaResetDate);
-                    if (sessionErrorEndsTurn(data, e)) {
+                    if (sessionErrorEndsTurn(data, e))
                         job.sessionError = e;
-                        job.rootTurnAfterError = false;
-                    }
                     job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
                     break;
                 }
                 case 'model.turn_failed':
+                    if (outcomeDecided)
+                        break;
                     job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
                     break;
                 default:
@@ -1773,6 +1773,7 @@ export class CopilotRunManager {
             job.error = errText(err);
         }
         finally {
+            outcomeDecided = true;
             if (session) {
                 try {
                     await withTimeout(session.disconnect(), RPC_TIMEOUT_MS, 'disconnect()');

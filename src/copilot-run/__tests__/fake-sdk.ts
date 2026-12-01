@@ -16,9 +16,11 @@ import type { LoadedSdk, SdkSessionConfig, SpawnedStdioOptions } from '../../smo
  * `error-recovered`: a rate-limit session.error in turn 0, then a root turn 1 whose model call succeeds (usage, message) and idle.
  * `subagent-after-quota`: `quota`, then a sub-agent's turn and successful call (envelope agentId) before idle.
  * `log-error`: answers, then a timeline session.error (errorType mcp, no turnId, no status) before idle.
+ * `error-retried`: a rate-limit session.error in turn 0, then the runtime's retry in the same turn succeeds (root usage, message, no new turn) and idle.
  * `teardown-error`: answers and idles; a quota session.error arrives while the session disconnects.
+ * `quota-teardown-error`: `quota`, then another raw quota session.error arrives while the session disconnects.
  */
-export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered' | 'subagent-after-quota' | 'log-error' | 'teardown-error';
+export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered' | 'error-retried' | 'subagent-after-quota' | 'log-error' | 'teardown-error' | 'quota-teardown-error';
 
 /** The quota snapshots a 402 model call failure carries (the shape the runtime emitted; values are examples). */
 export const QUOTA_SNAPSHOTS = {
@@ -135,7 +137,7 @@ export function fakeSdk(behavior: FakeBehavior, calls: FakeCalls, sandbox: FakeS
       calls.prompts.push(prompt);
       setTimeout(() => {
         if (behavior === 'hang') return;
-        if (behavior === 'quota' || behavior === 'subagent-after-quota') {
+        if (behavior === 'quota' || behavior === 'subagent-after-quota' || behavior === 'quota-teardown-error') {
           this.emit('assistant.turn_start', { turnId: '0' });
           this.emit('model.call_failure', { model: 'gpt-test', statusCode: 402, errorCode: 'quota_exceeded', errorMessage: '{"message":"You have exceeded your monthly quota","code":"quota_exceeded"}', quotaSnapshots: QUOTA_SNAPSHOTS });
           this.emit('model.turn_failed', { kind: 'turn_failed', model: 'gpt-test', error: 'You have exceeded your monthly quota' });
@@ -152,6 +154,11 @@ export function fakeSdk(behavior: FakeBehavior, calls: FakeCalls, sandbox: FakeS
           this.emit('assistant.turn_start', { turnId: '0' });
           this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited', turnId: '0' });
           this.emit('assistant.turn_start', { turnId: '1' });
+        }
+        if (behavior === 'error-retried') {
+          // The runtime retries the failed call inside turn 0: no new turn_start before the successful usage below.
+          this.emit('assistant.turn_start', { turnId: '0' });
+          this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited', turnId: '0' });
         }
         if (behavior === 'sandbox-off') {
           this.emit('session.sandbox_state_changed', { incarnation: 1, revision: 2, config: this.cfg.permissions.sandbox ?? {}, configSource: 'session_flag', disabledForSession: true, autoApproveBypass: false, sessionOverride: false });
@@ -174,7 +181,9 @@ export function fakeSdk(behavior: FakeBehavior, calls: FakeCalls, sandbox: FakeS
     async abort() { setTimeout(() => this.emit('session.idle'), 1); }
     async disconnect() {
       // A model-call error that arrives while the session closes, after the outcome was decided.
-      if (behavior === 'teardown-error') this.emit('session.error', { errorType: 'quota', message: 'late quota error', statusCode: 402, errorCode: 'quota_exceeded', turnId: '1' });
+      if (behavior === 'teardown-error' || behavior === 'quota-teardown-error') {
+        this.emit('session.error', { errorType: 'quota', message: 'late quota error (Request ID: TEST:0001)', statusCode: 402, errorCode: 'quota_exceeded', turnId: '1' });
+      }
       this.emit('session.shutdown', { totalPremiumRequests: 1, totalNanoAiu: 2e9, currentModel: 'gpt-test' });
     }
   }

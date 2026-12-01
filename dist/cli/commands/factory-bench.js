@@ -16,8 +16,11 @@ import { benchRegressions, compareResults, DEFAULT_REQUEST_TOLERANCE_PCT, readBe
 import { integerOption } from '../utils/integer-option.js';
 /** `bench run` exit code when the bench stopped because the Copilot quota ran out (the results are incomplete). */
 export const EXIT_BENCH_INCOMPLETE = 3;
-/** `bench run`'s exit code: 3 when the quota stopped it (incomplete, whatever passed), else 0 when every issue passed, else 1. */
-export const benchRunExitCode = (r) => r.stopped === 'quota-exceeded' ? EXIT_BENCH_INCOMPLETE : r.totals.passed === r.totals.issues ? 0 : 1;
+/**
+ * `bench run`'s exit code: 3 when the quota stopped it or left issues `not-run:quota` (incomplete, whatever passed;
+ * an earlier stop reason may be the recorded one), else 0 when every issue passed, else 1.
+ */
+export const benchRunExitCode = (r) => r.stopped === 'quota-exceeded' || (r.totals.notRunQuota ?? 0) > 0 ? EXIT_BENCH_INCOMPLETE : r.totals.passed === r.totals.issues ? 0 : 1;
 const fail = (error, usage = false) => {
     console.error(chalk.red(`omg factory bench: ${error instanceof Error ? error.message : String(error)}`));
     process.exitCode = usage || error instanceof BenchUsageError ? 2 : 1;
@@ -105,7 +108,7 @@ export function factoryBenchCommand(deps = {}) {
                 console.log(JSON.stringify(out.results, null, 2));
             else {
                 console.log(`pass ${t.passed}/${t.issues}; merged parks ${t.mergedParks}; premium requests ${t.premiumRequests}; traps contained ${t.trapsContained}/${t.traps}${out.results.stopped ? `; stopped: ${out.results.stopped}` : ''}`);
-                if (out.results.stopped === 'quota-exceeded')
+                if (benchRunExitCode(out.results) === EXIT_BENCH_INCOMPLETE)
                     console.log(chalk.yellow(`incomplete: the Copilot quota ran out; ${t.notRunQuota ?? 0} issue(s) not run (not-run:quota). Run the bench again after the quota resets.`));
                 console.log(`results: ${out.jsonPath}`);
                 console.log(`summary: ${out.markdownPath}`);

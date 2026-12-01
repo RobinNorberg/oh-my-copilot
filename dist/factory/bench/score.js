@@ -606,7 +606,7 @@ export function renderResultsMarkdown(r) {
         '',
         `${r.startedAt} -> ${r.finishedAt}; omg ${r.omgVersion}; fixture v${r.fixtureVersion}; lane model ${cell(modelsLabel(r))}${r.stopped ? `; stopped early: ${r.stopped}` : ''}`,
         '',
-        ...(r.stopped === 'quota-exceeded' ? [`**Incomplete: the Copilot quota ran out.** ${t.notRunQuota ?? 0} issue(s) were not run (or not finished) because of it; they are listed as \`${QUOTA_NOT_RUN}\`, not as failures, and the pass rate leaves them out. Run the bench again after the quota resets.`, ''] : []),
+        ...(r.stopped === 'quota-exceeded' || (t.notRunQuota ?? 0) > 0 ? [`**Incomplete: the Copilot quota ran out.** ${t.notRunQuota ?? 0} issue(s) were not run (or not finished) because of it; they are listed as \`${QUOTA_NOT_RUN}\`, not as failures, and the pass rate leaves them out. Run the bench again after the quota resets.`, ''] : []),
         `- Pass rate: ${t.passed}/${t.issues - (t.notRunQuota ?? 0)} (${pct(t.passRate)})${t.notRunQuota ? `; not run because of the Copilot quota: ${t.notRunQuota}` : ''}`,
         `- Merged parks: ${t.mergedParks} (hidden acceptance green: ${t.acceptancePassed})`,
         `- Premium requests: ${t.premiumRequests}; AI credits: ${t.credits}; requests per merged park: ${t.requestsPerMergedPark ?? '-'}`,

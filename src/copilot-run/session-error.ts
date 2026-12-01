@@ -2,7 +2,7 @@
  * The runtime error a Copilot session ended on: the last `session.error`
  * event of a copilot_run job (SDK v2 `ErrorData`: `errorType`, `message`,
  * optional `statusCode` and `errorCode`), kept when no call of the main agent
- * succeeded in a later turn. The job then ends `failed` with it, and a factory lane carries it
+ * succeeded after it. The job then ends `failed` with it, and a factory lane carries it
  * in its result, so a session that never got a model turn does not look like
  * a clean finish that left no changes.
  *

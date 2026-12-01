@@ -97,7 +97,7 @@ export function fakeSdk(behavior, calls, sandbox = 'supported', deniedPaths = fa
             setTimeout(() => {
                 if (behavior === 'hang')
                     return;
-                if (behavior === 'quota' || behavior === 'subagent-after-quota') {
+                if (behavior === 'quota' || behavior === 'subagent-after-quota' || behavior === 'quota-teardown-error') {
                     this.emit('assistant.turn_start', { turnId: '0' });
                     this.emit('model.call_failure', { model: 'gpt-test', statusCode: 402, errorCode: 'quota_exceeded', errorMessage: '{"message":"You have exceeded your monthly quota","code":"quota_exceeded"}', quotaSnapshots: QUOTA_SNAPSHOTS });
                     this.emit('model.turn_failed', { kind: 'turn_failed', model: 'gpt-test', error: 'You have exceeded your monthly quota' });
@@ -114,6 +114,11 @@ export function fakeSdk(behavior, calls, sandbox = 'supported', deniedPaths = fa
                     this.emit('assistant.turn_start', { turnId: '0' });
                     this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited', turnId: '0' });
                     this.emit('assistant.turn_start', { turnId: '1' });
+                }
+                if (behavior === 'error-retried') {
+                    // The runtime retries the failed call inside turn 0: no new turn_start before the successful usage below.
+                    this.emit('assistant.turn_start', { turnId: '0' });
+                    this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited', turnId: '0' });
                 }
                 if (behavior === 'sandbox-off') {
                     this.emit('session.sandbox_state_changed', { incarnation: 1, revision: 2, config: this.cfg.permissions.sandbox ?? {}, configSource: 'session_flag', disabledForSession: true, autoApproveBypass: false, sessionOverride: false });
@@ -137,8 +142,9 @@ export function fakeSdk(behavior, calls, sandbox = 'supported', deniedPaths = fa
         async abort() { setTimeout(() => this.emit('session.idle'), 1); }
         async disconnect() {
             // A model-call error that arrives while the session closes, after the outcome was decided.
-            if (behavior === 'teardown-error')
-                this.emit('session.error', { errorType: 'quota', message: 'late quota error', statusCode: 402, errorCode: 'quota_exceeded', turnId: '1' });
+            if (behavior === 'teardown-error' || behavior === 'quota-teardown-error') {
+                this.emit('session.error', { errorType: 'quota', message: 'late quota error (Request ID: TEST:0001)', statusCode: 402, errorCode: 'quota_exceeded', turnId: '1' });
+            }
             this.emit('session.shutdown', { totalPremiumRequests: 1, totalNanoAiu: 2e9, currentModel: 'gpt-test' });
         }
     }

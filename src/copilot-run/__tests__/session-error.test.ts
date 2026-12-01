@@ -98,6 +98,14 @@ describe('copilot_run: a session that ended on session.error', () => {
     expect(done.finalText).toBe('Done.');
   });
 
+  it('a session.error whose call the runtime retries successfully in the same turn (no new turn) is a normal completion', async () => {
+    const m = manager('error-retried');
+    const done = await m.wait(m.start({ prompt: 'x', cwd: repo }).jobId as string, 10_000);
+    expect(done.status).toBe('completed');
+    expect(done.sessionError).toBeUndefined();
+    expect(done.finalText).toBe('Done.');
+  });
+
   it('a timeline session.error (no turnId, no status) after the last model call stays completed', async () => {
     const m = manager('log-error');
     const done = await m.wait(m.start({ prompt: 'x', cwd: repo }).jobId as string, 10_000);
@@ -118,6 +126,15 @@ describe('copilot_run: a session that ended on session.error', () => {
     const done = await m.wait(m.start({ prompt: 'x', cwd: repo }).jobId as string, 10_000);
     expect(done.status).toBe('completed');
     expect(done.sessionError).toBeUndefined();
+    expect(done.error).toBeNull();
+  });
+
+  it('a job that failed on the quota keeps its clean error text when a late session.error arrives during teardown', async () => {
+    const m = manager('quota-teardown-error');
+    const done = await m.wait(m.start({ prompt: 'x', cwd: repo }).jobId as string, 10_000);
+    expect(done.status).toBe('failed');
+    expect(done.error).toBe('Copilot quota exhausted (HTTP 402 quota_exceeded): You have exceeded your monthly quota');
+    expect(done.sessionError).toMatchObject({ kind: 'quota', message: 'You have exceeded your monthly quota' });
   });
 
   it('a session without an error has no sessionError', async () => {

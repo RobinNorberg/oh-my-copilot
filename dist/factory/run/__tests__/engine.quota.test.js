@@ -3,7 +3,7 @@
  * parks the run at quota-exceeded at once: no fresh retry, no retry budget
  * used, and the rerun after the reset runs the same step with a new lane.
  */
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readShipState } from '../../../ship/state.js';
@@ -79,8 +79,10 @@ describe('factory run: a lane that failed on the Copilot quota', () => {
         expect(ids(second.lanes.started)).toEqual(['fix-2', 'review-2']);
         expect(readShipState(h.root, PR).fixRounds).toBe(rounds);
     });
-    it('a write lane that changed files before the quota failure parks quota-exceeded, commits nothing and says its changes were discarded', async () => {
+    it('a write lane that changed files before the quota failure parks quota-exceeded, commits nothing and says its changes stay in its worktree', async () => {
+        let tree = '';
         const changedThenQuota = (ctx) => {
+            tree = ctx.worktree;
             writeFileSync(join(ctx.worktree, 'partial.ts'), 'half done\n');
             return quotaLane(ctx);
         };
@@ -91,7 +93,10 @@ describe('factory run: a lane that failed on the Copilot quota', () => {
         expect(s.head ?? null).toBeNull();
         expect(s.pendingCommit).toBeUndefined();
         expect(s.retries).toEqual({});
-        expect(s.gate?.reason).toContain("nothing was committed or pushed; the lane's uncommitted changes (1 file: partial.ts) were discarded, and the lane was not retried");
+        expect(s.gate?.reason).toContain(`nothing was committed or pushed; the lane's changes (1 file: partial.ts) were not committed and stay in its worktree ${tree}, and the lane was not retried`);
+        expect(s.gate?.reason).not.toContain('discarded');
+        // The engine leaves the failed lane's worktree, with the change, in place.
+        expect(existsSync(join(tree, 'partial.ts'))).toBe(true);
         expect(s.gate?.reason).toContain('the implement step runs again from the start with a new lane');
     });
     it('a completed lane that carries a quota session error is not parked', async () => {

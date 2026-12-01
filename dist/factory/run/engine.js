@@ -686,21 +686,24 @@ function quotaPark(result, kind, laneId, resume) {
     if (e?.kind !== 'quota' || result.state === 'completed')
         return null;
     const reset = e.resetDate ? ` The quota resets at ${e.resetDate}.` : '';
-    return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e)}); nothing was committed or pushed${laneChangesDiscarded(result, kind)}, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again from the start with a new lane`;
+    return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e)}); nothing was committed or pushed${laneChangesUncommitted(result, kind)}, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again from the start with a new lane`;
 }
 /**
  * For a write lane that failed on a session error after it changed files:
- * `; the lane's uncommitted changes (N files: a, b, ...) were discarded`.
- * The engine commits only a completed lane's work, so the rerun redoes them.
+ * `; the lane's changes (N files: a, b, ...) were not committed and stay in its worktree <path>`.
+ * The engine commits only a completed lane's work and removes no failed lane's
+ * worktree (both layouts keep it); the rerun starts the step over with a new
+ * lane in a new worktree, so it does not use them.
  */
-function laneChangesDiscarded(result, kind) {
+function laneChangesUncommitted(result, kind) {
     if (kind === 'review' || !result.changes)
         return '';
     const files = [...new Set([...result.changes.changedFiles, ...result.changes.untrackedFiles])];
     if (files.length === 0)
         return '';
     const shown = files.slice(0, 5).join(', ');
-    return `; the lane's uncommitted changes (${files.length} file${files.length === 1 ? '' : 's'}: ${shown}${files.length > 5 ? ', ...' : ''}) were discarded`;
+    const where = result.worktree ? ` and stay in its worktree ${result.worktree}` : '';
+    return `; the lane's changes (${files.length} file${files.length === 1 ? '' : 's'}: ${shown}${files.length > 5 ? ', ...' : ''}) were not committed${where}`;
 }
 /**
  * Whether a lane's recorded sandbox kept all of its calls in the OS sandbox
@@ -3104,7 +3107,7 @@ class FactoryEngine {
         if (quota)
             return this.gate(QUOTA_EXCEEDED_GATE, quota);
         if (result.state !== 'completed') {
-            const lost = result.sessionError ? laneChangesDiscarded(result, lane.kind) : '';
+            const lost = result.sessionError ? laneChangesUncommitted(result, lane.kind) : '';
             return this.laneFailed(key, lane.kind, `lane ${lane.id} ended ${result.state}${result.error ? `: ${result.error}` : ''}${lost}`);
         }
         if (result.sandbox?.mode === 'detect-only') {

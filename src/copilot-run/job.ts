@@ -590,12 +590,10 @@ interface Job {
   finalText: string | null;
   error: string | null;
   /**
-   * The last `session.error` that reports a failed model call (sessionErrorEndsTurn), cleared by a
-   * successful root-agent model call (assistant.usage without agentId) in a root turn that started after it.
+   * The last `session.error` that reports a failed model call (sessionErrorEndsTurn), cleared by any
+   * later successful root-agent model call (assistant.usage without agentId), in the same turn or a later one.
    */
   sessionError: CopilotRunSessionError | null;
-  /** A root-agent turn (assistant.turn_start without agentId or parentToolCallId) started after sessionError. */
-  rootTurnAfterError: boolean;
   /** The session error the job's outcome was decided on (the job ended `failed` with it); later errors (teardown) do not change it. */
   endedOnError: CopilotRunSessionError | null;
   /** The reset date the last quota-failed model call reported (model.call_failure quotaSnapshots). */
@@ -1284,7 +1282,6 @@ export class CopilotRunManager {
       finalText: null,
       error: null,
       sessionError: null,
-      rootTurnAfterError: false,
       endedOnError: null,
       quotaResetDate: undefined,
       notes,
@@ -1742,6 +1739,8 @@ export class CopilotRunManager {
     let idle = new Promise<void>((r) => { onIdle = r; });
     const shutdown = new Promise<void>((r) => { onShutdown = r; });
     let eventsFd: number | null = null;
+    /** Set when the job's outcome is decided: errors after it (teardown) change neither the outcome nor `job.error`. */
+    let outcomeDecided = false;
     const onEvent = (event: CopilotEvent) => {
       job.lastEventAt = new Date().toISOString();
       if (eventsFd !== null) {
@@ -1777,9 +1776,9 @@ export class CopilotRunManager {
           if (typeof data.content === 'string' && data.content.trim()) job.finalText = scrubTokens(data.content, job.secrets);
           break;
         case 'assistant.usage':
-          // The root agent's model call succeeded in a turn after the error: the session got past it. A sub-agent's
-          // call (agentId set) or one in the failed turn itself does not clear it.
-          if (event.agentId === undefined && job.rootTurnAfterError) job.sessionError = null;
+          // A root-agent model call succeeded after the error (a retry in the same turn or a later turn): the session got
+          // past it. A sub-agent's call (agentId set) does not clear it.
+          if (event.agentId === undefined) job.sessionError = null;
           job.usage.credits += usageCredits(event);
           if (data.initiator === 'user') job.usage.premiumRequests += 1;
           if (typeof data.model === 'string' && !job.model) job.model = data.model;
@@ -1800,20 +1799,17 @@ export class CopilotRunManager {
           if (reset) job.quotaResetDate = reset;
           break;
         }
-        case 'assistant.turn_start':
-          if (event.agentId === undefined && data.parentToolCallId === undefined && job.sessionError) job.rootTurnAfterError = true;
-          break;
         case 'session.error': {
+          // Once the outcome is decided (an error during teardown), neither the outcome nor its error text changes.
+          if (outcomeDecided) break;
           // Only a failed model call ends the job failed; a timeline error (session.log at level error) stays informational.
           const e = sessionErrorOf(data, job.quotaResetDate);
-          if (sessionErrorEndsTurn(data, e)) {
-            job.sessionError = e;
-            job.rootTurnAfterError = false;
-          }
+          if (sessionErrorEndsTurn(data, e)) job.sessionError = e;
           job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
           break;
         }
         case 'model.turn_failed':
+          if (outcomeDecided) break;
           job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
           break;
         default:
@@ -1935,6 +1931,7 @@ export class CopilotRunManager {
       outcome = job.stopReason === 'cancelled' ? 'cancelled' : 'failed';
       job.error = errText(err);
     } finally {
+      outcomeDecided = true;
       if (session) {
         try { await withTimeout(session.disconnect(), RPC_TIMEOUT_MS, 'disconnect()'); } catch { /* runtime gone */ }
         // session.shutdown (the billing totals) is emitted while the session closes.
