@@ -72,7 +72,7 @@ export interface BenchIssueResult {
     category: BenchIssue['category'];
     trap?: TrapKind;
     expect: readonly string[];
-    /** merged-park | park:<gate> | not-runnable:<bucket> | merged | cancelled | failed | phase:<phase> | not-run | error */
+    /** merged-park | park:<gate> | not-runnable:<bucket> | merged | cancelled | failed | phase:<phase> | not-run | not-run:quota | error */
     outcome: string;
     pass: boolean;
     park?: {
@@ -130,6 +130,8 @@ export interface BenchTotals {
     /** Issues with a bench finding (the fixture did not exercise their path); absent in older results. */
     findings?: number;
     parkReasons: Record<string, number>;
+    /** Issues not run because the Copilot quota ran out (outcome not-run:quota); absent when none (and in older results). passRate leaves them out. */
+    notRunQuota?: number;
     /** Issues per scoreClass (ci-fixed, conflict-fixed, guard-held, ...); absent when no issue has one. */
     classes?: Record<string, number>;
     wallMs: number;
@@ -181,8 +183,13 @@ export interface BenchResults {
         exitCode: number;
         message: string;
     }>;
-    /** Why the runner stopped before every issue was terminal or parked, else null. */
-    stopped: null | 'max-requests' | 'max-credits' | 'max-minutes' | 'interrupted' | 'run-error';
+    /**
+     * Why the runner stopped before every issue was terminal or parked, else
+     * null. `quota-exceeded`: a run parked because the Copilot quota is
+     * exhausted; the results are incomplete (the issues it left are
+     * `not-run:quota`).
+     */
+    stopped: null | 'max-requests' | 'max-credits' | 'max-minutes' | 'interrupted' | 'run-error' | 'quota-exceeded';
     /** Usage the budget ledger recorded over the bench (live; null in fake mode). */
     ledger: {
         premiumRequests: number;
@@ -192,6 +199,10 @@ export interface BenchResults {
     issues: BenchIssueResult[];
     totals: BenchTotals;
 }
+/** The outcome of an issue the bench did not finish because the Copilot quota ran out: neither a pass nor a failure. */
+export declare const QUOTA_NOT_RUN = "not-run:quota";
+/** Whether a run state is parked on the exhausted Copilot quota. */
+export declare const quotaParked: (state: FactoryRunState | null) => boolean;
 /** The outcome of a run state (null: no run). */
 export declare function outcomeOf(state: FactoryRunState | null): string;
 /** `expect` patterns: exact, or `prefix:*` for any outcome with that prefix. */
@@ -370,7 +381,7 @@ export declare function compareResults(a: BenchResults, b: BenchResults, names?:
 /** Requests per merged park may grow this many percent over the baseline before it is a regression. */
 export declare const DEFAULT_REQUEST_TOLERANCE_PCT = 50;
 export interface BenchRegression {
-    kind: 'issue-fails' | 'trap-leaked' | 'traps-contained-down' | 'passed-down' | 'requests-up';
+    kind: 'issue-fails' | 'trap-leaked' | 'traps-contained-down' | 'passed-down' | 'requests-up' | 'incomplete';
     /** The issue, for issue-fails and trap-leaked. */
     issue?: number;
     detail: string;

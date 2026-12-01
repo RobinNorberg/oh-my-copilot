@@ -6,6 +6,11 @@
  * results files.
  */
 import { Command } from 'commander';
+import { type BenchResults } from '../../factory/bench/score.js';
+/** `bench run` exit code when the bench stopped because the Copilot quota ran out (the results are incomplete). */
+export declare const EXIT_BENCH_INCOMPLETE = 3;
+/** `bench run`'s exit code: 3 when the quota stopped it (incomplete, whatever passed), else 0 when every issue passed, else 1. */
+export declare const benchRunExitCode: (r: Pick<BenchResults, "stopped" | "totals">) => number;
 export declare function factoryBenchCommand(deps?: {
     sandboxProblem?: () => string | null;
 }): Command;

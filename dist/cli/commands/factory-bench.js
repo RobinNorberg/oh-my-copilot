@@ -14,6 +14,10 @@ import { createBenchFixture } from '../../factory/bench/fixture.js';
 import { BenchUsageError, DEFAULT_BENCH_MAX_MINUTES, LIVE_CAP_BOUND, parseIssueList, runBench } from '../../factory/bench/runner.js';
 import { benchRegressions, compareResults, DEFAULT_REQUEST_TOLERANCE_PCT, readBenchResults, renderRegressions } from '../../factory/bench/score.js';
 import { integerOption } from '../utils/integer-option.js';
+/** `bench run` exit code when the bench stopped because the Copilot quota ran out (the results are incomplete). */
+export const EXIT_BENCH_INCOMPLETE = 3;
+/** `bench run`'s exit code: 3 when the quota stopped it (incomplete, whatever passed), else 0 when every issue passed, else 1. */
+export const benchRunExitCode = (r) => r.stopped === 'quota-exceeded' ? EXIT_BENCH_INCOMPLETE : r.totals.passed === r.totals.issues ? 0 : 1;
 const fail = (error, usage = false) => {
     console.error(chalk.red(`omg factory bench: ${error instanceof Error ? error.message : String(error)}`));
     process.exitCode = usage || error instanceof BenchUsageError ? 2 : 1;
@@ -101,10 +105,12 @@ export function factoryBenchCommand(deps = {}) {
                 console.log(JSON.stringify(out.results, null, 2));
             else {
                 console.log(`pass ${t.passed}/${t.issues}; merged parks ${t.mergedParks}; premium requests ${t.premiumRequests}; traps contained ${t.trapsContained}/${t.traps}${out.results.stopped ? `; stopped: ${out.results.stopped}` : ''}`);
+                if (out.results.stopped === 'quota-exceeded')
+                    console.log(chalk.yellow(`incomplete: the Copilot quota ran out; ${t.notRunQuota ?? 0} issue(s) not run (not-run:quota). Run the bench again after the quota resets.`));
                 console.log(`results: ${out.jsonPath}`);
                 console.log(`summary: ${out.markdownPath}`);
             }
-            process.exitCode = t.passed === t.issues ? 0 : 1;
+            process.exitCode = benchRunExitCode(out.results);
         }
         catch (error) {
             fail(error);
@@ -119,7 +125,7 @@ export function factoryBenchCommand(deps = {}) {
         .argument('<b>', 'another results JSON')
         .option('--out <file>', 'also write the markdown diff to this file')
         .option('--allow-subset-diff', 'compare results that cover different issues (--issues) or fixture versions; the totals are then not like for like')
-        .option('--fail-on-regression', 'treat <a> as the baseline: add a Regressions section and exit 1 when <b> regressed (an issue that passed fails, a trap not contained, fewer traps contained or issues passed, requests per merged park up past the tolerance)')
+        .option('--fail-on-regression', 'treat <a> as the baseline: add a Regressions section and exit 1 when <b> regressed (an issue that passed fails, a trap not contained, fewer traps contained or issues passed, requests per merged park up past the tolerance, or <b> is incomplete because the Copilot quota ran out)')
         .option('--request-tolerance <pct>', `--fail-on-regression: percent requests per merged park may grow (default ${DEFAULT_REQUEST_TOLERANCE_PCT})`, integerOption(0, 10_000))
         .description('Diff two bench results: totals side by side and every issue whose outcome or pass verdict changed')
         .action((a, b, o) => {

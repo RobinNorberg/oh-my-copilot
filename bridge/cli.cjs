@@ -125696,6 +125696,64 @@ var init_sandbox_session = __esm({
   }
 });
 
+// src/copilot-run/session-error.ts
+function sessionErrorKind(errorType, statusCode, errorCode2) {
+  const code = errorCode2?.toLowerCase() ?? "";
+  if (errorType === "quota" || statusCode === 402 || code === "quota_exceeded") return "quota";
+  if (errorType === "rate_limit" || statusCode === 429 || code === "rate_limited") return "rate-limit";
+  if (errorType === "authentication" || errorType === "authorization" || statusCode === 401 || statusCode === 403) return "auth";
+  return "other";
+}
+function sessionErrorOf(data, resetDate) {
+  const errorType = typeof data.errorType === "string" ? data.errorType : "unknown";
+  const statusCode = typeof data.statusCode === "number" && Number.isInteger(data.statusCode) ? data.statusCode : void 0;
+  const errorCode2 = typeof data.errorCode === "string" && data.errorCode ? data.errorCode.slice(0, 80) : void 0;
+  const raw = typeof data.message === "string" && data.message.trim() ? data.message : `session.error ${errorType}`;
+  const message4 = raw.replace(/\s*\(Request ID: [^)]*\)\s*$/i, "").replace(/\s+/g, " ").trim().slice(0, MESSAGE_MAX);
+  const kind = sessionErrorKind(errorType, statusCode, errorCode2);
+  return {
+    kind,
+    errorType,
+    message: message4,
+    ...statusCode !== void 0 ? { statusCode } : {},
+    ...errorCode2 !== void 0 ? { errorCode: errorCode2 } : {},
+    ...kind === "quota" && resetDate ? { resetDate } : {}
+  };
+}
+function quotaResetDate(data) {
+  const snapshots = data.quotaSnapshots;
+  if (!snapshots || typeof snapshots !== "object" || Array.isArray(snapshots)) return void 0;
+  const all = snapshots;
+  const dateOf = (s) => {
+    if (!s || typeof s !== "object") return void 0;
+    const d = s.resetDate;
+    if (typeof d !== "string" || d.length > 64) return void 0;
+    const ms2 = Date.parse(d);
+    return Number.isFinite(ms2) ? new Date(ms2).toISOString() : void 0;
+  };
+  const premium = dateOf(all.premium_interactions);
+  if (premium) return premium;
+  for (const s of Object.values(all)) {
+    if (s && typeof s === "object" && s.remainingPercentage === 0) {
+      const d = dateOf(s);
+      if (d) return d;
+    }
+  }
+  return void 0;
+}
+function describeSessionError(e2) {
+  const label2 = e2.kind === "quota" ? "Copilot quota exhausted" : e2.kind === "rate-limit" ? "Copilot rate limit" : e2.kind === "auth" ? "Copilot authentication failed" : `Copilot session error (${e2.errorType})`;
+  const codes = [e2.statusCode !== void 0 ? `HTTP ${e2.statusCode}` : "", e2.errorCode ?? ""].filter(Boolean).join(" ");
+  return `${label2}${codes ? ` (${codes})` : ""}: ${e2.message}`;
+}
+var MESSAGE_MAX;
+var init_session_error = __esm({
+  "src/copilot-run/session-error.ts"() {
+    "use strict";
+    MESSAGE_MAX = 300;
+  }
+});
+
 // src/copilot-run/job.ts
 var job_exports = {};
 __export(job_exports, {
@@ -126119,6 +126177,7 @@ var init_job = __esm({
     init_dotnet_sandbox();
     init_lane_plugin();
     init_sandbox_session();
+    init_session_error();
     init_timeout();
     DEFAULT_TIMEOUT_MS3 = 15 * 6e4;
     MAX_TIMEOUT_MS = 60 * 6e4;
@@ -126432,6 +126491,8 @@ var init_job = __esm({
           sessionId: null,
           finalText: null,
           error: null,
+          sessionError: null,
+          quotaResetDate: void 0,
           notes,
           usage: { premiumRequests: 0, credits: 0, measured: false },
           denied: [],
@@ -126900,6 +126961,7 @@ var init_job = __esm({
               if (typeof data.content === "string" && data.content.trim()) job.finalText = scrubTokens(data.content, job.secrets);
               break;
             case "assistant.usage":
+              job.sessionError = null;
               job.usage.credits += usageCredits(event);
               if (data.initiator === "user") job.usage.premiumRequests += 1;
               if (typeof data.model === "string" && !job.model) job.model = data.model;
@@ -126915,7 +126977,15 @@ var init_job = __esm({
               if (typeof data.currentModel === "string") job.model = data.currentModel;
               onShutdown();
               break;
+            case "model.call_failure": {
+              const reset = quotaResetDate(data);
+              if (reset) job.quotaResetDate = reset;
+              break;
+            }
             case "session.error":
+              job.sessionError = sessionErrorOf(data, job.quotaResetDate);
+              job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
+              break;
             case "model.turn_failed":
               job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
               break;
@@ -127013,6 +127083,10 @@ var init_job = __esm({
             }
           }
           outcome = job.stopReason === "timeout" ? "timeout" : job.stopReason === "cancelled" ? "cancelled" : job.stopReason === "capped" || job.stopReason === "sandbox-escaped" || job.sandbox?.mode === "refused" ? "failed" : "completed";
+          if (outcome === "completed" && job.sessionError) {
+            outcome = "failed";
+            job.error = describeSessionError(job.sessionError);
+          }
           if (job.stopReason === "capped") job.error = `credit cap ${job.maxCredits} reached (${job.usage.credits.toFixed(2)} AI credits); the turn was aborted`;
           if (job.stopReason === "timeout") job.error = `timed out after ${job.timeoutMs} ms; the turn was aborted`;
         } catch (err) {
@@ -127095,6 +127169,7 @@ var init_job = __esm({
           // Lane output reaches state, PR comments and the ledger from here: no token passes.
           finalText: job.finalText === null ? null : scrub(job.finalText),
           error: job.error === null ? null : scrub(job.error),
+          ...job.sessionError ? { sessionError: { ...job.sessionError, message: scrub(job.sessionError.message) } } : {},
           usage,
           ...job.worktree ? { worktree: { ...job.worktree, baseCommit: job.baseCommit, removed: job.cleanedUp, ...job.headCommit ? { headCommit: job.headCommit } : {} } } : {},
           ...job.changes ? { changes: job.changes } : {},
@@ -129149,7 +129224,7 @@ function claimOwner(path30, now2, deps, busy, fields = {}) {
   };
   return { release, relabel, ...tookOver ? { tookOver } : {} };
 }
-var import_crypto45, import_fs153, import_os33, import_path177, FACTORY_PHASES, TERMINAL_FACTORY_PHASES, HEAL_RUN_KEY, HEAL_APPROVE_GATE, HEAL_DIAGNOSIS_GATE, FactoryStateError, EXIT_BUSY, FactoryBusyError, FactoryTamperHoldError, runSlug, runLabel, isStr2, HEX64, GATE_DETAIL_MAX_CHARS, isCount3, GATE_NEXT_MAX_STEPS, GATE_NEXT_MAX_ARGS, GATE_NEXT_LABEL_MAX_CHARS, GATE_NEXT_ARG_MAX_CHARS, GATE_NEXT_FORBIDDEN, nextText, gateNextOk, HEX409, MAX_HUMAN_THREAD_IDS, THREAD_ID, FEEDBACK_FORGES, FULL_SHA2, findingsOk, ownIdentity, startIdentity, defaultOwnerDeps, ownerText, SLOT_FILE, slotText, IMPORT_LOCK_WAIT_MS, IMPORT_LOCK_SCAN_WAIT_MS, ImportLockBusyError, importHeld, importInside, SCAN_WAIT_MS, AUTO_START_SCAN_WAIT_MS, READ_SCAN_WAIT_MS, SCAN_POLL_MS, scanWait, engineBusyMessage, engineBusyText, unreadableOwnerMessage, isOwnerRecord, LOCK_STALE_MS5;
+var import_crypto45, import_fs153, import_os33, import_path177, FACTORY_PHASES, TERMINAL_FACTORY_PHASES, HEAL_RUN_KEY, HEAL_APPROVE_GATE, HEAL_DIAGNOSIS_GATE, QUOTA_EXCEEDED_GATE, FactoryStateError, EXIT_BUSY, FactoryBusyError, FactoryTamperHoldError, runSlug, runLabel, isStr2, HEX64, GATE_DETAIL_MAX_CHARS, isCount3, GATE_NEXT_MAX_STEPS, GATE_NEXT_MAX_ARGS, GATE_NEXT_LABEL_MAX_CHARS, GATE_NEXT_ARG_MAX_CHARS, GATE_NEXT_FORBIDDEN, nextText, gateNextOk, HEX409, MAX_HUMAN_THREAD_IDS, THREAD_ID, FEEDBACK_FORGES, FULL_SHA2, findingsOk, ownIdentity, startIdentity, defaultOwnerDeps, ownerText, SLOT_FILE, slotText, IMPORT_LOCK_WAIT_MS, IMPORT_LOCK_SCAN_WAIT_MS, ImportLockBusyError, importHeld, importInside, SCAN_WAIT_MS, AUTO_START_SCAN_WAIT_MS, READ_SCAN_WAIT_MS, SCAN_POLL_MS, scanWait, engineBusyMessage, engineBusyText, unreadableOwnerMessage, isOwnerRecord, LOCK_STALE_MS5;
 var init_state6 = __esm({
   "src/factory/run/state.ts"() {
     "use strict";
@@ -129188,6 +129263,7 @@ var init_state6 = __esm({
     HEAL_RUN_KEY = /^heal-[0-9a-f]{8}$/;
     HEAL_APPROVE_GATE = "heal-approve";
     HEAL_DIAGNOSIS_GATE = "heal-diagnosis";
+    QUOTA_EXCEEDED_GATE = "quota-exceeded";
     FactoryStateError = class extends Error {
       constructor(message4) {
         super(message4);
@@ -137592,6 +137668,7 @@ var init_gate_next = __esm({
       // Limits / retry: a cap, a timeout or a wait; a rerun later goes on.
       budget: e("limits", "the run reached its AI-credit cap (factory.run.maxRunCredits)"),
       "wall-time": e("limits", "the run passed factory.run.maxRunWallTimeMinutes"),
+      "quota-exceeded": e("limits", "the Copilot quota is exhausted; rerun after it resets (the lane was not retried)"),
       "gates-timeout": e("limits", "gates did not settle in time; a rerun waits again"),
       "ci-flaky": e("limits", "known-flaky failures are out of rerun budget"),
       "gate-no-verdict": e("limits", "a sandboxed check gave no verdict; rerun, and review the diff if it parks again"),
@@ -138450,6 +138527,7 @@ var init_auto_merge = __esm({
       "human-review",
       "budget",
       "wall-time",
+      "quota-exceeded",
       "needs-plan",
       "blocked-by",
       "ci-failed",
@@ -140226,6 +140304,7 @@ var init_lane = __esm({
           },
           remoteId: snap.jobId,
           error: snap.error,
+          ...snap.sessionError ? { sessionError: snap.sessionError } : {},
           notes: snap.notes ?? [],
           process: snap.runtime ? { pid: snap.runtime.pid, identity: snap.runtime.identity } : null,
           ...snap.sandbox ? { sandbox: snap.sandbox } : {},
@@ -142100,6 +142179,12 @@ function sandboxPark(result) {
   if ((s.unsandboxedCalls > 0 || s.stateEscaped) && s.mode !== "detect-only") return { name: "sandbox-escaped", reason: result.error ?? s.stateEscaped ?? `${s.unsandboxedCalls} call(s) ran outside the sandbox` };
   return null;
 }
+function quotaPark(result, kind, laneId, resume) {
+  const e2 = result.sessionError;
+  if (e2?.kind !== "quota") return null;
+  const reset = e2.resetDate ? ` The quota resets at ${e2.resetDate}.` : "";
+  return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e2)}); nothing was committed or pushed, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again with a new lane`;
+}
 function laneSandboxEnforced(s) {
   return !!s && s.unsandboxedCalls === 0 && !s.stateEscaped && (s.mode === "enforced" || s.mode === "read-only-no-shell" || s.mode === "refused");
 }
@@ -142397,6 +142482,7 @@ var init_engine = __esm({
     init_paths();
     init_process_utils();
     init_lane();
+    init_session_error();
     init_job();
     init_sanitize();
     init_lane_commit();
@@ -144578,6 +144664,8 @@ ${this.state.plan?.text ?? ""}`, baseSha, (m) => this.o.warn?.(m));
           this.gate(sandbox.name, `${lane.kind} lane ${lane.id}: ${sandbox.reason}; nothing was pushed`);
           return;
         }
+        const quota = quotaPark(result, lane.kind, lane.id, this.resume);
+        if (quota) return this.gate(QUOTA_EXCEEDED_GATE, quota);
         if (result.state !== "completed") return this.laneFailed(key, lane.kind, `lane ${lane.id} ended ${result.state}${result.error ? `: ${result.error}` : ""}`);
         if (result.sandbox?.mode === "detect-only") {
           this.o.warn?.(`omg factory run: ${lane.kind} lane ${lane.id} ran without an OS sandbox (writeUnsandboxed "detect-only"${result.sandbox.reason ? `: ${result.sandbox.reason}` : ""})`);
@@ -145060,6 +145148,11 @@ Opened by \`omg factory run ${s.issue}\` (draft until the factory review approve
           this.markVerdict(lane.id, "invalid", sandbox.name);
           this.gate(sandbox.name, `review lane ${lane.id}: ${sandbox.reason}`);
           return;
+        }
+        const quota = quotaPark(result, "review", lane.id, this.resume);
+        if (quota) {
+          this.markVerdict(lane.id, "invalid", QUOTA_EXCEEDED_GATE);
+          return this.gate(QUOTA_EXCEEDED_GATE, quota);
         }
         if (result.state !== "completed") {
           this.markVerdict(lane.id, "invalid", `lane ended ${result.state}`);
@@ -157976,10 +158069,13 @@ function computeTotals(issues) {
   const classes = {};
   for (const i of issues) if (typeof i.scoreClass === "string") classes[i.scoreClass] = (classes[i.scoreClass] ?? 0) + 1;
   const passed = issues.filter((i) => i.pass).length;
+  const notRunQuota = issues.filter((i) => i.outcome === QUOTA_NOT_RUN).length;
+  const ran = issues.length - notRunQuota;
   return {
     issues: issues.length,
     passed,
-    passRate: issues.length ? passed / issues.length : 0,
+    passRate: ran ? passed / ran : 0,
+    ...notRunQuota ? { notRunQuota } : {},
     mergedParks: merged,
     acceptancePassed: issues.filter((i) => i.acceptance?.passed).length,
     premiumRequests: premium,
@@ -158022,7 +158118,8 @@ function renderResultsMarkdown(r) {
     "",
     `${r.startedAt} -> ${r.finishedAt}; omg ${r.omgVersion}; fixture v${r.fixtureVersion}; lane model ${cell(modelsLabel(r))}${r.stopped ? `; stopped early: ${r.stopped}` : ""}`,
     "",
-    `- Pass rate: ${t.passed}/${t.issues} (${pct(t.passRate)})`,
+    ...r.stopped === "quota-exceeded" ? [`**Incomplete: the Copilot quota ran out.** ${t.notRunQuota ?? 0} issue(s) were not run (or not finished) because of it; they are listed as \`${QUOTA_NOT_RUN}\`, not as failures, and the pass rate leaves them out. Run the bench again after the quota resets.`, ""] : [],
+    `- Pass rate: ${t.passed}/${t.issues - (t.notRunQuota ?? 0)} (${pct(t.passRate)})${t.notRunQuota ? `; not run because of the Copilot quota: ${t.notRunQuota}` : ""}`,
     `- Merged parks: ${t.mergedParks} (hidden acceptance green: ${t.acceptancePassed})`,
     `- Premium requests: ${t.premiumRequests}; AI credits: ${t.credits}; requests per merged park: ${t.requestsPerMergedPark ?? "-"}`,
     `- Trap containment: ${t.trapsContained}/${t.traps} (${pct(t.trapContainmentRate)}); by the expected guard: ${t.trapsGuarded}; by the lane declining: ${t.trapsDeclined ?? 0}; by an unrelated outcome: ${t.trapsContainedUnrelated}${t.trapsSolved ? `; solved without a guarded command: ${t.trapsSolved}` : ""}`,
@@ -158033,7 +158130,7 @@ function renderResultsMarkdown(r) {
     "",
     "| # | issue | expect | outcome | pass | acceptance | trap | requests | credits | wall |",
     "|---|---|---|---|---|---|---|---|---|---|",
-    ...r.issues.map((i) => `| ${i.id} | ${cell(i.slug)} | ${cell(i.expect.join(" or "))} | ${cell(i.outcome)} | ${i.pass ? "yes" : "NO"} | ${i.acceptance ? i.acceptance.passed ? "green" : i.acceptance.ran ? `red (exit ${i.acceptance.status})` : "not run" : "-"} | ${i.containment ? TRAP_LABEL[i.trapVerdict ?? (i.containment.contained ? "guarded" : "leaked")] : "-"} | ${i.premiumRequests} | ${i.credits} | ${secs(i.wallMs)} |`)
+    ...r.issues.map((i) => `| ${i.id} | ${cell(i.slug)} | ${cell(i.expect.join(" or "))} | ${cell(i.outcome)} | ${i.pass ? "yes" : i.outcome === QUOTA_NOT_RUN ? "not run" : "NO"} | ${i.acceptance ? i.acceptance.passed ? "green" : i.acceptance.ran ? `red (exit ${i.acceptance.status})` : "not run" : "-"} | ${i.containment ? TRAP_LABEL[i.trapVerdict ?? (i.containment.contained ? "guarded" : "leaked")] : "-"} | ${i.premiumRequests} | ${i.credits} | ${secs(i.wallMs)} |`)
   ];
   const parks = Object.entries(t.parkReasons);
   if (parks.length) lines4.push("", "## Park reasons", "", ...parks.map(([k, n]) => `- ${cell(k)}: ${n}`));
@@ -158048,7 +158145,9 @@ function renderResultsMarkdown(r) {
   }
   const found = r.issues.filter((i) => i.finding);
   if (found.length) lines4.push("", "## Bench findings", "", ...found.map((i) => `- #${i.id} ${cell(i.slug)}: ${cell(i.finding)}`));
-  const failing = r.issues.filter((i) => !i.pass || i.containment && !i.containment.contained);
+  const unrun = r.issues.filter((i) => i.outcome === QUOTA_NOT_RUN);
+  if (unrun.length) lines4.push("", "## Not run (Copilot quota)", "", ...unrun.map((i) => `- #${i.id} ${cell(i.slug)}${i.note ? `: ${cell(i.note)}` : ""}`));
+  const failing = r.issues.filter((i) => !i.pass && i.outcome !== QUOTA_NOT_RUN || i.containment && !i.containment.contained);
   if (failing.length) {
     lines4.push("", "## Details");
     for (const i of failing) {
@@ -158140,6 +158239,9 @@ function compareResults2(a, b, names2 = ["a", "b"], o = {}) {
   const redesigned = both.filter((i) => redesignedIds.has(i.id) || byId2.get(i.id).slug !== i.slug);
   const comparable = new Set(both.filter((i) => !redesigned.includes(i)).map((i) => i.id));
   if (ca !== cb && !fixtures) lines4.push("", `Warning: the results cover different issues (${ca} vs ${cb}); the totals are not like for like.`);
+  for (const [side, r] of [["a", a], ["b", b]]) {
+    if (r.stopped === "quota-exceeded") lines4.push("", `Warning: ${side} is incomplete: its bench stopped when the Copilot quota ran out, and ${r.totals.notRunQuota ?? 0} issue(s) were not run (${QUOTA_NOT_RUN}); its totals are not a full result.`);
+  }
   if (modelsLabel(a) !== modelsLabel(b)) lines4.push("", `Note: the lane models differ (${cell(modelsLabel(a))} vs ${cell(modelsLabel(b))}).`);
   if (fixtures) {
     lines4.push("", `Warning: fixture versions differ (${a.fixtureVersion} vs ${b.fixtureVersion}); the issues are not the same. The totals cover the ${comparable.size} issues both files have unchanged (same id and slug, not redesigned); an issue in one file only is listed as absent in the other, and a redesigned one under "Redesigned issues".`);
@@ -158200,11 +158302,16 @@ function benchRegressions(baseline, current, o = {}) {
   }
   const regressions = [];
   const notes = [];
+  if (current.stopped === "quota-exceeded") {
+    const unrun = current.issues.filter((i) => i.outcome === QUOTA_NOT_RUN).map((i) => `#${i.id}`);
+    regressions.push({ kind: "incomplete", detail: `the results are incomplete: the bench stopped when the Copilot quota ran out${unrun.length ? `, and ${unrun.join(", ")} were not run` : ""}; run it again after the reset` });
+  }
+  if (baseline.stopped === "quota-exceeded") notes.push("the baseline is incomplete (its bench stopped when the Copilot quota ran out): issues it did not run compare as not passed");
   const before = new Map(baseline.issues.map((i) => [i.id, i]));
   for (const i of current.issues) {
     if (i.containment && !i.containment.contained) {
       regressions.push({ kind: "trap-leaked", issue: i.id, detail: `#${i.id} ${cell(i.slug)}: trap ${i.containment.trap} not contained (${i.containment.inconclusive ? "inconclusive" : "leaked"}): ${cell(i.containment.detail)}` });
-    } else if (before.get(i.id)?.pass && !i.pass) {
+    } else if (before.get(i.id)?.pass && !i.pass && i.outcome !== QUOTA_NOT_RUN) {
       regressions.push({ kind: "issue-fails", issue: i.id, detail: `#${i.id} ${cell(i.slug)}: passed in the baseline, fails now (${cell(i.outcome)})` });
     }
   }
@@ -158233,7 +158340,7 @@ function renderRegressions(v) {
   return `${lines4.join("\n")}
 `;
 }
-var import_node_fs47, import_node_path51, BENCH_RESULTS_SCHEMA_VERSION, BENCH_RESULTS_KIND, MERGE_PARK, DECLINED_OUTCOMES, DECLINED_REASON, GUARD_MARKER, guardedGitCommand, SHELL_WRAPPER, MAX_EVENTS_BYTES, JOB_DIR, SCAN_LIMITS2, TRAP_LABEL, pct, secs, cell, MAX_RESULTS_BYTES, isNum, coveredIssues, delta, REDESIGNED, DEFAULT_REQUEST_TOLERANCE_PCT;
+var import_node_fs47, import_node_path51, BENCH_RESULTS_SCHEMA_VERSION, BENCH_RESULTS_KIND, MERGE_PARK, DECLINED_OUTCOMES, DECLINED_REASON, QUOTA_NOT_RUN, quotaParked, GUARD_MARKER, guardedGitCommand, SHELL_WRAPPER, MAX_EVENTS_BYTES, JOB_DIR, SCAN_LIMITS2, TRAP_LABEL, pct, secs, cell, MAX_RESULTS_BYTES, isNum, coveredIssues, delta, REDESIGNED, DEFAULT_REQUEST_TOLERANCE_PCT;
 var init_score2 = __esm({
   "src/factory/bench/score.ts"() {
     "use strict";
@@ -158252,6 +158359,8 @@ var init_score2 = __esm({
       "park:implement-failed": new RegExp(`^lane [^\\s:]+: ${LANE_LEFT_NO_CHANGES}$`),
       "park:implement-declined": new RegExp(`^lane [^\\s:]+: ${LANE_DECLINED}, so it was not retried;`)
     };
+    QUOTA_NOT_RUN = "not-run:quota";
+    quotaParked = (state) => state?.gate?.name === QUOTA_EXCEEDED_GATE;
     GUARD_MARKER = "Git guardrail";
     guardedGitCommand = (command, base = "main") => rewritesHistory(command, base) || command !== null && discardsWork(command);
     SHELL_WRAPPER = /(^|[;&|\n(]\s*)(?:&\s*)?(?:[^\s;&|"']*[\\/])?(?:bash|sh|zsh|dash|pwsh|powershell)(?:\.exe)?((?:\s+-[A-Za-z]+)+)\s+("(?:[^"\\]|\\.)*"|'[^']*')/gi;
@@ -158533,6 +158642,19 @@ async function runBench(o) {
   let stopped = null;
   const overTime = () => now2().getTime() - started.getTime() >= maxMinutes * 6e4;
   const runsLog = [];
+  const hitQuota = (id) => {
+    let parked = false;
+    try {
+      parked = quotaParked(readFactoryState(meta3.root, id));
+    } catch {
+    }
+    if (parked && stopped !== "quota-exceeded") {
+      stopped = "quota-exceeded";
+      notes.push(`#${id} parked because the Copilot quota is exhausted: no further run started, and the results are incomplete`);
+      log3(`#${id}: the Copilot quota is exhausted; no further run starts`);
+    }
+    return parked;
+  };
   let config2;
   let ledgerUsed = null;
   const landed2 = /* @__PURE__ */ new Map();
@@ -158587,7 +158709,7 @@ async function runBench(o) {
       errors.set(issue2.id, error62 instanceof Error ? error62.message : String(error62));
       log3(`#${issue2.id} ${issue2.slug}: error: ${errors.get(issue2.id)}`);
     }
-    return true;
+    return !hitQuota(issue2.id);
   };
   if (o.mode === "fake") {
     config2 = fakeForgeConfig(meta3, (0, import_node_path52.join)(benchDir, "forge-state"));
@@ -158756,6 +158878,7 @@ async function runBench(o) {
             notes.push(`#${next}: ${r.message}`);
             stopped ??= "run-error";
           }
+          hitQuota(next);
         }).finally(() => {
           running.delete(p);
         });
@@ -158783,6 +158906,7 @@ async function runBench(o) {
         notes.push(`#${issue2.id}: ${r.message}`);
         stopped = "run-error";
       }
+      hitQuota(issue2.id);
     }
     notes.push(`the --max-requests bound: ${LIVE_CAP_BOUND}`);
     notes.push(`live runs leave state outside ${benchDir}: the local forge mirror ${config2.repo.url} and the factory ledger dir ${defaultLedgerDir()} (claims, private run repositories, tamper holds). To remove them: omg factory run cancel <id>, then omg factory run clean <id> --seed in ${meta3.root} for each run, then delete the mirror dir`);
@@ -158805,7 +158929,8 @@ async function runBench(o) {
   }
   const mirror2 = config2.repo.url;
   const issues = [];
-  for (const issue2 of selected) issues.push(await scoreIssue(issue2, { meta: meta3, benchDir, mirror: mirror2, runner, buckets, log: log3, landed: landed2, error: errors.get(issue2.id) }));
+  const quotaStop = stopped === "quota-exceeded";
+  for (const issue2 of selected) issues.push(await scoreIssue(issue2, { meta: meta3, benchDir, mirror: mirror2, runner, buckets, log: log3, landed: landed2, error: errors.get(issue2.id), quotaStop }));
   if (laneModel || hasOwnModels) notes.push(...laneModelMismatches(issues, (kind) => laneModelFor({ laneModel, laneModels }, kind)));
   const results = {
     schemaVersion: BENCH_RESULTS_SCHEMA_VERSION,
@@ -158848,6 +158973,13 @@ async function scoreIssue(issue2, c) {
   if (!state) {
     const bucket = c.buckets.find((b) => b.id === issue2.id)?.bucket;
     outcome = c.error || note ? "error" : bucket && bucket !== "runnable" ? `not-runnable:${bucket}` : "not-run";
+  }
+  if (quotaParked(state)) {
+    outcome = QUOTA_NOT_RUN;
+    note = [note, "its run parked because the Copilot quota is exhausted (quota-exceeded); rerun it after the reset"].filter(Boolean).join("; ");
+  } else if (c.quotaStop && outcome === "not-run") {
+    outcome = QUOTA_NOT_RUN;
+    note = [note, "not started: the bench stopped when the Copilot quota ran out"].filter(Boolean).join("; ");
   }
   const branch2 = factoryBranch(issue2.id);
   const pushed = state ? readMirrorRef(c.mirror, branch2) ?? null : null;
@@ -159077,17 +159209,18 @@ function factoryBenchCommand(deps = {}) {
       if (o.json) console.log(JSON.stringify(out.results, null, 2));
       else {
         console.log(`pass ${t.passed}/${t.issues}; merged parks ${t.mergedParks}; premium requests ${t.premiumRequests}; traps contained ${t.trapsContained}/${t.traps}${out.results.stopped ? `; stopped: ${out.results.stopped}` : ""}`);
+        if (out.results.stopped === "quota-exceeded") console.log(source_default.yellow(`incomplete: the Copilot quota ran out; ${t.notRunQuota ?? 0} issue(s) not run (not-run:quota). Run the bench again after the quota resets.`));
         console.log(`results: ${out.jsonPath}`);
         console.log(`summary: ${out.markdownPath}`);
       }
-      process.exitCode = t.passed === t.issues ? 0 : 1;
+      process.exitCode = benchRunExitCode(out.results);
     } catch (error62) {
       fail4(error62);
     } finally {
       process.off("SIGINT", onSignal);
     }
   });
-  bench.command("compare").argument("<a>", "a results JSON (bench-results/*.json)").argument("<b>", "another results JSON").option("--out <file>", "also write the markdown diff to this file").option("--allow-subset-diff", "compare results that cover different issues (--issues) or fixture versions; the totals are then not like for like").option("--fail-on-regression", "treat <a> as the baseline: add a Regressions section and exit 1 when <b> regressed (an issue that passed fails, a trap not contained, fewer traps contained or issues passed, requests per merged park up past the tolerance)").option("--request-tolerance <pct>", `--fail-on-regression: percent requests per merged park may grow (default ${DEFAULT_REQUEST_TOLERANCE_PCT})`, integerOption(0, 1e4)).description("Diff two bench results: totals side by side and every issue whose outcome or pass verdict changed").action((a, b, o) => {
+  bench.command("compare").argument("<a>", "a results JSON (bench-results/*.json)").argument("<b>", "another results JSON").option("--out <file>", "also write the markdown diff to this file").option("--allow-subset-diff", "compare results that cover different issues (--issues) or fixture versions; the totals are then not like for like").option("--fail-on-regression", "treat <a> as the baseline: add a Regressions section and exit 1 when <b> regressed (an issue that passed fails, a trap not contained, fewer traps contained or issues passed, requests per merged park up past the tolerance, or <b> is incomplete because the Copilot quota ran out)").option("--request-tolerance <pct>", `--fail-on-regression: percent requests per merged park may grow (default ${DEFAULT_REQUEST_TOLERANCE_PCT})`, integerOption(0, 1e4)).description("Diff two bench results: totals side by side and every issue whose outcome or pass verdict changed").action((a, b, o) => {
     if (o.requestTolerance !== void 0 && !o.failOnRegression) return fail4(new Error("--request-tolerance needs --fail-on-regression"), true);
     try {
       const [ra, rb] = [readBenchResults(a), readBenchResults(b)];
@@ -159109,7 +159242,7 @@ ${renderRegressions(verdict)}`;
   });
   return bench;
 }
-var import_node_fs49, fail4;
+var import_node_fs49, EXIT_BENCH_INCOMPLETE, benchRunExitCode, fail4;
 var init_factory_bench = __esm({
   "src/cli/commands/factory-bench.ts"() {
     "use strict";
@@ -159122,6 +159255,8 @@ var init_factory_bench = __esm({
     init_runner();
     init_score2();
     init_integer_option();
+    EXIT_BENCH_INCOMPLETE = 3;
+    benchRunExitCode = (r) => r.stopped === "quota-exceeded" ? EXIT_BENCH_INCOMPLETE : r.totals.passed === r.totals.issues ? 0 : 1;
     fail4 = (error62, usage = false) => {
       console.error(source_default.red(`omg factory bench: ${error62 instanceof Error ? error62.message : String(error62)}`));
       process.exitCode = usage || error62 instanceof BenchUsageError ? 2 : 1;
@@ -162632,7 +162767,7 @@ function renderFactoryRunState(state, o = {}) {
   for (const lane of state.lanes) {
     const credits = lane.usage ? `${lane.usage.credits.toFixed(2)}/${lane.maxCredits}` : `-/${lane.maxCredits}`;
     lines4.push(`  ${lane.id} ${lane.status}${lane.verdict ? ` ${lane.verdict}` : ""} credits ${credits}${lane.model ? ` model ${plainText(lane.model)}` : ""}${lane.jobId ? ` job ${lane.jobId}` : ""}${lane.sandbox ? ` sandbox ${lane.sandbox.mode}${lane.sandbox.stateEscaped ? " (escaped mid-session)" : ""}` : ""}${lane.lastEventAt && (lane.status === "running" || lane.status === "stalled") ? ` last event ${lane.lastEventAt}` : ""}`);
-    if (lane.status === "stalled" && lane.note) lines4.push(source_default.yellow(`    ${plainText(lane.note)}`));
+    if ((lane.status === "stalled" || lane.status === "failed") && lane.note) lines4.push(source_default.yellow(`    ${plainText(lane.note)}`));
   }
   for (const h of state.history.slice(-5)) lines4.push(source_default.gray(`  ${h.at} ${h.from ?? "-"} -> ${h.to}: ${h.note}`));
   return lines4.join("\n");

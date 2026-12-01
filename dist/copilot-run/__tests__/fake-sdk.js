@@ -3,6 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+/** The quota snapshots a 402 model call failure carries (the shape the runtime emitted; values are examples). */
+export const QUOTA_SNAPSHOTS = {
+    chat: { isUnlimitedEntitlement: true, remainingPercentage: 100, resetDate: '2026-12-01T00:00:00Z' },
+    premium_interactions: { isUnlimitedEntitlement: false, entitlementRequests: 300, usedRequests: 300, remainingPercentage: 0, resetDate: '2026-12-01T00:00:00Z' },
+};
 /** `config` with outbound network allowed: what the `weakened` runtime reports. */
 export function withOutbound(config) {
     const c = structuredClone(config);
@@ -92,6 +97,15 @@ export function fakeSdk(behavior, calls, sandbox = 'supported', deniedPaths = fa
             setTimeout(() => {
                 if (behavior === 'hang')
                     return;
+                if (behavior === 'quota') {
+                    this.emit('model.call_failure', { model: 'gpt-test', statusCode: 402, errorCode: 'quota_exceeded', errorMessage: '{"message":"You have exceeded your monthly quota","code":"quota_exceeded"}', quotaSnapshots: QUOTA_SNAPSHOTS });
+                    this.emit('model.turn_failed', { kind: 'turn_failed', model: 'gpt-test', error: 'You have exceeded your monthly quota' });
+                    this.emit('session.error', { errorType: 'quota', message: 'You have exceeded your monthly quota (Request ID: TEST:0000)', statusCode: 402, errorCode: 'quota_exceeded' });
+                    this.emit('session.idle');
+                    return;
+                }
+                if (behavior === 'error-recovered')
+                    this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited' });
                 if (behavior === 'sandbox-off') {
                     this.emit('session.sandbox_state_changed', { incarnation: 1, revision: 2, config: this.cfg.permissions.sandbox ?? {}, configSource: 'session_flag', disabledForSession: true, autoApproveBypass: false, sessionOverride: false });
                 }

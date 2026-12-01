@@ -123,6 +123,7 @@ import {
 import { dotnetSandboxEnv, sandboxNugetConfig } from './dotnet-sandbox.js';
 import { LANE_PLUGIN_DIR, prepareLanePluginDir, removeLanePluginDir, sweepStaleLanePluginDirs } from './lane-plugin.js';
 import { SessionSandboxController, sandboxBypassDenial } from './sandbox-session.js';
+import { describeSessionError, quotaResetDate, sessionErrorOf, type CopilotRunSessionError } from './session-error.js';
 import { errText, TimeoutError, withTimeout } from './timeout.js';
 
 export const DEFAULT_TIMEOUT_MS = 15 * 60_000;
@@ -479,6 +480,8 @@ export type CopilotRunSnapshot = {
   sessionId: string | null;
   finalText: string | null;
   error: string | null;
+  /** The runtime `session.error` the session ended on (no model call succeeded after it); the job is then `failed`. */
+  sessionError?: CopilotRunSessionError;
   usage: { premiumRequests: number; credits: number; source: 'measured' | 'estimated'; summary: string };
   /** `headCommit`: the worktree's HEAD when the job ended, read through the recorded git dir (absent while running or when its links changed). */
   worktree?: WorktreeSummary & { baseCommit: string | null; removed: boolean; headCommit?: string };
@@ -586,6 +589,10 @@ interface Job {
   sessionId: string | null;
   finalText: string | null;
   error: string | null;
+  /** The last `session.error`, cleared by a later successful model call (assistant.usage). */
+  sessionError: CopilotRunSessionError | null;
+  /** The reset date the last quota-failed model call reported (model.call_failure quotaSnapshots). */
+  quotaResetDate: string | undefined;
   notes: string[];
   usage: { premiumRequests: number; credits: number; measured: boolean };
   denied: Array<{ kind: string; reason: string }>;
@@ -1269,6 +1276,8 @@ export class CopilotRunManager {
       sessionId: null,
       finalText: null,
       error: null,
+      sessionError: null,
+      quotaResetDate: undefined,
       notes,
       usage: { premiumRequests: 0, credits: 0, measured: false },
       denied: [],
@@ -1759,6 +1768,8 @@ export class CopilotRunManager {
           if (typeof data.content === 'string' && data.content.trim()) job.finalText = scrubTokens(data.content, job.secrets);
           break;
         case 'assistant.usage':
+          // A model call succeeded: the session got past an earlier session.error.
+          job.sessionError = null;
           job.usage.credits += usageCredits(event);
           if (data.initiator === 'user') job.usage.premiumRequests += 1;
           if (typeof data.model === 'string' && !job.model) job.model = data.model;
@@ -1774,7 +1785,15 @@ export class CopilotRunManager {
           if (typeof data.currentModel === 'string') job.model = data.currentModel;
           onShutdown();
           break;
+        case 'model.call_failure': {
+          const reset = quotaResetDate(data);
+          if (reset) job.quotaResetDate = reset;
+          break;
+        }
         case 'session.error':
+          job.sessionError = sessionErrorOf(data, job.quotaResetDate);
+          job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
+          break;
         case 'model.turn_failed':
           job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
           break;
@@ -1885,6 +1904,11 @@ export class CopilotRunManager {
           : job.stopReason === 'capped' || job.stopReason === 'sandbox-escaped' || job.sandbox?.mode === 'refused'
             ? 'failed'
             : 'completed';
+      // The session ended on a runtime error (quota, rate limit, auth, ...) with no model call after it: not a clean finish.
+      if (outcome === 'completed' && job.sessionError) {
+        outcome = 'failed';
+        job.error = describeSessionError(job.sessionError);
+      }
       if (job.stopReason === 'capped') job.error = `credit cap ${job.maxCredits} reached (${job.usage.credits.toFixed(2)} AI credits); the turn was aborted`;
       if (job.stopReason === 'timeout') job.error = `timed out after ${job.timeoutMs} ms; the turn was aborted`;
     } catch (err) {
@@ -1958,6 +1982,7 @@ export class CopilotRunManager {
       // Lane output reaches state, PR comments and the ledger from here: no token passes.
       finalText: job.finalText === null ? null : scrub(job.finalText),
       error: job.error === null ? null : scrub(job.error),
+      ...(job.sessionError ? { sessionError: { ...job.sessionError, message: scrub(job.sessionError.message) } } : {}),
       usage,
       ...(job.worktree ? { worktree: { ...job.worktree, baseCommit: job.baseCommit, removed: job.cleanedUp, ...(job.headCommit ? { headCommit: job.headCommit } : {}) } } : {}),
       ...(job.changes ? { changes: job.changes } : {}),

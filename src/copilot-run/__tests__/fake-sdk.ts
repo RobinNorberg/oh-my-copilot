@@ -11,8 +11,17 @@ import type { LoadedSdk, SdkSessionConfig, SpawnedStdioOptions } from '../../smo
  * `idle`: answers and idles, changes nothing. `commit`: commits a file in the worktree first. `hang`: never idles.
  * `sandbox-off`: reports the session's sandbox opted out (`session.sandbox_state_changed`) mid-turn, then answers and idles.
  * `sandbox-weakened`: reports the session's sandbox still enabled but with outbound network allowed mid-turn, then answers and idles.
+ * `quota`: the first model call fails with HTTP 402 (the runtime's model.call_failure with quotaSnapshots, model.turn_failed,
+ * session.error errorType "quota"), then idles with no usage and no message, as a session on an exhausted quota does.
+ * `error-recovered`: a rate-limit session.error, then a model call that succeeds (usage, message) and idle.
  */
-export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened';
+export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered';
+
+/** The quota snapshots a 402 model call failure carries (the shape the runtime emitted; values are examples). */
+export const QUOTA_SNAPSHOTS = {
+  chat: { isUnlimitedEntitlement: true, remainingPercentage: 100, resetDate: '2026-12-01T00:00:00Z' },
+  premium_interactions: { isUnlimitedEntitlement: false, entitlementRequests: 300, usedRequests: 300, remainingPercentage: 0, resetDate: '2026-12-01T00:00:00Z' },
+};
 
 /**
  * The fake runtime's sandbox: `supported` (default) confirms it; `unsupported`
@@ -123,6 +132,14 @@ export function fakeSdk(behavior: FakeBehavior, calls: FakeCalls, sandbox: FakeS
       calls.prompts.push(prompt);
       setTimeout(() => {
         if (behavior === 'hang') return;
+        if (behavior === 'quota') {
+          this.emit('model.call_failure', { model: 'gpt-test', statusCode: 402, errorCode: 'quota_exceeded', errorMessage: '{"message":"You have exceeded your monthly quota","code":"quota_exceeded"}', quotaSnapshots: QUOTA_SNAPSHOTS });
+          this.emit('model.turn_failed', { kind: 'turn_failed', model: 'gpt-test', error: 'You have exceeded your monthly quota' });
+          this.emit('session.error', { errorType: 'quota', message: 'You have exceeded your monthly quota (Request ID: TEST:0000)', statusCode: 402, errorCode: 'quota_exceeded' });
+          this.emit('session.idle');
+          return;
+        }
+        if (behavior === 'error-recovered') this.emit('session.error', { errorType: 'rate_limit', message: 'Rate limited', statusCode: 429, errorCode: 'rate_limited' });
         if (behavior === 'sandbox-off') {
           this.emit('session.sandbox_state_changed', { incarnation: 1, revision: 2, config: this.cfg.permissions.sandbox ?? {}, configSource: 'session_flag', disabledForSession: true, autoApproveBypass: false, sessionOverride: false });
         }

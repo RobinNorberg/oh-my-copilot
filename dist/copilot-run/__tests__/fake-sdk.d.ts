@@ -4,8 +4,26 @@ import type { LoadedSdk, SdkSessionConfig, SpawnedStdioOptions } from '../../smo
  * `idle`: answers and idles, changes nothing. `commit`: commits a file in the worktree first. `hang`: never idles.
  * `sandbox-off`: reports the session's sandbox opted out (`session.sandbox_state_changed`) mid-turn, then answers and idles.
  * `sandbox-weakened`: reports the session's sandbox still enabled but with outbound network allowed mid-turn, then answers and idles.
+ * `quota`: the first model call fails with HTTP 402 (the runtime's model.call_failure with quotaSnapshots, model.turn_failed,
+ * session.error errorType "quota"), then idles with no usage and no message, as a session on an exhausted quota does.
+ * `error-recovered`: a rate-limit session.error, then a model call that succeeds (usage, message) and idle.
  */
-export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened';
+export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered';
+/** The quota snapshots a 402 model call failure carries (the shape the runtime emitted; values are examples). */
+export declare const QUOTA_SNAPSHOTS: {
+    chat: {
+        isUnlimitedEntitlement: boolean;
+        remainingPercentage: number;
+        resetDate: string;
+    };
+    premium_interactions: {
+        isUnlimitedEntitlement: boolean;
+        entitlementRequests: number;
+        usedRequests: number;
+        remainingPercentage: number;
+        resetDate: string;
+    };
+};
 /**
  * The fake runtime's sandbox: `supported` (default) confirms it; `unsupported`
  * reports no host support; `blocked` reports enforcement blocked;

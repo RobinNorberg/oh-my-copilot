@@ -299,7 +299,8 @@ export function renderFactoryRunState(state: FactoryRunState, o: { gate?: boolea
   for (const lane of state.lanes) {
     const credits = lane.usage ? `${lane.usage.credits.toFixed(2)}/${lane.maxCredits}` : `-/${lane.maxCredits}`;
     lines.push(`  ${lane.id} ${lane.status}${lane.verdict ? ` ${lane.verdict}` : ''} credits ${credits}${lane.model ? ` model ${plainText(lane.model)}` : ''}${lane.jobId ? ` job ${lane.jobId}` : ''}${lane.sandbox ? ` sandbox ${lane.sandbox.mode}${lane.sandbox.stateEscaped ? ' (escaped mid-session)' : ''}` : ''}${lane.lastEventAt && (lane.status === 'running' || lane.status === 'stalled') ? ` last event ${lane.lastEventAt}` : ''}`);
-    if (lane.status === 'stalled' && lane.note) lines.push(chalk.yellow(`    ${plainText(lane.note)}`));
+    // A stalled or failed lane's note says why (a session error such as an exhausted quota is in it).
+    if ((lane.status === 'stalled' || lane.status === 'failed') && lane.note) lines.push(chalk.yellow(`    ${plainText(lane.note)}`));
   }
   for (const h of state.history.slice(-5)) lines.push(chalk.gray(`  ${h.at} ${h.from ?? '-'} -> ${h.to}: ${h.note}`));
   return lines.join('\n');

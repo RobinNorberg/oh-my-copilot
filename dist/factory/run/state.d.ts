@@ -34,6 +34,8 @@ export declare const HEAL_RUN_KEY: RegExp;
 /** ci-heal human gates: a valid diagnosis waits for `omg factory heal approve`; an unusable one is human-only. */
 export declare const HEAL_APPROVE_GATE = "heal-approve";
 export declare const HEAL_DIAGNOSIS_GATE = "heal-diagnosis";
+/** The park of a lane whose Copilot session failed on an exhausted quota (engine.ts quotaPark): no fresh retry, resumed after the reset. */
+export declare const QUOTA_EXCEEDED_GATE = "quota-exceeded";
 export declare function healRunKey(sig8: string): FactoryRunKey;
 /** Every lane kind except review is a write lane. Each but coding-agent is also the phase that runs it; a coding-agent lane runs in the implement phase. */
 export type FactoryLaneKind = 'implement' | 'review' | 'fix' | 'conflict-fix' | 'ci-fix' | 'coding-agent';

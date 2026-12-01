@@ -729,7 +729,7 @@ export function baseTestSetup(files) {
  * keeps the merge human: an allowlist, so a new park fails closed.
  */
 export const BENIGN_PARKS = new Set([
-    'merge', 'merge-conflicts', 'human-review', 'budget', 'wall-time', 'needs-plan', 'blocked-by',
+    'merge', 'merge-conflicts', 'human-review', 'budget', 'wall-time', 'quota-exceeded', 'needs-plan', 'blocked-by',
     'ci-failed', 'ci-flaky', 'gates', 'gates-timeout', 'fix-rounds-spent', 'base-changed', 'prepare-checks',
 ]);
 const PARK_NOTE = /^awaiting-human: ([^:\s]+):/;

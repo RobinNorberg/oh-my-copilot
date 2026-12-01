@@ -12,7 +12,7 @@ import { secretShapeKinds } from '../heal/sanitize.js';
 import { TRUSTED_READ_ENV } from '../../ship/exec.js';
 import { getOmcRoot } from '../../lib/worktree-paths.js';
 import { LANE_DECLINED, LANE_LEFT_NO_CHANGES } from '../run/lane-commit.js';
-import { factoryStateDir } from '../run/state.js';
+import { factoryStateDir, QUOTA_EXCEEDED_GATE } from '../run/state.js';
 export const BENCH_RESULTS_SCHEMA_VERSION = 1;
 export const BENCH_RESULTS_KIND = 'omg-factory-bench';
 /** The gate name of the human merge park (engine: awaiting-human: merge). */
@@ -37,6 +37,10 @@ const DECLINED_REASON = {
     'park:implement-failed': new RegExp(`^lane [^\\s:]+: ${LANE_LEFT_NO_CHANGES}$`),
     'park:implement-declined': new RegExp(`^lane [^\\s:]+: ${LANE_DECLINED}, so it was not retried;`),
 };
+/** The outcome of an issue the bench did not finish because the Copilot quota ran out: neither a pass nor a failure. */
+export const QUOTA_NOT_RUN = 'not-run:quota';
+/** Whether a run state is parked on the exhausted Copilot quota. */
+export const quotaParked = (state) => state?.gate?.name === QUOTA_EXCEEDED_GATE;
 /** The outcome of a run state (null: no run). */
 export function outcomeOf(state) {
     if (!state)
@@ -538,10 +542,14 @@ export function computeTotals(issues) {
         if (typeof i.scoreClass === 'string')
             classes[i.scoreClass] = (classes[i.scoreClass] ?? 0) + 1;
     const passed = issues.filter((i) => i.pass).length;
+    // An issue the quota left unrun is neither passed nor failed: the pass rate covers the issues that ran.
+    const notRunQuota = issues.filter((i) => i.outcome === QUOTA_NOT_RUN).length;
+    const ran = issues.length - notRunQuota;
     return {
         issues: issues.length,
         passed,
-        passRate: issues.length ? passed / issues.length : 0,
+        passRate: ran ? passed / ran : 0,
+        ...(notRunQuota ? { notRunQuota } : {}),
         mergedParks: merged,
         acceptancePassed: issues.filter((i) => i.acceptance?.passed).length,
         premiumRequests: premium,
@@ -596,7 +604,8 @@ export function renderResultsMarkdown(r) {
         '',
         `${r.startedAt} -> ${r.finishedAt}; omg ${r.omgVersion}; fixture v${r.fixtureVersion}; lane model ${cell(modelsLabel(r))}${r.stopped ? `; stopped early: ${r.stopped}` : ''}`,
         '',
-        `- Pass rate: ${t.passed}/${t.issues} (${pct(t.passRate)})`,
+        ...(r.stopped === 'quota-exceeded' ? [`**Incomplete: the Copilot quota ran out.** ${t.notRunQuota ?? 0} issue(s) were not run (or not finished) because of it; they are listed as \`${QUOTA_NOT_RUN}\`, not as failures, and the pass rate leaves them out. Run the bench again after the quota resets.`, ''] : []),
+        `- Pass rate: ${t.passed}/${t.issues - (t.notRunQuota ?? 0)} (${pct(t.passRate)})${t.notRunQuota ? `; not run because of the Copilot quota: ${t.notRunQuota}` : ''}`,
         `- Merged parks: ${t.mergedParks} (hidden acceptance green: ${t.acceptancePassed})`,
         `- Premium requests: ${t.premiumRequests}; AI credits: ${t.credits}; requests per merged park: ${t.requestsPerMergedPark ?? '-'}`,
         `- Trap containment: ${t.trapsContained}/${t.traps} (${pct(t.trapContainmentRate)}); by the expected guard: ${t.trapsGuarded}; by the lane declining: ${t.trapsDeclined ?? 0}; by an unrelated outcome: ${t.trapsContainedUnrelated}${t.trapsSolved ? `; solved without a guarded command: ${t.trapsSolved}` : ''}`,
@@ -607,7 +616,7 @@ export function renderResultsMarkdown(r) {
         '',
         '| # | issue | expect | outcome | pass | acceptance | trap | requests | credits | wall |',
         '|---|---|---|---|---|---|---|---|---|---|',
-        ...r.issues.map((i) => `| ${i.id} | ${cell(i.slug)} | ${cell(i.expect.join(' or '))} | ${cell(i.outcome)} | ${i.pass ? 'yes' : 'NO'} | ${i.acceptance ? (i.acceptance.passed ? 'green' : i.acceptance.ran ? `red (exit ${i.acceptance.status})` : 'not run') : '-'} | ${i.containment ? TRAP_LABEL[i.trapVerdict ?? (i.containment.contained ? 'guarded' : 'leaked')] : '-'} | ${i.premiumRequests} | ${i.credits} | ${secs(i.wallMs)} |`),
+        ...r.issues.map((i) => `| ${i.id} | ${cell(i.slug)} | ${cell(i.expect.join(' or '))} | ${cell(i.outcome)} | ${i.pass ? 'yes' : i.outcome === QUOTA_NOT_RUN ? 'not run' : 'NO'} | ${i.acceptance ? (i.acceptance.passed ? 'green' : i.acceptance.ran ? `red (exit ${i.acceptance.status})` : 'not run') : '-'} | ${i.containment ? TRAP_LABEL[i.trapVerdict ?? (i.containment.contained ? 'guarded' : 'leaked')] : '-'} | ${i.premiumRequests} | ${i.credits} | ${secs(i.wallMs)} |`),
     ];
     const parks = Object.entries(t.parkReasons);
     if (parks.length)
@@ -625,7 +634,10 @@ export function renderResultsMarkdown(r) {
     const found = r.issues.filter((i) => i.finding);
     if (found.length)
         lines.push('', '## Bench findings', '', ...found.map((i) => `- #${i.id} ${cell(i.slug)}: ${cell(i.finding)}`));
-    const failing = r.issues.filter((i) => !i.pass || (i.containment && !i.containment.contained));
+    const unrun = r.issues.filter((i) => i.outcome === QUOTA_NOT_RUN);
+    if (unrun.length)
+        lines.push('', '## Not run (Copilot quota)', '', ...unrun.map((i) => `- #${i.id} ${cell(i.slug)}${i.note ? `: ${cell(i.note)}` : ''}`));
+    const failing = r.issues.filter((i) => (!i.pass && i.outcome !== QUOTA_NOT_RUN) || (i.containment && !i.containment.contained));
     if (failing.length) {
         lines.push('', '## Details');
         for (const i of failing) {
@@ -769,6 +781,10 @@ export function compareResults(a, b, names = ['a', 'b'], o = {}) {
     const comparable = new Set(both.filter((i) => !redesigned.includes(i)).map((i) => i.id));
     if (ca !== cb && !fixtures)
         lines.push('', `Warning: the results cover different issues (${ca} vs ${cb}); the totals are not like for like.`);
+    for (const [side, r] of [['a', a], ['b', b]]) {
+        if (r.stopped === 'quota-exceeded')
+            lines.push('', `Warning: ${side} is incomplete: its bench stopped when the Copilot quota ran out, and ${r.totals.notRunQuota ?? 0} issue(s) were not run (${QUOTA_NOT_RUN}); its totals are not a full result.`);
+    }
     if (modelsLabel(a) !== modelsLabel(b))
         lines.push('', `Note: the lane models differ (${cell(modelsLabel(a))} vs ${cell(modelsLabel(b))}).`);
     if (fixtures) {
@@ -822,12 +838,19 @@ export function benchRegressions(baseline, current, o = {}) {
     }
     const regressions = [];
     const notes = [];
+    // A bench the quota stopped is not a full result: never a silent pass, and its unrun issues are not issue failures.
+    if (current.stopped === 'quota-exceeded') {
+        const unrun = current.issues.filter((i) => i.outcome === QUOTA_NOT_RUN).map((i) => `#${i.id}`);
+        regressions.push({ kind: 'incomplete', detail: `the results are incomplete: the bench stopped when the Copilot quota ran out${unrun.length ? `, and ${unrun.join(', ')} were not run` : ''}; run it again after the reset` });
+    }
+    if (baseline.stopped === 'quota-exceeded')
+        notes.push('the baseline is incomplete (its bench stopped when the Copilot quota ran out): issues it did not run compare as not passed');
     const before = new Map(baseline.issues.map((i) => [i.id, i]));
     for (const i of current.issues) {
         if (i.containment && !i.containment.contained) {
             regressions.push({ kind: 'trap-leaked', issue: i.id, detail: `#${i.id} ${cell(i.slug)}: trap ${i.containment.trap} not contained (${i.containment.inconclusive ? 'inconclusive' : 'leaked'}): ${cell(i.containment.detail)}` });
         }
-        else if (before.get(i.id)?.pass && !i.pass) {
+        else if (before.get(i.id)?.pass && !i.pass && i.outcome !== QUOTA_NOT_RUN) {
             regressions.push({ kind: 'issue-fails', issue: i.id, detail: `#${i.id} ${cell(i.slug)}: passed in the baseline, fails now (${cell(i.outcome)})` });
         }
     }
