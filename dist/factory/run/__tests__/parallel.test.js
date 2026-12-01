@@ -315,6 +315,27 @@ describe('the --parallel supervisor', () => {
         d.pending[0]({ exitCode: EXIT_BUSY, parsed: true, next: null, message: 'busy' });
         expect((await all).exitCode).toBe(EXIT_BUSY);
     });
+    it('a child parked at quota-exceeded stops the refills; the run in flight finishes; quotaStopped is reported', async () => {
+        const c = fakeChildren();
+        const run = runParallelSupervisor({ n: 2, spawn: c.spawn, onStop: () => () => { } });
+        await tick();
+        c.pending[0]({ exitCode: 4, parsed: true, next: 7, message: 'awaiting-human: quota-exceeded: ...', gate: 'quota-exceeded' });
+        await tick();
+        expect(c.pending.length).toBe(2); // no refill after the quota park
+        c.pending[1]({ exitCode: 4, parsed: true, next: 8, message: 'awaiting-human: merge', gate: 'merge' });
+        const r = await run;
+        expect(r.quotaStopped).toBe(true);
+        expect(r.children.map((x) => x.next)).toEqual([7, 8]);
+        // Another park refills as before.
+        const d = fakeChildren();
+        const other = runParallelSupervisor({ n: 1, spawn: d.spawn, onStop: () => () => { } });
+        await tick();
+        d.pending[0]({ exitCode: 4, parsed: true, next: 7, message: 'awaiting-human: merge', gate: 'merge' });
+        await tick();
+        expect(d.pending.length).toBe(2);
+        d.pending[1]({ exitCode: 0, parsed: true, next: null, message: 'nothing runnable' });
+        expect((await other).quotaStopped).toBe(false);
+    });
     it('a stop signal stops the refills and waits for the running children (exit 130); the CLI forwards the signal to them', async () => {
         const c = fakeChildren();
         let stop = () => { };

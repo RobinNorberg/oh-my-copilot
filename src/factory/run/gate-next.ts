@@ -116,6 +116,7 @@ export const GATE_TABLE: Readonly<Record<string, GateEntry>> = Object.freeze({
   // Limits / retry: a cap, a timeout or a wait; a rerun later goes on.
   budget: e('limits', 'the run reached its AI-credit cap (factory.run.maxRunCredits)'),
   'wall-time': e('limits', 'the run passed factory.run.maxRunWallTimeMinutes'),
+  'quota-exceeded': e('limits', 'the Copilot quota is exhausted; rerun after it resets (the lane was not retried)'),
   'gates-timeout': e('limits', 'gates did not settle in time; a rerun waits again'),
   'ci-flaky': e('limits', 'known-flaky failures are out of rerun budget'),
   'gate-no-verdict': e('limits', 'a sandboxed check gave no verdict; rerun, and review the diff if it parks again'),

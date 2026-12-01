@@ -16,6 +16,7 @@
  */
 import { type ChangeSummary, type CopilotRunManager, type CopilotRunProfile } from '../../copilot-run/job.js';
 import type { CopilotRunSandboxState } from '../../copilot-run/sandbox.js';
+import type { CopilotRunSessionError } from '../../copilot-run/session-error.js';
 export type LaneBackendKind = 'local-sdk' | 'cloud-task' | 'cloud-issue' | 'cloud-sdk';
 export type LaneState = 'queued' | 'running' | 'needs-input' | 'completed' | 'failed' | 'timeout' | 'cancelled';
 export type LaneProfile = CopilotRunProfile;
@@ -128,6 +129,8 @@ export interface LaneResult {
     usage: LaneUsage;
     remoteId: string | null;
     error: string | null;
+    /** The runtime error the local session ended on (copilot_run snapshot.sessionError); the lane is then `failed`. Absent otherwise and for remote backends. */
+    sessionError?: CopilotRunSessionError;
     notes: string[];
     /** The local Copilot child once it started (pid and start identity), null when unknown or remote. */
     process: LaneProcess | null;

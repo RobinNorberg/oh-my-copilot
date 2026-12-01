@@ -98,6 +98,8 @@ export interface ParallelChildOutcome {
     parsed: boolean;
     next: number | null;
     message: string;
+    /** The park's gate name when the child's run parked (its JSON outcome's gate). */
+    gate?: string;
 }
 export interface ParallelSupervisorOptions {
     /** How many children at most at once (min(--parallel, maxConcurrent)). */
@@ -112,6 +114,8 @@ export interface ParallelSupervisorOptions {
 export interface ParallelSupervisorResult {
     exitCode: number;
     interrupted: boolean;
+    /** A child parked at quota-exceeded (the Copilot quota is exhausted): no slot was refilled after it. */
+    quotaStopped: boolean;
     children: Array<ParallelChildOutcome & {
         index: number;
     }>;
@@ -120,7 +124,9 @@ export interface ParallelSupervisorResult {
  * Run up to `n` children at once: a child that exits with a code other than
  * busy (EXIT_BUSY: no free slot, the item or checkout held) gets its slot
  * refilled; a child that found nothing runnable (exit 0, no item) stops the
- * refills; a stop signal stops the refills and waits for the running
+ * refills; a child that parked at quota-exceeded stops the refills too
+ * (every next item would park the same way until the quota resets), and the
+ * runs in flight finish; a stop signal stops the refills and waits for the running
  * children (spawn forwards the signal to them). Exit code: 130 when
  * stopped, else 1 when a child failed (exit 1), else the highest other
  * child code, else 0.

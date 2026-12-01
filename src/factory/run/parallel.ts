@@ -22,7 +22,7 @@ import { lockPathFor, withFileLockSync } from '../../lib/file-lock.js';
 import { BASE_CONFIG_PATH, readBaseFile, resolveTrustedBases } from '../../ship/config.js';
 import { TRUSTED_READ_ENV, type Exec } from '../../ship/exec.js';
 import { parseJsonc } from '../../utils/jsonc.js';
-import { describeOwner, EXIT_BUSY, FactoryStateError, isOwnerRecord, ownerHolds, ownerRecord, ownerText, type FactoryOwner, type OwnerDeps } from './state.js';
+import { describeOwner, EXIT_BUSY, FactoryStateError, QUOTA_EXCEEDED_GATE, isOwnerRecord, ownerHolds, ownerRecord, ownerText, type FactoryOwner, type OwnerDeps } from './state.js';
 
 /** The park of a parallel engine whose layout resolved to shared at the sealed base (before any lane). */
 export const PARALLEL_LAYOUT_GATE = 'parallel-needs-private';
@@ -247,6 +247,8 @@ export interface ParallelChildOutcome {
   parsed: boolean;
   next: number | null;
   message: string;
+  /** The park's gate name when the child's run parked (its JSON outcome's gate). */
+  gate?: string;
 }
 
 export interface ParallelSupervisorOptions {
@@ -263,6 +265,8 @@ export interface ParallelSupervisorOptions {
 export interface ParallelSupervisorResult {
   exitCode: number;
   interrupted: boolean;
+  /** A child parked at quota-exceeded (the Copilot quota is exhausted): no slot was refilled after it. */
+  quotaStopped: boolean;
   children: Array<ParallelChildOutcome & { index: number }>;
 }
 
@@ -270,7 +274,9 @@ export interface ParallelSupervisorResult {
  * Run up to `n` children at once: a child that exits with a code other than
  * busy (EXIT_BUSY: no free slot, the item or checkout held) gets its slot
  * refilled; a child that found nothing runnable (exit 0, no item) stops the
- * refills; a stop signal stops the refills and waits for the running
+ * refills; a child that parked at quota-exceeded stops the refills too
+ * (every next item would park the same way until the quota resets), and the
+ * runs in flight finish; a stop signal stops the refills and waits for the running
  * children (spawn forwards the signal to them). Exit code: 130 when
  * stopped, else 1 when a child failed (exit 1), else the highest other
  * child code, else 0.
@@ -279,6 +285,7 @@ export async function runParallelSupervisor(o: ParallelSupervisorOptions): Promi
   const children: ParallelSupervisorResult['children'] = [];
   let stopping = false;
   let exhausted = false;
+  let quotaStopped = false;
   let started = 0;
   let active = 0;
   let capacity = o.n;
@@ -298,6 +305,7 @@ export async function runParallelSupervisor(o: ParallelSupervisorOptions): Promi
           // A child that failed before it took an item (a config error, an unreadable outcome) would fail again: no more refills.
           if (r.exitCode !== 0 && r.exitCode !== EXIT_BUSY && (!r.parsed || r.next === null)) exhausted = true;
           if (r.exitCode === EXIT_BUSY) capacity = Math.max(0, capacity - 1);
+          if ('gate' in r && r.gate === QUOTA_EXCEEDED_GATE) { quotaStopped = true; exhausted = true; }
           wake();
         });
       }
@@ -310,5 +318,5 @@ export async function runParallelSupervisor(o: ParallelSupervisorOptions): Promi
   const codes = children.map((c) => c.exitCode);
   const others = codes.filter((c) => c !== EXIT_BUSY);
   const exitCode = stopping ? 130 : codes.includes(1) ? 1 : others.length === 0 && codes.length > 0 ? EXIT_BUSY : Math.max(0, ...others);
-  return { exitCode, interrupted: stopping, children: children.sort((a, b) => a.index - b.index) };
+  return { exitCode, interrupted: stopping, quotaStopped, children: children.sort((a, b) => a.index - b.index) };
 }

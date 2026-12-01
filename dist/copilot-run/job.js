@@ -70,6 +70,7 @@ import { REVIEW_READ_TOOLS, REVIEW_SHELL_TOOLS, SANDBOX_KILL_ENV, allowlistSessi
 import { dotnetSandboxEnv, sandboxNugetConfig } from './dotnet-sandbox.js';
 import { LANE_PLUGIN_DIR, prepareLanePluginDir, removeLanePluginDir, sweepStaleLanePluginDirs } from './lane-plugin.js';
 import { SessionSandboxController, sandboxBypassDenial } from './sandbox-session.js';
+import { describeSessionError, quotaResetDate, sessionErrorEndsTurn, sessionErrorOf } from './session-error.js';
 import { errText, TimeoutError, withTimeout } from './timeout.js';
 export const DEFAULT_TIMEOUT_MS = 15 * 60_000;
 export const MAX_TIMEOUT_MS = 60 * 60_000;
@@ -1047,6 +1048,9 @@ export class CopilotRunManager {
             sessionId: null,
             finalText: null,
             error: null,
+            sessionError: null,
+            endedOnError: null,
+            quotaResetDate: undefined,
             notes,
             usage: { premiumRequests: 0, credits: 0, measured: false },
             denied: [],
@@ -1549,6 +1553,8 @@ export class CopilotRunManager {
         let idle = new Promise((r) => { onIdle = r; });
         const shutdown = new Promise((r) => { onShutdown = r; });
         let eventsFd = null;
+        /** Set when the job's outcome is decided: errors after it (teardown) change neither the outcome nor `job.error`. */
+        let outcomeDecided = false;
         const onEvent = (event) => {
             job.lastEventAt = new Date().toISOString();
             if (eventsFd !== null) {
@@ -1589,6 +1595,10 @@ export class CopilotRunManager {
                         job.finalText = scrubTokens(data.content, job.secrets);
                     break;
                 case 'assistant.usage':
+                    // A root-agent model call succeeded after the error (a retry in the same turn or a later turn): the session got
+                    // past it. A sub-agent's call (agentId set) does not clear it.
+                    if (event.agentId === undefined)
+                        job.sessionError = null;
                     job.usage.credits += usageCredits(event);
                     if (data.initiator === 'user')
                         job.usage.premiumRequests += 1;
@@ -1609,8 +1619,26 @@ export class CopilotRunManager {
                         job.model = data.currentModel;
                     onShutdown();
                     break;
-                case 'session.error':
+                case 'model.call_failure': {
+                    const reset = quotaResetDate(data);
+                    if (reset)
+                        job.quotaResetDate = reset;
+                    break;
+                }
+                case 'session.error': {
+                    // Once the outcome is decided (an error during teardown), neither the outcome nor its error text changes.
+                    if (outcomeDecided)
+                        break;
+                    // Only a failed model call ends the job failed; a timeline error (session.log at level error) stays informational.
+                    const e = sessionErrorOf(data, job.quotaResetDate);
+                    if (sessionErrorEndsTurn(data, e))
+                        job.sessionError = e;
+                    job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
+                    break;
+                }
                 case 'model.turn_failed':
+                    if (outcomeDecided)
+                        break;
                     job.error = String(data.message ?? data.error ?? data.reason ?? event.type).slice(0, 500);
                     break;
                 default:
@@ -1729,6 +1757,12 @@ export class CopilotRunManager {
                     : job.stopReason === 'capped' || job.stopReason === 'sandbox-escaped' || job.sandbox?.mode === 'refused'
                         ? 'failed'
                         : 'completed';
+            // The session ended on a runtime error (quota, rate limit, auth, ...) with no model call after it: not a clean finish.
+            if (outcome === 'completed' && job.sessionError) {
+                outcome = 'failed';
+                job.endedOnError = job.sessionError;
+                job.error = describeSessionError(job.sessionError);
+            }
             if (job.stopReason === 'capped')
                 job.error = `credit cap ${job.maxCredits} reached (${job.usage.credits.toFixed(2)} AI credits); the turn was aborted`;
             if (job.stopReason === 'timeout')
@@ -1739,6 +1773,7 @@ export class CopilotRunManager {
             job.error = errText(err);
         }
         finally {
+            outcomeDecided = true;
             if (session) {
                 try {
                     await withTimeout(session.disconnect(), RPC_TIMEOUT_MS, 'disconnect()');
@@ -1828,6 +1863,8 @@ export class CopilotRunManager {
             // Lane output reaches state, PR comments and the ledger from here: no token passes.
             finalText: job.finalText === null ? null : scrub(job.finalText),
             error: job.error === null ? null : scrub(job.error),
+            // Only the error the job ended failed on: one emitted later (during teardown) never rides on another outcome.
+            ...(job.endedOnError && job.status === 'failed' ? { sessionError: { ...job.endedOnError, message: scrub(job.endedOnError.message) } } : {}),
             usage,
             ...(job.worktree ? { worktree: { ...job.worktree, baseCommit: job.baseCommit, removed: job.cleanedUp, ...(job.headCommit ? { headCommit: job.headCommit } : {}) } } : {}),
             ...(job.changes ? { changes: job.changes } : {}),
