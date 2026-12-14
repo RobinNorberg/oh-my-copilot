@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resetJevResolverState, resolveJudgment } from '../resolver.js';
-const ENV_KEYS = ['TYPESAFE_API_KEY', 'OMC_JEV', 'OMC_JEV_LOG_DIR', 'OMC_JEV_LOG_CONTEXT', 'OMC_JEV_ENDPOINT', 'OMC_JEV_QUIET', 'OMC_JEV_MAX_RPM', 'OMC_JEV_BREAKER_DIR'];
+const ENV_KEYS = ['TYPESAFE_API_KEY', 'OMC_JEV', 'OMC_JEV_PROFILE', 'OMC_JEV_MODEL', 'OMC_JEV_LOG_DIR', 'OMC_JEV_LOG_CONTEXT', 'OMC_JEV_ENDPOINT', 'OMC_JEV_QUIET', 'OMC_JEV_MAX_RPM', 'OMC_JEV_BREAKER_DIR'];
 const QUESTIONS = {
     route: { type: 'choice', criteria: { haiku: 'simple', sonnet: 'standard', opus: 'complex' } },
     effort: { type: 'score', criteria: { low: 'low', high: 'high' } },
@@ -49,7 +49,7 @@ describe('resolver shadow-log line with OMC_JEV_LOG_CONTEXT', () => {
         const { fn } = fetchAnswering({ effort: { type: 'score', score: 3, confidence: 0.4 } });
         await resolveJudgment({ point: 'model-routing', state: { task: 'x' }, questions: QUESTIONS, twin: () => 'sonnet', fetchFn: fn, logContext: HOOK_INPUT });
         const [line] = await readLines();
-        expect(Object.keys(line)).toEqual(['ts', 'point', 'mode', 'state', 'heuristic', 'jev', 'answers', 'confidence', 'durationMs']);
+        expect(Object.keys(line)).toEqual(['ts', 'point', 'mode', 'state', 'heuristic', 'jev', 'answers', 'confidence', 'durationMs', 'model']);
         expect(line.jev).toEqual({ type: 'score', score: 3, confidence: 0.4 });
     });
     it('with the variable logs the ids after point and a request_id, never sends them', async () => {

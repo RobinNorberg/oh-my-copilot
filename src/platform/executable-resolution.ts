@@ -369,6 +369,10 @@ function executeCliProbe(binary: string, platform: NodeJS.Platform): ProbeExecut
     return { found: false, error: RESOLVER_ERROR, versionExitedZero: false };
   }
 
+  return executeResolvedCliProbe(resolvedPath, platform);
+}
+
+function executeResolvedCliProbe(resolvedPath: string, platform: NodeJS.Platform): ProbeExecutionResult {
   const probe = probeExecutable(resolvedPath, { platform });
   if (!probe.exitedZero) {
     return failedVersionResult(resolvedPath, probe.error);
@@ -389,15 +393,23 @@ function executeCliProbe(binary: string, platform: NodeJS.Platform): ProbeExecut
   };
 }
 
-/** Resolve a provider CLI and perform a bounded, shell-free optional version probe. */
-export function probeCli(binary: string, platform: NodeJS.Platform = process.platform): CliProbeResult {
-  const result = executeCliProbe(binary, platform);
+function publicProbeResult(result: ProbeExecutionResult): CliProbeResult {
   return {
     found: result.found,
     ...(result.path === undefined ? {} : { path: result.path }),
     ...(result.version === undefined ? {} : { version: result.version }),
     ...(result.error === undefined ? {} : { error: result.error }),
   };
+}
+
+/** Resolve a provider CLI and perform a bounded, shell-free optional version probe. */
+export function probeCli(binary: string, platform: NodeJS.Platform = process.platform): CliProbeResult {
+  return publicProbeResult(executeCliProbe(binary, platform));
+}
+
+/** The bounded, shell-free optional version probe of an executable that is already resolved. */
+export function probeResolvedCli(resolvedPath: string, platform: NodeJS.Platform = process.platform): CliProbeResult {
+  return publicProbeResult(executeResolvedCliProbe(resolvedPath, platform));
 }
 
 /**

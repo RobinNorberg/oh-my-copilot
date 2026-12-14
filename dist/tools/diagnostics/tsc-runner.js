@@ -44,6 +44,7 @@ export function runTscDiagnostics(directory) {
             cwd: directory,
             encoding: 'utf-8',
             stdio: 'pipe',
+            windowsHide: true,
             ...(viaCmd ? { windowsVerbatimArguments: true } : {}),
         });
         return {

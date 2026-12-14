@@ -1,8 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { limitOutputLines } from '../../hud/render.js';
 import { render } from '../../hud/render.js';
-import { DEFAULT_HUD_CONFIG, PRESET_CONFIGS } from '../../hud/types.js';
-import { stringWidth } from '../../utils/string-width.js';
+import { DEFAULT_ELEMENT_ORDER, DEFAULT_HUD_CONFIG, PRESET_CONFIGS } from '../../hud/types.js';
+import { renderJev } from '../../hud/elements/jev.js';
+import { stringWidth, stripAnsi } from '../../utils/string-width.js';
+import { red, yellow } from '../../hud/colors.js';
 // Force non-local so the OMC banner omits the "L" local-build suffix under test.
 vi.mock('../../lib/version.js', async (importOriginal) => ({
     ...(await importOriginal()),
@@ -475,6 +477,17 @@ describe('token usage rendering', () => {
         const result = await render(createTokenContext(), createTokenConfig(false));
         expect(result).not.toContain('tok:');
     });
+    it('renders the short session ID in the session slot when sessionDisplay is id (#5293)', async () => {
+        const config = createTokenConfig(false);
+        const idConfig = { ...config, elements: { ...config.elements, sessionDisplay: 'id' } };
+        const plain = (text) => text.replace(/\x1b\[[0-9;]*m/g, '');
+        const shown = plain(await render({ ...createTokenContext(), sessionId: 'abcd1234-5678-90ef' }, idConfig));
+        expect(shown).toContain('session:abcd1234');
+        expect(shown).not.toContain('session:10m');
+        const missing = plain(await render({ ...createTokenContext(), sessionId: null }, idConfig));
+        expect(missing).not.toContain('session:');
+        expect(plain(await render({ ...createTokenContext(), sessionId: 'abcd1234' }, config))).toContain('session:10m');
+    });
 });
 describe('layout element ordering', () => {
     const createMockContext = () => ({
@@ -786,7 +799,7 @@ describe('HUD model display', () => {
         const output = await render(createModelContext('Claude Sonnet 4.5'), modelConfig);
         expect(output.split('\n')).toHaveLength(1);
         expect(output).toContain('[oh-my-copilot#4.14.0]');
-        expect(output).toContain('Model: Sonnet 4.5');
+        expect(output).toContain('model:[Sonnet 4.5]');
     });
     it('renders full format from raw model id when display name is also available', async () => {
         const output = await render(createModelContext('Claude Sonnet 4.5', 'claude-sonnet-4-5-20250929'), {
@@ -796,7 +809,7 @@ describe('HUD model display', () => {
                 modelFormat: 'full',
             },
         });
-        expect(output).toContain('Model: claude-sonnet-4-5-20250929');
+        expect(output).toContain('model:[claude-sonnet-4-5-20250929]');
         expect(output).not.toContain('Claude Sonnet 4.5');
     });
     it('renders configured model label through HUD labels', async () => {
@@ -807,13 +820,192 @@ describe('HUD model display', () => {
                 model: '模型',
             },
         });
-        expect(output).toContain('模型: Sonnet 4.5');
-        expect(output).not.toContain('Model: Sonnet 4.5');
+        expect(output).toContain('模型:[Sonnet 4.5]');
+        expect(output).not.toContain('model:[Sonnet 4.5]');
     });
     it('omits the model segment when model metadata is unavailable', async () => {
         const output = await render(createModelContext(null), modelConfig);
         expect(output).toBe('\u001b[1m[oh-my-copilot#4.14.0]\u001b[0m');
         expect(output).not.toContain('Unknown');
+    });
+});
+describe('Jev element', () => {
+    const createJevContext = (jevState) => ({
+        contextPercent: 50,
+        modelName: 'claude-sonnet-4-5',
+        ralph: null,
+        ultrawork: null,
+        prd: null,
+        autopilot: null,
+        activeAgents: [],
+        todos: [],
+        backgroundTasks: [],
+        cwd: '/home/user/project',
+        lastSkill: null,
+        rateLimitsResult: null,
+        customBuckets: null,
+        pendingPermission: null,
+        thinkingState: null,
+        sessionHealth: { durationMinutes: 10, messageCount: 5, health: 'healthy' },
+        omcVersion: '4.5.4',
+        updateAvailable: null,
+        toolCallCount: 5,
+        agentCallCount: 1,
+        skillCallCount: 0,
+        promptTime: null,
+        apiKeySource: null,
+        profileName: null,
+        sessionSummary: null,
+        jevState,
+    });
+    const createJevConfig = (jev, layout) => ({
+        ...DEFAULT_HUD_CONFIG,
+        elements: { ...DEFAULT_HUD_CONFIG.elements, omcLabel: true, rateLimits: false, ralph: false, jev },
+        layout,
+    });
+    // The main line as it was before the Jev element existed, written out rather than derived from the current defaults.
+    // The next test pins the current list to this one plus 'jev', so any other change to the defaults fails there.
+    // fork: the fork's default main line (omgLabel, creditBudget, copilotMode, team, ultragoal, factory, recentTools).
+    const beforeJevMain = [
+        'omgLabel', 'model', 'effort', 'claudeLabel', 'enterpriseCost', 'creditBudget', 'copilotMode', 'rateLimits', 'customBuckets', 'permission', 'thinking',
+        'promptTime', 'session', 'tokens', 'ralph', 'autopilot', 'team', 'ultragoal', 'factory', 'prd',
+        'skills', 'lastSkill', 'contextBar', 'agents', 'background',
+        'callCounts', 'lastTool', 'recentTools', 'sessionSummary',
+    ];
+    const beforeJevLayout = {
+        line1: DEFAULT_ELEMENT_ORDER.line1,
+        main: beforeJevMain,
+        detail: DEFAULT_ELEMENT_ORDER.detail,
+    };
+    it('adds only jev, as the last element of the default main line', () => {
+        expect(DEFAULT_ELEMENT_ORDER.main).toEqual([...beforeJevMain, 'jev']);
+    });
+    // Noon on a fixed local date: the breaker times below are literal, and only Date is faked.
+    const NOW = new Date(2026, 11, 7, 12, 0, 0).getTime();
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+    it('renders the same output while no judgment point runs', async () => {
+        const before = await render(createJevContext(null), createJevConfig(false, beforeJevLayout));
+        expect(await render(createJevContext(null), createJevConfig(true))).toBe(before);
+        const allOff = {
+            points: [{ name: 'intent', state: 'off' }],
+            breaker: undefined,
+            open: undefined,
+        };
+        expect(await render(createJevContext(allOff), createJevConfig(true))).toBe(before);
+    });
+    it('shows the point counts and an open breaker in the main line', async () => {
+        const until = NOW + 600_000;
+        const state = {
+            points: [
+                { name: 'intent', state: 'active' },
+                { name: 'model-routing', state: 'shadow' },
+                { name: 'slop-warning', state: 'off' },
+            ],
+            breaker: undefined,
+            open: { until, reason: 'transient', since: NOW },
+        };
+        const output = await render(createJevContext(state), createJevConfig(true));
+        const mainLine = output.split('\n').find((line) => line.includes('[oh-my-copilot'));
+        expect(mainLine).toContain('jev:1 active 1 shadow');
+        expect(mainLine).toContain('breaker open until 12:10');
+    });
+    it('renders nothing when no point runs, even with an open breaker', () => {
+        expect(renderJev(null)).toBeNull();
+        expect(renderJev({
+            points: [{ name: 'intent', state: 'off' }],
+            breaker: undefined,
+            open: { until: NOW + 1000, reason: 'transient', since: NOW },
+        })).toBeNull();
+    });
+    it('does not render the element while its switch is off, even while a point runs with an open breaker', async () => {
+        const before = await render(createJevContext(null), createJevConfig(false, beforeJevLayout));
+        const running = {
+            points: [{ name: 'intent', state: 'active' }],
+            breaker: undefined,
+            open: { until: NOW + 600_000, reason: 'transient', since: NOW },
+        };
+        expect(await render(createJevContext(running), createJevConfig(false))).toBe(before);
+    });
+    it('renders the exact text of the counts, with and without a breaker', () => {
+        expect(renderJev({
+            points: [
+                { name: 'intent', state: 'active' },
+                { name: 'model-routing', state: 'shadow' },
+                { name: 'slop-warning', state: 'shadow' },
+            ],
+            breaker: undefined,
+            open: undefined,
+        })).toBe('jev:1 active 2 shadow');
+        expect(renderJev({ points: [{ name: 'model-routing', state: 'shadow' }], breaker: undefined, open: undefined })).toBe('jev:0 active 1 shadow');
+    });
+    it('colors an open breaker yellow when only low-priority points wait, red otherwise', () => {
+        const points = [{ name: 'intent', state: 'active' }];
+        const low = { until: NOW + 600_000, reason: 'transient', since: NOW, scope: 'low' };
+        const all = { until: NOW + 600_000, reason: 'transient', since: NOW };
+        expect(renderJev({ points, breaker: undefined, open: low })).toBe(`jev:1 active 0 shadow ${yellow('breaker open until 12:10')}`);
+        expect(renderJev({ points, breaker: undefined, open: all })).toBe(`jev:1 active 0 shadow ${red('breaker open until 12:10')}`);
+    });
+    it('adds the local date only when the breaker runs past midnight', () => {
+        const points = [{ name: 'intent', state: 'active' }];
+        const pastMidnight = { until: new Date(2026, 11, 8, 0, 5).getTime(), reason: 'transient', since: NOW };
+        expect(stripAnsi(renderJev({ points, breaker: undefined, open: pastMidnight }) ?? '')).toBe('jev:1 active 0 shadow breaker open until 00:05 on 2026-12-08');
+        const lateEvening = { until: new Date(2026, 11, 7, 23, 50).getTime(), reason: 'transient', since: NOW };
+        const at2340 = new Date(2026, 11, 7, 23, 40).getTime();
+        expect(stripAnsi(renderJev({ points, breaker: undefined, open: lateEvening }, at2340) ?? '')).toBe('jev:1 active 0 shadow breaker open until 23:50');
+    });
+    const openBreakerState = () => ({
+        points: [{ name: 'intent', state: 'active' }],
+        breaker: undefined,
+        open: { until: NOW + 600_000, reason: 'transient', since: NOW },
+    });
+    const withWidth = (config, maxWidth, wrapMode) => ({
+        ...config,
+        maxWidth,
+        wrapMode,
+        elements: { ...config.elements, maxOutputLines: 12 },
+    });
+    const plainMainLine = (output) => stripAnsi(output.split('\n').find((line) => stripAnsi(line).includes('[oh-my-copilot')) ?? '');
+    it('truncates the element without cutting an escape sequence, and never exceeds maxWidth', async () => {
+        const wide = await render(createJevContext(openBreakerState()), createJevConfig(true));
+        const maxWidth = stringWidth(wide.split('\n').find((line) => stripAnsi(line).includes('jev:')) ?? '') - 6;
+        const cut = await render(createJevContext(openBreakerState()), withWidth(createJevConfig(true), maxWidth, 'truncate'));
+        for (const line of cut.split('\n'))
+            expect(stringWidth(line)).toBeLessThanOrEqual(maxWidth);
+        const cutJev = cut.split('\n').find((line) => stripAnsi(line).includes('jev:')) ?? '';
+        expect(stripAnsi(cutJev).endsWith('...')).toBe(true);
+        // Every escape character starts a complete SGR sequence (ESC [ digits and semicolons, then m).
+        expect(cutJev.split('\u001b').slice(1).every((part) => /^\[[0-9;]*m/.test(part))).toBe(true);
+    });
+    it('wraps the element as one piece in wrap mode, and no line exceeds maxWidth', async () => {
+        const output = await render(createJevContext(openBreakerState()), withWidth(createJevConfig(true), 60, 'wrap'));
+        for (const line of output.split('\n'))
+            expect(stringWidth(line)).toBeLessThanOrEqual(60);
+        expect(output.split('\n').some((line) => stripAnsi(line).includes('jev:1 active 0 shadow breaker open until 12:10'))).toBe(true);
+    });
+    it('places the element where elementOrder lists it, and after the listed elements when it is not listed', async () => {
+        const listed = plainMainLine(await render(createJevContext(openBreakerState()), { ...createJevConfig(true), elementOrder: ['jev'] }));
+        expect(listed.indexOf('jev:')).toBeGreaterThanOrEqual(0);
+        expect(listed.indexOf('jev:')).toBeLessThan(listed.indexOf('[oh-my-copilot'));
+        const unlisted = plainMainLine(await render(createJevContext(openBreakerState()), { ...createJevConfig(true), elementOrder: ['omcLabel'] }));
+        expect(unlisted).toContain('jev:1 active 0 shadow');
+        expect(unlisted.indexOf('jev:')).toBeGreaterThan(unlisted.indexOf('[oh-my-copilot'));
+    });
+    it('shows the element under layout.main only when layout.main lists it', async () => {
+        const layoutWith = (main) => createJevConfig(true, { line1: DEFAULT_ELEMENT_ORDER.line1, main, detail: DEFAULT_ELEMENT_ORDER.detail });
+        expect(plainMainLine(await render(createJevContext(openBreakerState()), layoutWith(['omcLabel', 'model'])))).not.toContain('jev:');
+        expect(plainMainLine(await render(createJevContext(openBreakerState()), layoutWith(['omcLabel', 'jev'])))).toContain('jev:1 active 0 shadow');
+    });
+    it('renders plain ASCII text once the color codes are removed', () => {
+        const points = [{ name: 'intent', state: 'active' }];
+        const low = { until: NOW + 600_000, reason: 'transient', since: NOW, scope: 'low' };
+        const text = stripAnsi(renderJev({ points, breaker: undefined, open: low }) ?? '');
+        expect(text).toMatch(/^[\x20-\x7e]+$/);
     });
 });
 //# sourceMappingURL=render.test.js.map

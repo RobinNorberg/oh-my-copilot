@@ -11,6 +11,7 @@ import type { TeamStateForHud } from './elements/team.js';
 import type { UltragoalStateForHud } from './elements/ultragoal.js';
 import type { FactoryStateForHud } from './elements/factory.js';
 import type { MissionBoardConfig, MissionBoardState } from './mission-board.js';
+import type { JevLiveState } from '../hooks/jev/live-state.js';
 import type { AgentKind, IncomingAgentMessage } from './agent-kind.js';
 export type { AutopilotStateForHud, ApiKeySource, SessionSummaryState };
 export interface BackgroundTask {
@@ -409,6 +410,8 @@ export interface HudRenderContext {
     thinkingState: ThinkingState | null;
     /** Session health metrics */
     sessionHealth: SessionHealth | null;
+    /** Session ID from Claude Code statusline stdin */
+    sessionId?: string | null;
     /** Last-request token usage parsed from transcript message.usage */
     lastRequestTokenUsage?: LastRequestTokenUsage | null;
     /** Session token total (input + output) when transcript parsing is reliable enough to calculate it */
@@ -468,6 +471,8 @@ export interface HudRenderContext {
     ultragoal?: UltragoalStateForHud | null;
     /** Software factory attention summary (read only when the `factory` element is on) */
     factory?: FactoryStateForHud | null;
+    /** Jev judgment-point states and open breaker; null while no point runs. */
+    jevState?: JevLiveState | null;
 }
 export type HudPreset = 'minimal' | 'focused' | 'full' | 'opencode' | 'dense';
 /**
@@ -567,6 +572,7 @@ export interface HudElementConfig {
     missionBoard?: boolean;
     promptTime: boolean;
     sessionHealth: boolean;
+    sessionDisplay?: 'duration' | 'id';
     showSessionDuration?: boolean;
     showHealthIndicator?: boolean;
     showTokens?: boolean;
@@ -583,6 +589,7 @@ export interface HudElementConfig {
     recentToolsMax?: number;
     recentToolsShowTarget?: boolean;
     sessionSummary: boolean;
+    jev?: boolean;
     maxOutputLines: number;
     safeMode: boolean;
 }

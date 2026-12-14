@@ -133,7 +133,7 @@ vi.mock('child_process', async (importOriginal) => {
         execFile: execFileMock,
     };
 });
-import { killTeamSession, observeTeamSessionTargetPresence, resolveSplitPaneWorkerPaneIds } from '../tmux-session.js';
+import { killTeamSession, observeTeamSessionTargetPresence } from '../tmux-session.js';
 describe('killTeamSession safeguards', () => {
     afterEach(() => {
         mocked.execCalls = [];
@@ -187,12 +187,6 @@ describe('killTeamSession safeguards', () => {
         })).resolves.toBe(true);
         expect(mocked.execCalls.some((args) => args.join(' ').includes('@3') && args.some(arg => arg.includes('kill-window')))).toBe(true);
         expect(mocked.execCalls.some((args) => args.some(arg => arg.includes('kill-pane')))).toBe(false);
-    });
-    it('uses only recorded worker panes during split-pane shutdown', async () => {
-        mocked.listedPanes = '%10\n%11\n%12\n';
-        const paneIds = await resolveSplitPaneWorkerPaneIds('leader-session:0', ['%11'], '%10');
-        expect(paneIds).toEqual(['%11']);
-        expect(mocked.execCalls.some((args) => args.includes('list-panes'))).toBe(false);
     });
     it('preserves a recorded worker pane when target membership cannot be proven', async () => {
         mocked.listedPanes = '%10\n';

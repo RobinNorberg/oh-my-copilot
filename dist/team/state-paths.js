@@ -186,6 +186,9 @@ export const TeamPaths = {
     recoveryResultByTeam: (workspaceHash, teamName, recoveryId) => `.omg/state/team-recovery/by-team/${workspaceHash}/${teamName}/${recoveryId}.json`,
     recoveryFinalIndexLock: (workspaceHash, teamName, recoveryId) => `.omg/state/team-recovery/index-locks/${workspaceHash}/${teamName}/${recoveryId}.lock`,
     scalingRollbackFailure: (teamName, recordedAt) => `.omg/state/team/${teamName}/scaling-rollback/${recordedAt}.json`,
+    recoveryPaneRollbackFailures: (teamName, recoveryId) => `.omg/state/team/${teamName}/recovery/rollback-failures/${recoveryId}`,
+    recoveryPaneSplits: (teamName, recoveryId) => `.omg/state/team/${teamName}/recovery/pane-splits/${recoveryId}`,
+    recoveryPaneSplit: (teamName, recoveryId, paneAttemptId) => `.omg/state/team/${teamName}/recovery/pane-splits/${recoveryId}/${paneAttemptId}.json`,
     recoveryPaneRollbackFailure: (teamName, recoveryId, paneAttemptId, recordedAt) => `.omg/state/team/${teamName}/recovery/rollback-failures/${recoveryId}/${paneAttemptId}-${recordedAt}.json`,
     recoveryAuditIndex: () => '.omg/state/team-recovery/audit.jsonl',
 };
@@ -309,41 +312,5 @@ export function assertTeamStatePathSafeSync(cwd, path) {
             throw new Error('team_instance_path_unreadable', { cause: error });
         }
     }
-}
-/**
- * Canonical task storage path builder.
- *
- * All task files live at:
- *   {cwd}/.omg/state/team/{teamName}/tasks/task-{taskId}.json
- *
- * When taskId is omitted, returns the tasks directory:
- *   {cwd}/.omg/state/team/{teamName}/tasks/
- *
- * Use this as the single source of truth for task file locations.
- * New writes always use this canonical path.
- */
-export function getTaskStoragePath(cwd, teamName, taskId) {
-    const tasksRoot = join(getOmcRoot(cwd), 'state', 'team', teamName, 'tasks');
-    if (taskId !== undefined) {
-        return join(tasksRoot, normalizeTaskFileStem(taskId) + '.json');
-    }
-    return tasksRoot;
-}
-/**
- * Legacy task storage path builder (deprecated).
- *
- * Old location: ~/.copilot/tasks/{teamName}/{taskId}.json
- *
- * Used only by the compatibility shim in task-file-ops.ts to check
- * for data written by older versions during reads. New code must not
- * write to this path.
- *
- * @deprecated Use getTaskStoragePath instead.
- */
-export function getLegacyTaskStoragePath(claudeConfigDir, teamName, taskId) {
-    if (taskId !== undefined) {
-        return join(claudeConfigDir, 'tasks', teamName, `${taskId}.json`);
-    }
-    return join(claudeConfigDir, 'tasks', teamName);
 }
 //# sourceMappingURL=state-paths.js.map

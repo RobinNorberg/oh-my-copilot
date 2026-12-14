@@ -30,6 +30,7 @@ export declare const TOOL_CATEGORIES: {
     readonly WIKI: "wiki";
     readonly SMOKE: "smoke";
     readonly COPILOT_RUN: "copilot-run";
+    readonly TASK_LIST: "task-list";
 };
 export type ToolCategory = typeof TOOL_CATEGORIES[keyof typeof TOOL_CATEGORIES];
 export declare const HOOK_EVENTS: {

@@ -237,14 +237,24 @@ export function getBackgroundTaskCount(state) {
  * COPILOT_HOST_DROPPED). Without a host the result is the upstream config.
  */
 export function readHudConfig(host) {
+    return readHudConfigWithSettings(host).config;
+}
+/**
+ * Read the HUD configuration and the settings.json object it comes from, in one read. The settings object is null
+ * when the file is missing or unreadable. It is returned beside the config, never inside it, so it is never written back.
+ */
+export function readHudConfigWithSettings(host) {
     const settingsFile = getSettingsFilePath();
     const legacyConfig = getLegacyHudConfig();
+    let settingsObject = null;
+    let config = null;
     if (existsSync(settingsFile)) {
         try {
             const content = readFileSync(settingsFile, "utf-8");
             const settings = JSON.parse(content);
+            settingsObject = settings;
             if (settings.omcHud) {
-                return mergeWithDefaults({
+                config = mergeWithDefaults({
                     ...legacyConfig,
                     ...settings.omcHud,
                     elements: mergeElements(legacyConfig?.elements, settings.omcHud.elements),
@@ -265,10 +275,11 @@ export function readHudConfig(host) {
             console.error("[HUD] Failed to read settings.json:", error instanceof Error ? error.message : error);
         }
     }
-    if (legacyConfig) {
-        return mergeWithDefaults(legacyConfig, host);
-    }
-    return mergeWithDefaults({}, host);
+    if (config)
+        return { config, settings: settingsObject };
+    if (legacyConfig)
+        return { config: mergeWithDefaults(legacyConfig, host), settings: settingsObject };
+    return { config: mergeWithDefaults({}, host), settings: settingsObject };
 }
 /**
  * Copilot element merge: defaults, preset, Copilot defaults, user config, then

@@ -28,6 +28,12 @@ describe('HUD Default Configuration', () => {
         it('should default session duration display to enabled', () => {
             expect(DEFAULT_HUD_CONFIG.elements.showSessionDuration).toBe(true);
         });
+        it('should show the Jev element in the default config and in every preset', () => {
+            expect(DEFAULT_HUD_CONFIG.elements.jev).toBe(true);
+            ['minimal', 'focused', 'full', 'opencode', 'dense'].forEach(preset => {
+                expect(PRESET_CONFIGS[preset].jev).toBe(true);
+            });
+        });
         it('should keep token usage display optional by default', () => {
             expect(DEFAULT_HUD_CONFIG.elements.showTokens).toBe(false);
         });

@@ -1,5 +1,5 @@
 import type { CliAgentType } from './model-contract.js';
-export type PaneTrustPromptKind = 'directory' | 'claude_directory' | 'copilot_folder' | 'codex_directory' | 'codex_hooks' | 'cursor_workspace_trust';
+export type PaneTrustPromptKind = 'directory' | 'claude_directory' | 'copilot_folder' | 'codex_directory' | 'codex_resume_picker' | 'codex_hooks' | 'cursor_workspace_trust';
 /**
  * What one pane capture shows. The signals are independent: a working provider
  * keeps its input box drawn, so `idlePrompt` and `busy` are often both true.
@@ -26,9 +26,14 @@ export interface ProviderPanePatterns {
     readonly trustKinds: readonly PaneTrustPromptKind[];
     /** Provider version whose recorded frames are in the pane-frame corpus. */
     readonly verifiedVersion: string | null;
+    readonly startupActivity: StartupActivitySignal | null;
 }
+export type StartupActivitySignal = 'busy_line' | 'live_process';
 export declare const PANE_PATTERNS: Readonly<Record<CliAgentType, ProviderPanePatterns>>;
 export declare function paneLineLooksLikeIdlePrompt(line: string, provider?: CliAgentType): boolean;
+export type ClaudeStartupDialogKind = 'claude_onboarding' | 'claude_bypass_permissions' | 'claude_fullscreen_renderer' | 'claude_startup_dialog_unidentified';
+export type ClaudeDialogKind = 'claude_directory' | 'claude_bypass_permissions' | 'claude_fullscreen_renderer';
+export declare function detectClaudeStartupDialog(captured: string): ClaudeStartupDialogKind | null;
 export declare function observePane(captured: string, provider?: CliAgentType): PaneSignals;
 /**
  * One state for a pane, for decisions that send no keys themselves: whether the
@@ -50,9 +55,10 @@ export type PaneState = {
 };
 export declare function classifyPane(signals: PaneSignals): PaneState;
 export declare function detectPaneTrustPromptKind(captured: string, provider?: CliAgentType): PaneTrustPromptKind | null;
-export declare function claudeTrustFocus(captured: string): 'no' | 'yes' | 'stale' | null;
+export declare function claudeDialogFocus(captured: string, kind: ClaudeDialogKind): 'first' | 'second' | 'stale' | null;
 export declare function paneHasTrustPrompt(captured: string, provider?: CliAgentType): boolean;
 export declare function paneHasStartupBanner(captured: string, provider?: CliAgentType): boolean;
+export declare function startupActivitySignal(provider?: CliAgentType): StartupActivitySignal | null;
 export declare function paneHasActiveTask(captured: string, provider?: CliAgentType): boolean;
 export declare function paneLooksReady(captured: string, provider?: CliAgentType): boolean;
 //# sourceMappingURL=pane-readiness.d.ts.map

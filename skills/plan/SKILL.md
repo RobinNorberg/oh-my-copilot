@@ -135,7 +135,7 @@ Without cleanup, the stop hook blocks all subsequent stops with `[RALPLAN - CONS
 
 1. Read plan file from `.omg/plans/`
 2. Evaluate via Critic using `Task(subagent_type="oh-my-copilot:critic", ...)`
-3. Return verdict: APPROVED, REVISE (with specific feedback), or REJECT (replanning required)
+3. Return verdict: APPROVE, ITERATE (with specific feedback), or REJECT (replanning required)
 
 ### Plan Output Format
 
@@ -150,7 +150,11 @@ Every plan includes:
 - For consensus/ralplan final output: **ADR** (Decision, Drivers, Alternatives considered, Why chosen, Consequences, Follow-ups)
 - For deliberate consensus mode: **Pre-mortem (3 scenarios)** and **Expanded Test Plan** (unit/integration/e2e/observability)
 
-Plans are saved to `.omg/plans/`. Drafts go to `.omg/drafts/`.
+Plans are saved to `.omg/plans/`:
+- Direct mode: `.omg/plans/autopilot-impl.md` or `.omg/plans/{name}.md`
+- Consensus/ralplan mode: `.omg/plans/ralplan-{slug}.md` (where slug is a kebab-case identifier)
+
+Drafts go to `.omg/drafts/`.
 </Steps>
 
 <Tool_Usage>

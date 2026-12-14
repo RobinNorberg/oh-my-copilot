@@ -74,7 +74,8 @@ describe('copilot/agents generated from agents/', () => {
     });
     it('gives read-only agents the exact native allowlist and no write tools', () => {
         const readOnly = sourceFiles
-            .filter(f => source.get(f).fields.has('disallowedTools'))
+            // Upstream now gives every agent a disallowedTools line (Claude desktop-app tools); read-only means Write is in it.
+            .filter(f => /\bWrite\b/.test(source.get(f).fields.get('disallowedTools') ?? ''))
             .map(f => f.replace(/\.md$/, ''));
         expect(readOnly).toEqual(READ_ONLY_AGENTS);
         for (const name of READ_ONLY_AGENTS) {

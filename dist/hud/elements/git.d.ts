@@ -55,7 +55,7 @@ export declare function renderGitRepo(cwd?: string): string | null;
 /**
  * Render git branch element.
  * When inside a linked worktree, appends the worktree name as suffix:
- *   branch:feature-x (wt:my-wt)
+ *   branch:[feature-x] wt:[my-wt]
  *
  * @param cwd - Working directory
  * @returns Formatted branch name or null

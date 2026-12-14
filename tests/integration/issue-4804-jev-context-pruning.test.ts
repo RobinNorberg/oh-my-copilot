@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, it, expect } from "vitest";
 import { spawn } from "node:child_process";
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -96,6 +96,7 @@ describe("jev active-mode context-pruning coverage (issue #4804)", () => {
   let status: number;
   let answer: Record<string, unknown>;
   let responseDelayMs: number;
+  let shadowRuns: number;
 
   beforeEach(async () => {
     cwd = mkdtempSync(join(tmpdir(), "jev-context-pruning-"));
@@ -103,6 +104,7 @@ describe("jev active-mode context-pruning coverage (issue #4804)", () => {
     status = 200;
     answer = scoreAnswer(0);
     responseDelayMs = 0;
+    shadowRuns = 0;
     server = createServer((request, response) => {
       let raw = "";
       request.setEncoding("utf8");
@@ -167,7 +169,23 @@ describe("jev active-mode context-pruning coverage (issue #4804)", () => {
     };
   });
 
+  // The detached shadow resolver writes its row to jev-logs/shadow.jsonl after
+  // the hook has exited, so wait for it before the directory is removed.
+  async function waitForShadowRows() {
+    const logPath = join(cwd, "jev-logs", "shadow.jsonl");
+    for (let i = 0; i < 100 && shadowRuns > 0; i++) {
+      const rows = existsSync(logPath)
+        ? readFileSync(logPath, "utf8")
+            .split("\n")
+            .filter((line) => line.includes('"mode":"shadow"')).length
+        : 0;
+      if (rows >= shadowRuns) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
   afterEach(async () => {
+    await waitForShadowRows();
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),
     );
@@ -196,7 +214,8 @@ describe("jev active-mode context-pruning coverage (issue #4804)", () => {
   ) {
     expect(request.method).toBe("POST");
     expect(request.url).toBe("/v1/systemone");
-    expect(request.headers.authorization).toBe(`Bearer ${API_KEY}`);
+    // The endpoint is a literal loopback address: the key is never sent to it, even when one is set.
+    expect(request.headers.authorization).toBeUndefined();
     expect(request.headers["content-type"]).toBe("application/json");
     expect(Object.keys(request.body).sort()).toEqual([
       "model",
@@ -348,6 +367,9 @@ describe("jev active-mode context-pruning coverage (issue #4804)", () => {
     expect(requests).toHaveLength(0);
 
     const shadowInput = postToolInput("read", 80, "-shadow");
+    // Register the run before the hook starts, so afterEach waits for the
+    // detached resolver even if an assertion below fails first.
+    shadowRuns += 1;
     const shadow = await runScript(
       "post-tool-verifier.mjs",
       shadowInput,
@@ -360,13 +382,10 @@ describe("jev active-mode context-pruning coverage (issue #4804)", () => {
     const shadowJson = JSON.parse(shadow.stdout);
     const baselineJson = JSON.parse(baseline.stdout);
     expect(shadowJson).toEqual(baselineJson);
-    // Shadow mode should still attempt the request (in the background, may not complete immediately)
-    // Wait for the detached child to post its request; a node spawn alone
-    // outlasts a fixed 100 ms on Windows, so poll up to a bounded deadline.
-    const deadline = Date.now() + 5000;
-    while (requests.length === 0 && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
+    // Shadow mode should still attempt the request, from a detached child that
+    // may start late on a busy machine: wait for its shadow row, which is
+    // written after the request completes.
+    await waitForShadowRows();
     expect(requests.length).toBeGreaterThanOrEqual(1);
   });
 

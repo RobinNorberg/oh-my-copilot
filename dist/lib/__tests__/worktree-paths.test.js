@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mkdirSync, rmSync, existsSync, mkdtempSync, writeFileSync, symlinkSync, realpathSync } from 'fs';
-import { execSync } from 'child_process';
-import { join, basename, resolve } from 'path';
+import { execFileSync, execSync, spawnSync } from 'child_process';
+import { dirname, join, basename, resolve } from 'path';
 import { homedir, tmpdir } from 'os';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { validatePath, resolveOmcPath, resolveStatePath, ensureOmcDir, getWorktreeNotepadPath, getWorktreeProjectMemoryPath, getOmcRoot, resolvePlanPath, resolveResearchPath, resolveLogsPath, resolveWisdomPath, isPathUnderOmc, ensureAllOmcDirs, clearWorktreeCache, getProcessSessionId, resetProcessSessionId, validateSessionId, resolveToWorktreeRoot, validateWorkingDirectory, validateWorkingDirectoryOrLinkedWorktree, ForeignWorkingDirectoryError, getWorktreeRoot, getProjectIdentifier, clearDualDirWarnings, findWorkspaceRoot, readWorkspaceMarkerConfig, warnSiblingRetrofit, clearSiblingRetrofitWarnings, resolveSessionStatePaths, isLegacyStateMigrationEnabled, } from '../worktree-paths.js';
 // Check once at module load whether symlinks can be created (needs admin / Developer Mode on Windows)
 let canSymlink = false;
@@ -17,6 +18,31 @@ try {
 }
 catch {
     canSymlink = false;
+}
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const TSX_LOADER = join(REPO_ROOT, 'node_modules', 'tsx', 'dist', 'loader.mjs');
+const WORKTREE_PATHS_URL = pathToFileURL(join(REPO_ROOT, 'src', 'lib', 'worktree-paths.ts')).href;
+// A child that waits on a named pipe (the old code) is ended by this timeout, so its test fails instead of hanging the run.
+const CHILD_TIMEOUT_MS = 30000;
+/** The environment of a child process: the process environment without the state directory switches, then `values`. */
+function childEnv(values) {
+    const env = { ...process.env };
+    delete env.OMC_STATE_DIR;
+    delete env.OMC_DISABLE_MULTIREPO;
+    return { ...env, ...values };
+}
+/**
+ * Runs `script` as an ES module in a child Node process, with the TypeScript loader, in `cwd`. The timeout ends a child that
+ * waits on a named pipe, so its status is null and the test fails instead of hanging the run.
+ */
+function runChild(script, env, cwd) {
+    const result = spawnSync(process.execPath, ['--import', TSX_LOADER, '--input-type=module', '--eval', script], {
+        encoding: 'utf8',
+        env,
+        cwd,
+        timeout: CHILD_TIMEOUT_MS,
+    });
+    return { status: result.status, stdout: result.stdout, detail: result.error?.message ?? result.stderr };
 }
 function canonicalTestPath(path) {
     let canonical = path;
@@ -785,6 +811,54 @@ describe('worktree-paths', () => {
     // ==========================================================================
     // warnSiblingRetrofit + clearSiblingRetrofitWarnings
     // ==========================================================================
+    describe('readWorkspaceMarkerConfig with a named pipe as the marker', () => {
+        it.skipIf(process.platform === 'win32')('does not wait for the pipe: the config is empty', () => {
+            const workspace = mkdtempSync(join(tmpdir(), 'omc-marker-fifo-'));
+            try {
+                execFileSync('mkfifo', [join(workspace, '.omc-workspace')]);
+                const run = runChild(`const { readWorkspaceMarkerConfig } = await import(${JSON.stringify(WORKTREE_PATHS_URL)});\n` +
+                    `process.stdout.write(JSON.stringify(readWorkspaceMarkerConfig(${JSON.stringify(workspace)})));`, childEnv({}));
+                expect(run.status, `the config is read (a read that waits for the pipe never ends): ${run.detail}`).toBe(0);
+                expect(JSON.parse(run.stdout)).toEqual({});
+            }
+            finally {
+                rmSync(workspace, { recursive: true, force: true });
+            }
+        });
+    });
+    describe('getOmcRoot with a named pipe as the project settings in the working directory', () => {
+        it.skipIf(process.platform === 'win32')('does not wait for the pipe: the state root lookup returns the legacy root', () => {
+            const repo = mkdtempSync(join(tmpdir(), 'omc-project-settings-fifo-'));
+            try {
+                execFileSync('git', ['init', '-q'], { cwd: repo });
+                mkdirSync(join(repo, '.claude'));
+                execFileSync('mkfifo', [join(repo, '.claude', 'settings.json')]);
+                // The discovery reads the project settings of the working directory only when the directory is a git repository.
+                const run = runChild(`const { getOmcRoot } = await import(${JSON.stringify(WORKTREE_PATHS_URL)});\n` +
+                    `process.stdout.write(JSON.stringify(getOmcRoot(${JSON.stringify(repo)}, process.env, () => {})));`, childEnv({ COPILOT_HOME: join(repo, 'no-config') }), repo);
+                expect(run.status, `the root is returned (a read that waits for the pipe never ends): ${run.detail}`).toBe(0);
+                expect(JSON.parse(run.stdout)).toBe(join(repo, '.omg'));
+            }
+            finally {
+                rmSync(repo, { recursive: true, force: true });
+            }
+        });
+        it.skipIf(process.platform === 'win32')('does not wait for a pipe as the local project settings either: the state root lookup returns the legacy root', () => {
+            const repo = mkdtempSync(join(tmpdir(), 'omc-local-settings-fifo-'));
+            try {
+                execFileSync('git', ['init', '-q'], { cwd: repo });
+                mkdirSync(join(repo, '.claude'));
+                execFileSync('mkfifo', [join(repo, '.claude', 'settings.local.json')]);
+                const run = runChild(`const { getOmcRoot } = await import(${JSON.stringify(WORKTREE_PATHS_URL)});\n` +
+                    `process.stdout.write(JSON.stringify(getOmcRoot(${JSON.stringify(repo)}, process.env, () => {})));`, childEnv({ COPILOT_HOME: join(repo, 'no-config') }), repo);
+                expect(run.status, `the root is returned (a read that waits for a writer never ends): ${run.detail}`).toBe(0);
+                expect(JSON.parse(run.stdout)).toBe(join(repo, '.omg'));
+            }
+            finally {
+                rmSync(repo, { recursive: true, force: true });
+            }
+        });
+    });
     describe('warnSiblingRetrofit + clearSiblingRetrofitWarnings', () => {
         let anchorDir;
         let stderrSpy;

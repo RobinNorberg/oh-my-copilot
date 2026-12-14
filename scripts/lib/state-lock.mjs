@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import { spawnSync } from 'child_process';
 import { performance } from 'perf_hooks';
 import { loadDatabaseSync, sqliteErrorCode } from './node-sqlite.mjs';
+import { readRegularFile } from './regular-file.mjs';
 
 // node:sqlite is loaded lazily on the first lock (scripts/lib/node-sqlite.mjs). It is missing on
 // Node runtimes older than 22.13 / 23.4; state mutation then uses the owner-file lock fallback.
@@ -226,7 +227,7 @@ function stateFileLockingTestOverride() {
 
 function readOwner(path) {
   try {
-    const value = JSON.parse(readFileSync(path, 'utf8'));
+    const value = JSON.parse(readRegularFile(path));
     const pid = value.pid;
     if (value.version === undefined && Number.isSafeInteger(pid) && pid > 0 && Number.isFinite(value.timestamp)) {
       return { version: 0, pid, timestamp: value.timestamp };

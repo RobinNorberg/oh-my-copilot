@@ -34,6 +34,7 @@ export const TOOL_CATEGORIES = {
   WIKI: 'wiki',
   SMOKE: 'smoke',
   COPILOT_RUN: 'copilot-run',
+  TASK_LIST: 'task-list',
 } as const;
 export type ToolCategory = typeof TOOL_CATEGORIES[keyof typeof TOOL_CATEGORIES];
 

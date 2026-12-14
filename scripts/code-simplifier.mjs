@@ -28,6 +28,7 @@ import { BOUNDED_GIT_TIMEOUT_MS } from './lib/bounded-git-timeout.mjs';
 import { jevNoulOf, jevStateIds, recordJevApplied, recordJevShadow, setJevHookContext, setJevSessionId } from './lib/jev-shadow.mjs';
 import { isCopilotStopChainCapped } from './lib/copilot-continuation.mjs';
 import { isCopilotHookHost } from './lib/hook-host.mjs';
+import { JEV_POINTS } from './lib/jev-points.mjs';
 import { loadContextText } from './lib/context-text-loader.mjs';
 
 // Opt-in text cleaning (OMC_CONTEXT_TEXT_SANITIZE=1 or true): file names from git are escaped, not cleaned, only when the switch is on.
@@ -35,16 +36,7 @@ let contextText = null;
 const DEFAULT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.py', '.go', '.rs'];
 const DEFAULT_MAX_FILES = 10;
 const MARKER_FILENAME = 'code-simplifier-triggered.marker';
-const SIMPLIFIER_TRIGGER_QUESTIONS = {
-  simplification_worthy: {
-    type: 'noul',
-    instructions: 'Is this change simplification-worthy enough to inject the simplifier delegation?',
-    criteria: {
-      true: 'The change would benefit from a simplification pass (duplication, speculative flexibility, over-abstraction)',
-      false: 'Change is already minimal or not code',
-    },
-  },
-};
+const SIMPLIFIER_TRIGGER_QUESTIONS = JEV_POINTS['simplifier-trigger'].variants.script.questionSets[0];
 
 // OMC_JEV_SIMPLIFIER_APPLY=1 lets an active `simplifier-trigger` answer skip the reminder
 // when the probability of "yes" is below this value. Off by default.
@@ -222,7 +214,7 @@ async function main() {
     }
 
     process.stdout.write(
-      JSON.stringify({ continue: false, decision: 'block', reason: buildMessage(files) }) + '\n',
+      JSON.stringify({ decision: 'block', reason: buildMessage(files) }) + '\n',
     );
   } catch (error) {
     try {

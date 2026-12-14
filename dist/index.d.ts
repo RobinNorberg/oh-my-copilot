@@ -43,7 +43,7 @@ export { install, isInstalled, getInstallInfo, isCopilotInstalled, COPILOT_HOME 
 export interface OmcOptions {
     /** Custom configuration (merged with loaded config) */
     config?: Partial<PluginConfig>;
-    /** Working directory (default: process.cwd()) */
+    /** Directory for project config, context, and SDK execution (default: process.cwd()) */
     workingDirectory?: string;
     /** Skip loading config files */
     skipConfigLoad?: boolean;
@@ -61,6 +61,7 @@ export interface OmcSession {
     /** The query options to pass to Claude Agent SDK */
     queryOptions: {
         options: {
+            cwd: string;
             systemPrompt: string;
             agents: Record<string, {
                 description: string;
@@ -113,6 +114,8 @@ export interface OmcSession {
  * ```
  */
 export declare function createOmcSession(options?: OmcOptions): OmcSession;
+/** Promise-based counterpart with the same ready in-process server. */
+export declare function createOmcSessionAsync(options?: OmcOptions): Promise<OmcSession>;
 /**
  * Quick helper to process a prompt with OMC enhancements
  */

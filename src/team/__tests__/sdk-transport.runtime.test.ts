@@ -162,13 +162,27 @@ describe('team.sdk settings', () => {
 
 describe('startTeamV2 --transport sdk guards', () => {
   let cwd: string | undefined;
+  const savedPath = { PATH: process.env.PATH, Path: process.env.Path };
+  // An explicit sdk start that got past its guards would launch a real
+  // detached SDK host. PATH points at the empty temp dir, so the binary
+  // preflight (resolveValidatedBinaryPath('copilot') through which/where.exe)
+  // fails before the lifecycle lock, any state, worktree or host spawn.
+  const isolatePath = (dir: string) => {
+    process.env.PATH = dir;
+    if (process.env.Path !== undefined) process.env.Path = dir;
+  };
   afterEach(() => {
     if (cwd) rmSync(cwd, { recursive: true, force: true });
     cwd = undefined;
+    for (const [key, value] of Object.entries(savedPath)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   });
 
   it('rejects an explicitly assigned reviewer-contract role before any side effect', async () => {
     cwd = mkdtempSync(join(tmpdir(), 'sdk-team-contract-guard-'));
+    isolatePath(cwd);
     const pluginConfig = { team: { roleRouting: { critic: { provider: 'copilot' } } } } as unknown as PluginConfig;
     await expect(startTeamV2({
       teamName: 'sdk-guard',
@@ -184,6 +198,7 @@ describe('startTeamV2 --transport sdk guards', () => {
 
   it('drops a contract role only inferred from task text instead of rejecting the team start', async () => {
     cwd = mkdtempSync(join(tmpdir(), 'sdk-team-contract-guard-'));
+    isolatePath(cwd);
     const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
     try {
       // No `role` on the task and no roleRouting config for test-engineer: the
@@ -196,13 +211,16 @@ describe('startTeamV2 --transport sdk guards', () => {
         tasks: [{ subject: 'fix the failing tests', description: 'fix the failing tests' }],
         cwd,
         transport: 'sdk',
+        pluginConfig: {} as PluginConfig,
       }).catch((e: unknown) => e);
 
-      // The contract-role guard no longer fires for an inferred role. Whatever
-      // happens next (e.g. this host has no `copilot` binary on PATH) is an
-      // unrelated environment fact, not the guard this test targets.
+      // The contract-role guard no longer fires for an inferred role: the start
+      // goes on to the binary preflight, which the isolated PATH makes fail
+      // before anything is launched.
       expect(err).toBeInstanceOf(Error);
       expect((err as Error).message).not.toMatch(/^sdk_transport_unsupported:contract_roles/);
+      expect((err as Error).message).toMatch(/^cli_binary_preflight_failed:copilot:/);
+      expect(existsSync(join(cwd, '.omg', 'state', 'team', 'sdk-guard-inferred'))).toBe(false);
 
       // The dropped-role note was logged, proving the role was actually
       // cleared before startup continued (and so no verdict contract — see

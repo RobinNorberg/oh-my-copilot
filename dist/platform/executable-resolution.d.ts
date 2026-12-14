@@ -63,6 +63,8 @@ export interface ExecutableProbeResult {
 export declare function probeExecutable(resolvedPath: string, options?: ExecutableProbeOptions): ExecutableProbeResult;
 /** Resolve a provider CLI and perform a bounded, shell-free optional version probe. */
 export declare function probeCli(binary: string, platform?: NodeJS.Platform): CliProbeResult;
+/** The bounded, shell-free optional version probe of an executable that is already resolved. */
+export declare function probeResolvedCli(resolvedPath: string, platform?: NodeJS.Platform): CliProbeResult;
 /**
  * Legacy detector projection. `available` intentionally remains tied to a
  * status-zero version process rather than to successful path resolution.

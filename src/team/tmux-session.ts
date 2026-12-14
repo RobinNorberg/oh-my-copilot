@@ -65,7 +65,10 @@ import {
   paneHasStartupBanner,
   paneHasTrustPrompt,
   paneLooksReady,
-  claudeTrustFocus,
+  claudeDialogFocus,
+  detectClaudeStartupDialog,
+  startupActivitySignal,
+  type ClaudeStartupDialogKind,
   type PaneTrustPromptKind,
 } from "./pane-readiness.js";
 
@@ -99,6 +102,9 @@ import {
   psmuxNamespaceIsEmpty,
   runPsmuxVerifiedCommand,
 } from "./psmux-adapter.js";
+import { isHerdrPaneId as _isHerdrPaneId } from "./pane-id.js";
+import { readFencedPaneTree } from "./pane-tree-read.js";
+import { readProviderExitError } from "./provider-exit-errors.js";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const execFileAsync = promisify(execFile);
@@ -162,6 +168,13 @@ export function buildDetachedTmuxServerKeepaliveArgs(
   ];
 }
 
+/** Where private tmux endpoints are created. */
+export function privateTmuxSocketDirectory(): string {
+  return process.platform === "darwin" || process.platform === "linux"
+    ? "/tmp"
+    : tmpdir();
+}
+
 /**
  * Keep private tmux endpoint names below Darwin's Unix-domain socket limit.
  * `/tmp` is deliberately used on Darwin/Linux instead of potentially long
@@ -171,10 +184,7 @@ export function buildDetachedTmuxServerKeepaliveArgs(
 export function buildPrivateTmuxSocketPath(): string {
   // Fork (psmux): a private `-L` namespace stands in for the socket.
   if (isPsmux()) return buildPsmuxNamespacePath();
-  const socketDirectory =
-    process.platform === "darwin" || process.platform === "linux"
-      ? "/tmp"
-      : tmpdir();
+  const socketDirectory = privateTmuxSocketDirectory();
   const socketPath = join(
     socketDirectory,
     `o-${process.pid.toString(36)}-${Date.now().toString(36)}-${randomUUID().slice(0, 8)}.sock`,
@@ -953,11 +963,7 @@ export function resolveTeamMultiplexer(
 }
 
 /** Herdr pane ids look like `wN:pM` (workspace-qualified, never `%N`). */
-export function isHerdrPaneId(value: string | undefined): boolean {
-  return (
-    typeof value === "string" && /^w[0-9a-z]+:p[0-9a-z]+$/i.test(value.trim())
-  );
-}
+export const isHerdrPaneId = _isHerdrPaneId;
 
 /** Herdr team sessions are persisted as `herdr:<workspace_id>`. */
 export function isHerdrSessionTarget(
@@ -990,8 +996,12 @@ export function providerForTeamTarget(
 
 async function cmuxExecAsync(
   args: string[],
+  timeoutMs?: number,
 ): Promise<{ stdout: string; stderr: string }> {
-  const result = await execFileAsync("cmux", args, { encoding: "utf-8" });
+  const result = await execFileAsync("cmux", args, {
+    encoding: "utf-8",
+    ...(timeoutMs !== undefined ? { timeout: timeoutMs, killSignal: "SIGKILL" as const } : {}),
+  });
   return {
     stdout:
       typeof result.stdout === "string"
@@ -1050,9 +1060,10 @@ function redactCmuxFailureMessage(
 async function cmuxExecPrimaryWithLegacyFallback(
   primaryArgs: string[],
   legacyArgs: string[],
+  timeoutMs?: number,
 ): Promise<{ stdout: string; stderr: string }> {
   try {
-    return await cmuxExecAsync(primaryArgs);
+    return await cmuxExecAsync(primaryArgs, timeoutMs);
   } catch (primaryError) {
     if (!isCmuxDialectFailure(primaryError)) {
       const primaryMessage = redactCmuxFailureMessage(primaryError, [
@@ -1066,7 +1077,7 @@ async function cmuxExecPrimaryWithLegacyFallback(
     }
 
     try {
-      return await cmuxExecAsync(legacyArgs);
+      return await cmuxExecAsync(legacyArgs, timeoutMs);
     } catch (legacyError) {
       const primaryMessage = redactCmuxFailureMessage(primaryError, [
         primaryArgs,
@@ -1165,9 +1176,11 @@ async function cmuxSendSurfaceKey(
 }
 
 async function cmuxCaptureSurface(surfaceId: string): Promise<string> {
+  // A capture is a read: a hung `cmux read-screen` is killed rather than left running behind a caller that stopped waiting.
   const result = await cmuxExecPrimaryWithLegacyFallback(
     ["read-screen", "--surface", surfaceId],
     ["capture-pane", "--surface", surfaceId, "--scrollback"],
+    5_000,
   );
   return result.stdout;
 }
@@ -1980,7 +1993,7 @@ function logWorkerSpawnDiagnostic(message: string): void {
   process.stderr.write(`[team/tmux-session] ${message}\n`);
 }
 
-function paneCurrentCommandLooksReady(command: string): boolean {
+export function paneCurrentCommandLooksReady(command: string): boolean {
   const normalized = basename(command.replace(/\\/g, "/"))
     .replace(/\.(exe|cmd|bat)$/i, "")
     .toLowerCase();
@@ -3014,15 +3027,6 @@ export async function splitTeamWorkerPaneWithEvidence(
   }
 }
 
-export async function splitTeamWorkerPane(
-  splitTarget: string,
-  direction: "right" | "down",
-  cwd: string,
-): Promise<string | null> {
-  return (await splitTeamWorkerPaneWithEvidence(splitTarget, direction, cwd))
-    .paneId;
-}
-
 /**
  * Darwin strict identity comes only from the contained-fs native addon (no
  * sysctl/ps fallback), so a missing addon is the common cause of an unavailable
@@ -4012,8 +4016,20 @@ export async function spawnWorkerInPane(
       );
     }
     if (!(await awaitWorkerLaunchProviderStarted(config.launchAttempt))) {
+      // A provider that exits at once (grok when not signed in) never reports started; its pane still
+      // shows why, until the spawn cleanup removes it. Only a fixed code is added, never the pane text.
+      const providerError = await readProviderExitError(
+        config.launchAttempt.provider,
+        config.launchAttempt.attempt_id,
+        () =>
+          captureTeamPane(paneId, {
+            joinWrappedLines: true,
+            ...(ownedTmuxIdentity ? { tmuxServerIdentity: ownedTmuxIdentity } : {}),
+          }),
+      );
       throw new Error(
-        `worker_start_provider_failed:${config.workerName}:${paneId}:${config.launchAttempt.attempt_id.slice(0, 12)}`,
+        `worker_start_provider_failed:${config.workerName}:${paneId}:${config.launchAttempt.attempt_id.slice(0, 12)}` +
+          (providerError ? ` provider_error=${providerError}` : ""),
       );
     }
   };
@@ -4252,16 +4268,31 @@ export async function spawnOwnedWorkerInPane(
     });
     return { ownership, attempt, provider: config.provider };
   } catch (error) {
+    // The pane's process tree is read right before the provider is terminated (the last argument), and signalled first in the cleanup: a
+    // descendant that left the provider's process group is no longer below the pane's root once the provider is gone, and the kill of the
+    // pane reads the tree after that (OMC_TEAM_KILL_PANE_TREE). Not read of a pane that the kill of the pane refuses (the pane of the leader,
+    // a reserved one, one that no longer shows to be a pane of the team).
+    let fencedTrees: PaneProcessTree[] = [];
     const cleaned = await retireAndCleanupCurrentWorkerLaunchAttempt(
       attempt,
       "launch_failed",
       async () => {
         try {
+          for (const tree of fencedTrees) await terminatePaneProcessTree(tree);
           await killOwnedWorkerPane(ownership);
           return (await getOwnedWorkerLiveness(ownership)) === "dead";
         } catch {
           return false;
         }
+      },
+      async (persisted) => {
+        const read = await readFencedPaneTree(
+          ownership,
+          { verifyTeamTargetOwnership, capturePaneProcessTree },
+          persisted,
+        );
+        fencedTrees = read.trees;
+        return read.record;
       },
     ).catch(() => false);
     if (!cleaned)
@@ -4382,6 +4413,12 @@ export async function captureOwnedTeamPane(
 ): Promise<string> {
   if (ownership.provider === "cmux")
     return captureTeamPane(ownership.paneId, options);
+  // herdr ownership carries no tmux server identity and captures by pane id, as getOwnedWorkerLiveness
+  // reads it. A pane id that is not a herdr id would reach the unguarded tmux capture of another pane.
+  if (ownership.provider === "herdr")
+    return isHerdrPaneId(ownership.paneId)
+      ? captureTeamPane(ownership.paneId, options)
+      : "";
   if (
     !isValidTmuxServerIdentity(ownership.tmuxServerIdentity) ||
     !TMUX_MAILBOX_PANE_ID.test(ownership.paneId)
@@ -4471,12 +4508,244 @@ async function paneInputBlockReason(
   return undefined;
 }
 
-export async function killTeamPane(paneId: string): Promise<void> {
-  if (isCmuxSurfaceTarget(paneId)) {
-    await cmuxCloseSurface(paneId);
-    return;
+/** Test seams for the pane process tree functions; production callers pass none. */
+export interface PaneProcessTreeDependencies {
+  readProcessRecords?: () => Promise<Map<number, { ppid: number }>>;
+  processIdentity?: (pid: number) => string | null;
+  killProcess?: (pid: number, signal: NodeJS.Signals | 0) => void;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** The descendants of a pane's root process with the start identity each had when the process table was read. */
+export interface PaneProcessTree {
+  panePid: number;
+  /** Breadth first from the pane's root process: the reverse order is deepest first. */
+  pids: number[];
+  startIdentities: Map<number, string | null>;
+}
+
+/**
+ * Opt-in (`OMC_TEAM_KILL_PANE_TREE=1`), first half: reads the descendants of the
+ * pane's root process, found by parent PID regardless of session or process
+ * group, and the process start identity of each (a descendant is kept only
+ * when a second read of the process table shows the parent it had in the
+ * first and that parent is the pane's root process or a descendant kept in the
+ * same way, so a PID reused in between is not recorded, nor is a process below
+ * one that was replaced, and only when the pane's root process is, after those
+ * reads, still the same live process it was at the start, with a readable start
+ * identity). It only reads and signals nothing, so a caller can take it before an
+ * action that detaches descendants from the pane (the termination of the
+ * worker's provider) and hand it to `terminatePaneProcessTree` later. Returns null, before any tmux or `ps`
+ * call, when the variable is not `1`; also null when nothing can be read or
+ * the pane has no descendants.
+ */
+export async function capturePaneProcessTree(
+  identity: TmuxServerIdentity,
+  paneId: string,
+  dependencies: PaneProcessTreeDependencies = {},
+): Promise<PaneProcessTree | null> {
+  if (process.env.OMC_TEAM_KILL_PANE_TREE !== "1") return null;
+  try {
+    // The pane's root process as tmux reports it now: its PID, or null when the pane is dead or cannot be read.
+    const readPaneRoot = async (): Promise<number | null> => {
+      const result = await runGuardedNativeTmuxCommand(
+        identity,
+        tmuxCommandString(
+          ["display-message", "-p", "-t", paneId, "#{pane_pid} #{pane_dead}"],
+          ["#{pane_pid} #{pane_dead}"],
+        ),
+      );
+      if (result.outcome !== "executed") return null;
+      for (const line of result.stdout.split(/\r?\n/)) {
+        const match = line.trim().match(/^([1-9]\d*) ([01])$/);
+        if (match) return match[2] === "0" ? Number(match[1]) : null;
+      }
+      return null;
+    };
+    const panePid = await readPaneRoot();
+    if (panePid === null || panePid <= 1 || panePid === process.pid) {
+      return null;
+    }
+    const readRecords = dependencies.readProcessRecords ?? readProcessRecords;
+    const readIdentity =
+      dependencies.processIdentity ?? currentStrictProcessStartIdentity;
+    const identityOf = (pid: number): string | null => {
+      try {
+        return readIdentity(pid);
+      } catch {
+        return null;
+      }
+    };
+    const rootIdentity = identityOf(panePid);
+    if (rootIdentity === null) return null;
+    const records = await readRecords();
+    const byParent = new Map<number, number[]>();
+    for (const [pid, record] of records) {
+      const children = byParent.get(record.ppid) ?? [];
+      children.push(pid);
+      byParent.set(record.ppid, children);
+    }
+    const pids: number[] = [];
+    const seen = new Set<number>([panePid]);
+    const queue = [...(byParent.get(panePid) ?? [])];
+    for (const pid of queue) seen.add(pid);
+    while (queue.length > 0) {
+      const pid = queue.shift()!;
+      pids.push(pid);
+      for (const child of byParent.get(pid) ?? []) {
+        if (!seen.has(child)) {
+          seen.add(child);
+          queue.push(child);
+        }
+      }
+    }
+    if (pids.length === 0) return null;
+    const startIdentities = new Map<number, string | null>();
+    for (const pid of pids) startIdentities.set(pid, identityOf(pid));
+    // The identities above were read after the process table. A PID that exited and was reused in between is recorded under the
+    // identity of its new process; a second read of the table shows it with another parent (or not at all), so only a PID that
+    // still has the parent it had in the first read is kept. That check alone is not enough for a process below one that was
+    // replaced: if an intermediate process and its child both exited, an unrelated process can take the parent's PID (another parent,
+    // so it is dropped) and start a child that takes the child's PID, which again has the parent number the old child had. So the
+    // second table is walked from the pane's root, in the breadth first order of the first read (a parent comes before its children):
+    // a PID is kept only when its parent is the root or a PID kept before it, and has the same parent in both reads. Every kept PID
+    // then has an unbroken chain of kept ancestors up to the root in the second table, the one read after the identities.
+    const again = await readRecords();
+    const keptSet = new Set<number>([panePid]);
+    const kept: number[] = [];
+    for (const pid of pids) {
+      const parent = records.get(pid)?.ppid;
+      if (parent !== undefined && again.get(pid)?.ppid === parent && keptSet.has(parent)) {
+        keptSet.add(pid);
+        kept.push(pid);
+      }
+    }
+    if (kept.length === 0) return null;
+    // Everything above rests on the root PID of the first read being the pane's root process the whole time. If the pane's process
+    // exited and its PID was reused after that read, the children of the new process would pass as the pane's descendants, with start
+    // identities that are valid for unrelated processes. So the root is revalidated after the last read: the pane must still report
+    // the same PID and not be dead (tmux reaps the root before it reports the pane dead, and a PID is not reused before the root is
+    // reaped, so the PID was the pane's root throughout), and the process on that PID must have the start identity read at the
+    // beginning (a pane respawned onto the same PID in between has another one). A root whose identity cannot be read, at the beginning
+    // or now, gives no tree: without it the incarnation cannot be checked and nothing is signalled.
+    if ((await readPaneRoot()) !== panePid) return null;
+    if (identityOf(panePid) !== rootIdentity) return null;
+    return { panePid, pids: kept, startIdentities };
+  } catch {
+    /* reading the tree must not block the pane kill */
+    return null;
   }
-  throw new Error("tmux_server_identity_required");
+}
+
+/**
+ * Second half: terminates the descendants captured by `capturePaneProcessTree`.
+ * A PID is signalled only when its process start identity was readable when the
+ * tree was captured and is the same now, so a PID that was reused in between,
+ * or that exited, is never hit, and a PID whose identity cannot be read is
+ * skipped. The descendants that pass get SIGTERM, deepest first; the ones still
+ * alive with an unchanged identity after 2 seconds get SIGKILL. The pane's root
+ * process and this process are never signalled. A PID reused in the remaining
+ * windows is still possible: each identity check and the signal that follows
+ * are not atomic (no pidfd). Errors are swallowed so that the pane kill still
+ * runs.
+ */
+export async function terminatePaneProcessTree(
+  tree: PaneProcessTree | null,
+  dependencies: PaneProcessTreeDependencies = {},
+): Promise<void> {
+  if (!tree) return;
+  try {
+    const readIdentity =
+      dependencies.processIdentity ?? currentStrictProcessStartIdentity;
+    const killProcess =
+      dependencies.killProcess ?? ((pid, signal) => process.kill(pid, signal));
+    const sleep =
+      dependencies.sleep ??
+      ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const ownPid = process.pid;
+    const sameIncarnation = (pid: number): boolean => {
+      const recorded = tree.startIdentities.get(pid);
+      if (!recorded) return false;
+      try {
+        return readIdentity(pid) === recorded;
+      } catch {
+        return false;
+      }
+    };
+    const signalled: number[] = [];
+    for (const pid of [...tree.pids].reverse()) {
+      if (
+        pid > 1 &&
+        pid !== ownPid &&
+        pid !== tree.panePid &&
+        sameIncarnation(pid)
+      ) {
+        try {
+          killProcess(pid, "SIGTERM");
+          signalled.push(pid);
+        } catch {
+          /* already exited */
+        }
+      }
+    }
+    if (signalled.length === 0) return;
+    await sleep(2000);
+    const isAlive = (pid: number): boolean => {
+      try {
+        killProcess(pid, 0);
+        return true;
+      } catch (error) {
+        return (error as NodeJS.ErrnoException)?.code === "EPERM";
+      }
+    };
+    for (const pid of signalled) {
+      if (isAlive(pid) && sameIncarnation(pid)) {
+        try {
+          killProcess(pid, "SIGKILL");
+        } catch {
+          /* already exited */
+        }
+      }
+    }
+  } catch {
+    /* terminating the tree must not block the pane kill */
+  }
+}
+
+/**
+ * Opt-in (`OMC_TEAM_KILL_PANE_TREE=1`): before a tmux pane is killed, terminate
+ * every descendant process of the pane's root process (see
+ * `capturePaneProcessTree` and `terminatePaneProcessTree`). Callers that end
+ * the pane's provider first take the capture before that step and terminate
+ * after it, because a descendant that left the provider's process group is no
+ * longer below the pane's root once the provider is gone.
+ */
+export async function killWorkerPaneProcessTree(
+  identity: TmuxServerIdentity,
+  paneId: string,
+  dependencies: PaneProcessTreeDependencies = {},
+): Promise<void> {
+  await terminatePaneProcessTree(
+    await capturePaneProcessTree(identity, paneId, dependencies),
+    dependencies,
+  );
+}
+
+function readProcessRecords(): Promise<Map<number, { ppid: number }>> {
+  return execFileAsync("ps", ["-eo", "pid=,ppid="], { timeout: 2e3 }).then(
+    (result) => {
+      const records = new Map<number, { ppid: number }>();
+      for (const line of result.stdout.split(/\r?\n/)) {
+        const match = line.trim().match(/^(\d+)\s+(\d+)\s*$/);
+        if (!match) continue;
+        const pid = Number(match[1]);
+        const ppid = Number(match[2]);
+        if (pid > 0) records.set(pid, { ppid });
+      }
+      return records;
+    },
+    () => new Map<number, { ppid: number }>(),
+  );
 }
 
 export async function killOwnedWorkerPane(
@@ -4501,7 +4770,7 @@ export async function killOwnedWorkerPane(
     }
   }
 
-  const membership = await verifyTeamTargetOwnership({
+  const membershipTarget = {
     provider: ownership.provider,
     providerTarget: ownership.providerTarget,
     recipient: "worker",
@@ -4510,7 +4779,8 @@ export async function killOwnedWorkerPane(
     ...(ownership.provider === "tmux"
       ? { tmuxServerIdentity: ownership.tmuxServerIdentity }
       : {}),
-  } as MailboxNotificationTarget);
+  } as MailboxNotificationTarget;
+  const membership = await verifyTeamTargetOwnership(membershipTarget);
   if (membership.kind !== "owned")
     throw new Error("owned_pane_membership_unverified");
   if (ownership.provider === "herdr") {
@@ -4526,6 +4796,18 @@ export async function killOwnedWorkerPane(
     await cmuxCloseSurface(ownership.paneId);
     return;
   }
+  const tree = await capturePaneProcessTree(
+    ownership.tmuxServerIdentity!,
+    ownership.paneId,
+  );
+  // The pane may have left its target and been respawned between the proof above and the read: the tree is then the one of a
+  // replacement, so it is signalled only when the pane shows to be a pane of the team after the read as well.
+  if (
+    tree &&
+    (await verifyTeamTargetOwnership(membershipTarget)).kind !== "owned"
+  )
+    throw new Error("owned_pane_membership_unverified");
+  await terminatePaneProcessTree(tree);
   const result = await runGuardedNativeTmuxCommand(
     ownership.tmuxServerIdentity!,
     tmuxCommandString(["kill-pane", "-t", ownership.paneId]),
@@ -4644,6 +4926,9 @@ export type StartupPaneReadyResult =
         | "selector_persistent"
         | "cursor_workspace_untrusted"
         | "codex_workspace_untrusted"
+        | "codex_resume_picker_active"
+        | "claude_bypass_permissions_consent_required"
+        | "claude_onboarding_required"
         | "pane_busy"
         | "provider_exited"
         | "readiness_timeout";
@@ -4726,7 +5011,7 @@ export async function waitForStartupPaneReady(
       ? Number(opts.pollIntervalMs)
       : 250;
   const deadline = Date.now() + timeoutMs;
-  const handledSelectors = new Set<PaneTrustPromptKind>();
+  const handledSelectors = new Set<PaneTrustPromptKind | ClaudeStartupDialogKind>();
   let claudeTrustDownSentAt = -Infinity;
   // Set right after Enter answers Claude's trust dialog: the pane is read once
   // more even when that Enter went out at the last poll before the deadline.
@@ -4752,22 +5037,45 @@ export async function waitForStartupPaneReady(
     });
     if (!observation.ok) return { ok: false, reason: "capture_failed" };
     const captured = observation.captured;
-    const selector = detectPaneTrustPromptKind(captured, context.provider);
+    const selector =
+      (context.provider === "claude" ? detectClaudeStartupDialog(captured) : null) ??
+      detectPaneTrustPromptKind(captured, context.provider);
     if (selector) {
       // This Codex dialog persists workspace trust and can enable folder
       // settings. Never type a task or grant that trust on the user's behalf.
       if (selector === "codex_directory")
         return { ok: false, reason: "codex_workspace_untrusted" };
+      // Codex 0.177.3+ shows a resume picker when earlier sessions exist. The
+      // default choice moves the worker to another folder and prevents task
+      // execution. Never accept the picker's default on the user's behalf.
+      if (selector === "codex_resume_picker")
+        return { ok: false, reason: "codex_resume_picker_active" };
       // cursor-agent's workspace-trust banner has no selectable answer and the
       // process is already gone, so there is nothing to drive. Report it under
       // its own reason instead of blocking until readiness_timeout.
       if (selector === "cursor_workspace_trust") {
         return { ok: false, reason: "cursor_workspace_untrusted" };
       }
+      // Accepting Bypass Permissions mode is the user's call, and the warning
+      // focuses "No, exit", so any key could also end the session. Send none.
+      if (selector === "claude_bypass_permissions")
+        return { ok: false, reason: "claude_bypass_permissions_consent_required" };
+      // Onboarding (theme, security notes) is the user's to finish. Send none.
+      if (selector === "claude_onboarding")
+        return { ok: false, reason: "claude_onboarding_required" };
+      // A first-run dialog with its choices off screen: wait for them, and
+      // type nothing into it meanwhile.
+      if (selector === "claude_startup_dialog_unidentified") {
+        await sleep(pollIntervalMs);
+        continue;
+      }
+      const claudeDialog =
+        selector === "claude_directory" ||
+        selector === "claude_fullscreen_renderer";
       const providerSupportsSelector =
         selector === "codex_hooks"
           ? context.provider === "codex"
-          : selector === "claude_directory"
+          : claudeDialog
             ? context.provider === "claude"
             : selector === "copilot_folder"
               ? context.provider === "copilot"
@@ -4788,18 +5096,20 @@ export async function waitForStartupPaneReady(
         await sleep(pollIntervalMs);
         continue;
       }
-      if (selector === "claude_directory") {
-        // This dialog focuses "No, exit" first. Claude Code 2.1.328 was
-        // measured to drop a Down sent right after the dialog drew, so Down is
-        // resent while "No" stays focused, and Enter is sent only when the last
-        // capture showed the affirmative choice focused. An answered dialog
-        // above a live input prompt gets no key: it would reach the prompt.
-        const focus = claudeTrustFocus(captured);
+      if (claudeDialog) {
+        // Both dialogs are answered with their second choice: "Yes, I trust
+        // this folder" and the renderer offer's "Not now". Each focuses its
+        // first choice. Claude Code 2.1.328 was measured to drop a Down sent
+        // right after the trust dialog drew, so Down is resent while the first
+        // choice stays focused, and Enter is sent only when the last capture
+        // showed the second choice focused. An answered dialog above a live
+        // input prompt gets no key: it would reach the prompt.
+        const focus = claudeDialogFocus(captured, selector);
         if (focus === "stale")
           return { ok: false, reason: "selector_persistent" };
-        if (focus !== "yes") {
+        if (focus !== "second") {
           if (
-            focus === "no" &&
+            focus === "first" &&
             Date.now() - claudeTrustDownSentAt >= CLAUDE_TRUST_DOWN_RESEND_MS
           ) {
             await sendTeamPaneKey(
@@ -4825,7 +5135,7 @@ export async function waitForStartupPaneReady(
         context.ownership.tmuxServerIdentity,
       );
       handledSelectors.add(selector);
-      readAfterTrustAnswer = selector === "claude_directory";
+      readAfterTrustAnswer = claudeDialog;
       await sleep(pollIntervalMs);
       continue;
     }
@@ -4845,7 +5155,9 @@ async function startupPaneSubmitBlockReason(
   context: StartupPaneContext,
   attemptAlreadyFenced: boolean,
 ): Promise<
-  Extract<StartupPaneReadyResult, { ok: false }>["reason"] | undefined
+  | Extract<StartupPaneReadyResult, { ok: false }>["reason"]
+  | "claude_startup_dialog_pending"
+  | undefined
 > {
   if (!(await startupContextIsActive(context, attemptAlreadyFenced)))
     return "attempt_inactive";
@@ -4863,11 +5175,20 @@ async function startupPaneSubmitBlockReason(
       : {}),
   });
   if (!observation.ok || !observation.captured.trim()) return "capture_failed";
+  const startupDialog =
+    context.provider === "claude"
+      ? detectClaudeStartupDialog(observation.captured)
+      : null;
+  if (startupDialog === "claude_bypass_permissions")
+    return "claude_bypass_permissions_consent_required";
+  if (startupDialog === "claude_onboarding") return "claude_onboarding_required";
+  if (startupDialog) return "claude_startup_dialog_pending";
   const selector = detectPaneTrustPromptKind(
     observation.captured,
     context.provider,
   );
   if (selector === "codex_directory") return "codex_workspace_untrusted";
+  if (selector === "codex_resume_picker") return "codex_resume_picker_active";
   if (selector === "cursor_workspace_trust")
     return "cursor_workspace_untrusted";
   if (selector) return "selector_persistent";
@@ -4888,10 +5209,25 @@ export async function deliverStartupInbox(
   });
   if (!ready.ok) return { ok: false, reason: ready.reason };
   try {
-    const preInputBlockReason = await startupPaneSubmitBlockReason(
+    let preInputBlockReason = await startupPaneSubmitBlockReason(
       context,
       options.attemptAlreadyFenced ?? false,
     );
+    // A first-run dialog can draw after the wait saw the input prompt. Nothing
+    // is typed yet, so the wait handles it like any startup dialog, once.
+    if (preInputBlockReason === "claude_startup_dialog_pending") {
+      const answered = await waitForStartupPaneReady(context, {
+        timeoutMs: resolveStartupReadyTimeoutMs(process.env),
+        attemptAlreadyFenced: options.attemptAlreadyFenced,
+      });
+      if (!answered.ok) return { ok: false, reason: answered.reason };
+      preInputBlockReason = await startupPaneSubmitBlockReason(
+        context,
+        options.attemptAlreadyFenced ?? false,
+      );
+    }
+    if (preInputBlockReason === "claude_startup_dialog_pending")
+      return { ok: false, reason: "selector_persistent" };
     if (preInputBlockReason) return { ok: false, reason: preInputBlockReason };
     await sendLiteralPaneText(
       context.ownership.paneId,
@@ -4904,6 +5240,9 @@ export async function deliverStartupInbox(
         context,
         options.attemptAlreadyFenced ?? false,
       );
+      // The trigger is typed: Enter would now answer the dialog, not submit it.
+      if (submitBlockReason === "claude_startup_dialog_pending")
+        return { ok: false, reason: "selector_persistent" };
       if (submitBlockReason) return { ok: false, reason: submitBlockReason };
       await sendTeamPaneKey(
         context.ownership.paneId,
@@ -4951,7 +5290,8 @@ export async function probeStartupPaneActivity(
 ): Promise<StartupPaneActivity> {
   if (!(await startupContextIsActive(context, options.attemptAlreadyFenced)))
     return "unknown";
-  if (await startupProviderExited(context)) return "dead";
+  const providerProcess = await observeWorkerLaunchProvider(context.attempt);
+  if (providerProcess === "dead") return "dead";
 
   const membership = await verifyTeamTargetOwnership({
     provider: context.ownership.provider,
@@ -4972,6 +5312,8 @@ export async function probeStartupPaneActivity(
     context.ownership.paneId,
     context.ownership.tmuxServerIdentity,
   );
+  if (copyMode === true && startupActivitySignal(context.provider) === "live_process")
+    return providerProcess === "alive" ? "busy" : "unknown";
   if (copyMode !== false) return "unknown";
 
   const observation = await capturePaneObservation(context.ownership.paneId, {
@@ -4983,6 +5325,8 @@ export async function probeStartupPaneActivity(
   if (!observation.ok) return "unknown";
   if (detectPaneTrustPromptKind(observation.captured, context.provider))
     return "idle";
+  if (startupActivitySignal(context.provider) === "live_process")
+    return providerProcess === "alive" ? "busy" : "unknown";
   return paneHasActiveTask(observation.captured, context.provider)
     ? "busy"
     : "idle";
@@ -5009,6 +5353,8 @@ export async function retryStartupInboxSubmit(
   });
   if (
     !observation.ok ||
+    (context.provider === "claude" &&
+      detectClaudeStartupDialog(observation.captured)) ||
     detectPaneTrustPromptKind(observation.captured, context.provider)
   )
     return "unavailable";
@@ -5540,27 +5886,6 @@ export async function isWorkerAlive(paneId: string): Promise<boolean> {
   return (await getWorkerLiveness(paneId)) === "alive";
 }
 
-function isPaneId(value: string | undefined): value is string {
-  return (
-    typeof value === "string" &&
-    (/^%\d+$/.test(value.trim()) || isCmuxSurfaceTarget(value))
-  );
-}
-
-function dedupeWorkerPaneIds(
-  paneIds: Array<string | undefined>,
-  leaderPaneId?: string,
-): string[] {
-  const unique = new Set<string>();
-  for (const paneId of paneIds) {
-    if (!isPaneId(paneId)) continue;
-    const normalized = paneId.trim();
-    if (normalized === leaderPaneId) continue;
-    unique.add(normalized);
-  }
-  return [...unique];
-}
-
 interface TmuxSessionRecord {
   id: string;
   name: string;
@@ -5776,14 +6101,6 @@ export function normalizeDetachedSessionTarget(
   return sessionTarget && /^[^\s:]+$/.test(sessionTarget)
     ? sessionTarget
     : null;
-}
-
-export async function resolveSplitPaneWorkerPaneIds(
-  _sessionName: string,
-  recordedPaneIds?: string[],
-  leaderPaneId?: string,
-): Promise<string[]> {
-  return dedupeWorkerPaneIds(recordedPaneIds ?? [], leaderPaneId);
 }
 
 export type TeamSessionTargetPresence =
