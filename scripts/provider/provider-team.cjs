@@ -64,7 +64,7 @@ const { profile } = loaded;
   if (!/^(disabled|0|false|no|off)$/i.test((process.env.OMC_TEAM_WORKTREE_MODE || '').trim())) {
     const status = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' });
     const dirty = (status.stdout || '').split('\n')
-      .filter((l) => l.trim() !== '' && l.slice(0, 2) !== '??' && !/^\.omc\//.test(l.slice(3).replace(/^"(.*)"$/, '$1')))
+      .filter((l) => l.trim() !== '' && l.slice(0, 2) !== '??' && !/^\.omg\//.test(l.slice(3).replace(/^"(.*)"$/, '$1')))
       .map((l) => l.slice(3).replace(/^"(.*)"$/, '$1'));
     if (dirty.length > 0) {
       console.error(`provider-team: warning: changes of the lead are invisible to worktrees: dirty tracked files in ${process.cwd()}: ${dirty.join(', ')}; commit or stash before the start (with worktree mode on, OMC refuses to start: leader_worktree_dirty)`);

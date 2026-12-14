@@ -154,7 +154,7 @@ export class FileOwnershipFence implements OwnershipFence {
   }
 
   /**
-   * Synchronous form of acquire() for offline maintenance such as `omc graph gc`: the protocol is the same
+   * Synchronous form of acquire() for offline maintenance such as `omg graph gc`: the protocol is the same
    * and all of its work is synchronous.
    */
   acquireSync(): FenceAcquireResult {

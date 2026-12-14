@@ -1,5 +1,5 @@
 /**
- * Tests for `omc graph gc`: the state of a run is derived from the replay of its journal, and the snapshot never decides.
+ * Tests for `omg graph gc`: the state of a run is derived from the replay of its journal, and the snapshot never decides.
  *
  * Every test builds its own runs root in a temporary directory; nothing outside it is touched. The helpers are in
  * run-gc-fixtures.ts.
@@ -20,7 +20,7 @@ afterEach(() => {
   removeTempBases();
 });
 
-describe("omc graph gc: run states", () => {
+describe("omg graph gc: run states", () => {
   // ---- Run states: the replay of the journal decides, the snapshot never does -------------------
 
   const STATE_CASES: { kind: RealRunKind; expected: string }[] = [

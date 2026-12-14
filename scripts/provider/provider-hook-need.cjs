@@ -71,7 +71,7 @@ function count(key) {
 // so the budget cannot be bypassed by adding such text. Quoted text (the JSON input) may hold any character; outside quotes no shell control operator,
 // redirection, command substitution or newline is allowed.
 const LIFECYCLE_OPERATIONS = 'claim-task|transition-task-status|release-task-claim|renew-task-claim|send-message|read-task';
-const LIFECYCLE_COMMAND = new RegExp(`^\\s*(?:(?:[\\w.~/-]*/)?omc|node\\s+(?:"[^"]*"|[^\\s"]*)/bridge/cli\\.cjs)\\s+team\\s+api\\s+(?:${LIFECYCLE_OPERATIONS})(?=\\s|$)`);
+const LIFECYCLE_COMMAND = new RegExp(`^\\s*(?:(?:[\\w.~/-]*/)?om[cg]|node\\s+(?:"[^"]*"|[^\\s"]*)/bridge/cli\\.cjs)\\s+team\\s+api\\s+(?:${LIFECYCLE_OPERATIONS})(?=\\s|$)`);
 function isLifecycleCommand(input) {
   if (!input || typeof input !== 'object') return false;
   if (input.tool_name !== 'Bash') return false;

@@ -1,5 +1,5 @@
 /**
- * `omc jev status` - the state of the Jev judgment points on this machine.
+ * `omg jev status` - the state of the Jev judgment points on this machine.
  *
  * Reads the Jev environment (jevEnvironment: the process environment, then the env block of settings.json),
  * the judgment-point registry (scripts/lib/jev-points.mjs), the breaker and request-count files of
@@ -434,7 +434,7 @@ export function renderJevStatus(status: JevStatus, apiKey: string | null = null)
   return lines.map((line) => shownLine(line, apiKey)).join('\n');
 }
 
-/** `omc jev status`: prints the state; exit code 1 only when the state cannot be read at all. */
+/** `omg jev status`: prints the state; exit code 1 only when the state cannot be read at all. */
 export async function jevStatusCommand(options: { json?: boolean }): Promise<number> {
   let apiKey = process.env.TYPESAFE_API_KEY || null;
   try {

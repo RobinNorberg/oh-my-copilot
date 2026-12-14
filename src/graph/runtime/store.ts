@@ -119,7 +119,7 @@ type SnapshotBinding = Pick<ProjectionSnapshotEnvelope, "descriptor_hash" | "run
 
 /**
  * The three fields that bind a snapshot to one descriptor, run and revision. save() compares a new envelope with
- * the stored one on them; `omc graph status` and `omc graph gc` compare a stored envelope with the run's descriptor.
+ * the stored one on them; `omg graph status` and `omg graph gc` compare a stored envelope with the run's descriptor.
  */
 export function sameSnapshotBinding(left: SnapshotBinding, right: SnapshotBinding): boolean {
   return (

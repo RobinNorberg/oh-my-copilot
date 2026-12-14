@@ -22,7 +22,7 @@ import {
   containedFsPlatformSupported,
 } from "./contained-fd.js";
 
-/** Accepted run ids: shared by run containment, `omc graph gc` and `omc graph status`. */
+/** Accepted run ids: shared by run containment, `omg graph gc` and `omg graph status`. */
 export const RUN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 const DIRECTORY_FLAGS =

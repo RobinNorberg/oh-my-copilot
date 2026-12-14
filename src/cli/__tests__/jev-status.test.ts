@@ -1408,7 +1408,7 @@ describe('a key equal to a JSON property name of the status', () => {
   });
 });
 
-describe('omc jev status (Commander)', () => {
+describe('omg jev status (Commander)', () => {
   const originalSkipParse = process.env.OMC_CLI_SKIP_PARSE;
 
   afterEach(() => {

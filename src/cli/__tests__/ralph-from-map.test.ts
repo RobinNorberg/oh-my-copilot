@@ -71,7 +71,7 @@ function stubMap(
   });
 }
 
-describe('omc ralph from-map command', () => {
+describe('omg ralph from-map command', () => {
   let dir: string;
   let skillAtSpawn: Buffer | undefined;
 

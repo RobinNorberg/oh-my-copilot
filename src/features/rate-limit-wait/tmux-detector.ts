@@ -404,7 +404,7 @@ export function listTmuxPanesStrict(withServer = false): TmuxPane[] | null {
 const PRIVATE_SOCKET_NAME = /^o-[0-9a-z]+-[0-9a-z]+-[0-9a-f]{8}\.sock$/;
 
 /**
- * The private tmux endpoints that `omc team` creates when it starts without a default server (see
+ * The private tmux endpoints that `omg team` creates when it starts without a default server (see
  * buildPrivateTmuxSocketPath): sockets of this user in the private socket directory. An entry that is gone by the time
  * it is examined is skipped; null when the directory or an entry cannot be examined for any other reason, because a
  * shorter list would be taken for the whole inventory.
@@ -434,7 +434,7 @@ function privateTmuxSockets(): string[] | null {
 
 /**
  * The endpoint of the tmux server that this process was started from: the socket path in `TMUX` (`<socket>,<pid>,<index>`).
- * `omc team` started inside a tmux server uses that server, whatever its socket is called. Null when there is none or it
+ * `omg team` started inside a tmux server uses that server, whatever its socket is called. Null when there is none or it
  * is not an absolute path.
  */
 function ambientTmuxSocket(): string | null {

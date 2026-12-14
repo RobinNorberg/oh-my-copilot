@@ -174,7 +174,7 @@ A successful consultation (exit code 0) resets the counter and releases this run
 // ---- park message (after the consultation limit is used up); in an omc team: fail-task with an error field (first non-empty line NEED:, second BLOCKED: <signature>), in a session without a team these two lines at the end of the answer ----
 function parkMessage(sig, repeats, state, p) {
   return `PARK: the consultation limit (${state.consultations}/${p.limit}) is used up and the check run (signature ${sig}) has failed ${repeats} times without progress. Do not start further edits or checks.
-In an omc team close the task with fail-task and an error field whose first non-empty line is NEED: <what exactly blocks progress> and whose second line is BLOCKED: ${sig}; in a session without a team end the answer with these two lines in this order.`;
+In an omg team close the task with fail-task and an error field whose first non-empty line is NEED: <what exactly blocks progress> and whose second line is BLOCKED: ${sig}; in a session without a team end the answer with these two lines in this order.`;
 }
 
 // ---- helpers ----

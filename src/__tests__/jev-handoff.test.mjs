@@ -834,8 +834,8 @@ describe('handoff hook (OMC_JEV_HANDOFF=1)', () => {
       ['ToolSearch', { query: 'select:SendMessage' }],
       ['mcp__plugin_oh-my-copilot_t__state_clear', { mode: 'ultragoal' }],
       ['Skill', { skill: 'oh-my-copilot:cancel' }],
-      ['Bash', { command: 'omc cancel --force' }],
-      ['Bash', { command: 'omc ultragoal checkpoint' }],
+      ['Bash', { command: 'omg cancel --force' }],
+      ['Bash', { command: 'omg ultragoal checkpoint' }],
     ];
     for (const [tool, input] of cases) {
       const run = runHook(world, tool, input);

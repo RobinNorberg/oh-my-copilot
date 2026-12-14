@@ -1,9 +1,9 @@
 /**
- * Read-only status of one graph run, for `omc graph status <run_id>`.
+ * Read-only status of one graph run, for `omg graph status <run_id>`.
  *
  * Reads only `<runs-root>/<run_id>/descriptor.json`, `projection.json` and `journal.jsonl`. The run state is derived,
  * because the graph runtime writes no terminal record to disk, and it is derived the way the runtime derives it: the
- * journal is replayed (classifyRunFiles in run-state.ts, the same function `omc graph gc` uses, built on the
+ * journal is replayed (classifyRunFiles in run-state.ts, the same function `omg graph gc` uses, built on the
  * runtime's replay fold) and `projection.json` is a status cache that is never trusted for the verdict. The states:
  *   succeeded    the scheduler success predicate holds after the replay;
  *   failed       no activation can be started, resolved or approved and the run did not succeed (the runtime ends
@@ -41,8 +41,8 @@ export const RUN_STATUS_EXIT_CODES = {
   unreadable: 4,
 } as const;
 
-const COMMAND_NAME = "omc graph status";
-// Same open flags as `omc graph gc`: no link following, and no blocking on a FIFO.
+const COMMAND_NAME = "omg graph status";
+// Same open flags as `omg graph gc`: no link following, and no blocking on a FIFO.
 const NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0;
 const NONBLOCK = fsConstants.O_NONBLOCK ?? 0;
 
@@ -94,7 +94,7 @@ function usage(message: string): RunStatusOutcome {
   return {
     exitCode: RUN_STATUS_EXIT_CODES.usage,
     stdout: "",
-    stderr: `${COMMAND_NAME}: ${message}\nusage: omc graph status <run_id> [--runs-root DIR]\n`,
+    stderr: `${COMMAND_NAME}: ${message}\nusage: omg graph status <run_id> [--runs-root DIR]\n`,
   };
 }
 

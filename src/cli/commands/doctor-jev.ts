@@ -1,5 +1,5 @@
 /**
- * `omc doctor jev` - diagnose the Jev configuration: the API key, the endpoint and the model.
+ * `omg doctor jev` - diagnose the Jev configuration: the API key, the endpoint and the model.
  *
  * The only Jev command that sends a request: one probe to the configured endpoint. The probe
  * is sent only when a key is set or the endpoint is a literal loopback address (which needs no
@@ -365,7 +365,7 @@ function renderChecks(checks: JevCheck[], apiKey: string | null): string {
 }
 
 /**
- * `omc doctor jev`. A problem found is a warning, as in `doctor team-routing`: the exit code is 0. The exit code is 1
+ * `omg doctor jev`. A problem found is a warning, as in `doctor team-routing`: the exit code is 0. The exit code is 1
  * only when the configuration cannot be read: an unreadable settings file (see diagnoseJev), or a configuration that
  * cannot be loaded. Without `env` the variables are read as the hooks read them (jevEnvironment: the process environment,
  * then the env block of settings.json), and the state of that settings file is carried into the diagnosis. A given `env`

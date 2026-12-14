@@ -1081,10 +1081,10 @@ describe('provider worker project instructions: platform-aware path judgments', 
     expect(instructions.inVaultDirectory('/x/safeguard/n.md', 'linux')).toBe(false);
   });
   it('(WI-36) the task directory of a team worktree path is cut at the last team marker, at backslash separators too, and a path without the marker stays whole', () => {
-    expect(instructions.taskDirectory('C:\\r\\.omc\\team\\outer\\worktrees\\w1\\.omc\\team\\inner\\worktrees\\w2', 'win32')).toBe('C:\\r\\.omc\\team\\outer\\worktrees\\w1');
-    expect(instructions.taskDirectory('C:\\r\\.omc\\team\\outer\\worktrees\\w2', 'win32')).toBe('C:\\r');
+    expect(instructions.taskDirectory('C:\\r\\.omg\\team\\outer\\worktrees\\w1\\.omg\\team\\inner\\worktrees\\w2', 'win32')).toBe('C:\\r\\.omg\\team\\outer\\worktrees\\w1');
+    expect(instructions.taskDirectory('C:\\r\\.omg\\team\\outer\\worktrees\\w2', 'win32')).toBe('C:\\r');
     expect(instructions.taskDirectory('C:\\r\\plain\\w2', 'win32')).toBe('C:\\r\\plain\\w2');
-    expect(instructions.taskDirectory('C:\\r\\.omc\\other\\w2', 'win32')).toBe('C:\\r\\.omc\\other\\w2');
+    expect(instructions.taskDirectory('C:\\r\\.omg\\other\\w2', 'win32')).toBe('C:\\r\\.omg\\other\\w2');
     expect(instructions.taskDirectory('/r/.omg/team/outer/worktrees/w1/.omg/team/inner/worktrees/w2', 'linux')).toBe('/r/.omg/team/outer/worktrees/w1');
     expect(instructions.taskDirectory('/r/plain/w2', 'linux')).toBe('/r/plain/w2');
   });

@@ -1,5 +1,5 @@
 /**
- * Tests for `omc graph gc`: the switch, the configuration and the basic retention rules, through the library and the CLI.
+ * Tests for `omg graph gc`: the switch, the configuration and the basic retention rules, through the library and the CLI.
  *
  * Every test builds its own runs root in a temporary directory; nothing outside it is touched. The helpers are in
  * run-gc-fixtures.ts.
@@ -18,7 +18,7 @@ afterEach(() => {
   removeTempBases();
 });
 
-describe("omc graph gc: switch, configuration and retention", () => {
+describe("omg graph gc: switch, configuration and retention", () => {
   // ---- Switch, configuration and basic retention ------------------------------------------------
 
   it('the switch is on only for exactly "1"', () => {
@@ -205,7 +205,7 @@ describe("omc graph gc: switch, configuration and retention", () => {
     });
   });
 
-  itSymlink("a linked .omc directory is refused: the resolved runs root must also be named .omg/graph-runs", async () => {
+  itSymlink("a linked .omg directory is refused: the resolved runs root must also be named .omg/graph-runs", async () => {
     await withBaseAsync(async (base) => {
       const target = join(base, "E-target");
       const dir = makeFinishedRun(join(target, "graph-runs"), "run-old");
@@ -215,8 +215,8 @@ describe("omc graph gc: switch, configuration and retention", () => {
 
       const cli = await runCli(["--runs-root", join(base, "E", ".omg", "graph-runs")], { OMC_GRAPH_GC: "1" });
       expect(cli.code).toBe(2);
-      expect(cli.err).toMatch(/must resolve to a directory named \.omc\/graph-runs/);
-      expect(existsSync(dir), "the run behind the linked .omc was removed").toBe(true);
+      expect(cli.err).toMatch(/must resolve to a directory named \.omg\/graph-runs/);
+      expect(existsSync(dir), "the run behind the linked .omg was removed").toBe(true);
     });
   });
 
@@ -230,7 +230,7 @@ describe("omc graph gc: switch, configuration and retention", () => {
       for (const bad of [plain, wrongParent]) {
         const cli = await runCli(["--runs-root", bad], { OMC_GRAPH_GC: "1" });
         expect(cli.code, `root ${bad} must be refused`).toBe(2);
-        expect(cli.err).toMatch(/\.omc\/graph-runs/);
+        expect(cli.err).toMatch(/\.omg\/graph-runs/);
       }
       expect(existsSync(dir)).toBe(true);
     });

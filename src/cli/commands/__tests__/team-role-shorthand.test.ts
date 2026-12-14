@@ -330,7 +330,7 @@ describe('teamCommand role-only shorthand', () => {
         code: 'grok_not_signed_in',
         hint: notSignedInHint,
         otherHint: modelUnavailableHint,
-        actions: ['`grok login`', 'XAI_API_KEY', 'then run omc team again'],
+        actions: ['`grok login`', 'XAI_API_KEY', 'then run omg team again'],
       },
       {
         code: 'grok_model_unavailable',

@@ -78,7 +78,7 @@ export function privatePathMask(env) {
 }
 
 /**
- * The name of the model a response names, as the log shows it and as `omc doctor jev` shows it: a name that holds part of the
+ * The name of the model a response names, as the log shows it and as `omg doctor jev` shows it: a name that holds part of the
  * API key of `env` is the withheld placeholder (withheldText), checked before the cut, since a key run that the cut would split
  * would leave its first characters in the log. Otherwise private paths hidden (privatePathMask), control characters and runs of
  * white space made one space, cut to 100 characters. Null when the value is not a non-empty string.

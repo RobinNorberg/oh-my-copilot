@@ -1,5 +1,5 @@
 /**
- * Runs for the tests of `omc graph gc` and `omc graph status`, written the way the runtime writes them: the descriptor
+ * Runs for the tests of `omg graph gc` and `omg graph status`, written the way the runtime writes them: the descriptor
  * is sealed, every journal record comes out of the scheduler (so it carries its request fingerprint) and is signed
  * with the journal fingerprint, and the snapshot is the envelope the runner saves after each record. They are built
  * synchronously and without a process, so a test can make many of them. A forged or damaged file is made by editing

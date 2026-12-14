@@ -105,7 +105,7 @@ const IMPORT_RE = /(?:^|(?<=[\s(]))@(\S+)/g;
 // Windows also its backslash spelling, because the real path there carries backslash separators.
 const taskDirectory = (realCwd, platform = process.platform) => {
   const posix = realCwd.lastIndexOf('/.omg/team/');
-  const marker = platform === 'win32' ? Math.max(posix, realCwd.lastIndexOf('\\.omc\\team\\')) : posix;
+  const marker = platform === 'win32' ? Math.max(posix, realCwd.lastIndexOf('\\.omg\\team\\')) : posix;
   return marker > 0 ? realCwd.slice(0, marker) : realCwd;
 };
 // The directory and its ancestors, the directory first, the way the host lists them: it climbs from

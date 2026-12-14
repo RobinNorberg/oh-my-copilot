@@ -1,5 +1,5 @@
 /**
- * The state of one graph run, derived the way the runtime derives it, for `omc graph status` and `omc graph gc`.
+ * The state of one graph run, derived the way the runtime derives it, for `omg graph status` and `omg graph gc`.
  *
  * The runtime keeps no status field, and it never trusts `projection.json`: a resume folds every record of the journal
  * over the entry projection (runner.ts, the replay fold) and the snapshot is only a status cache. This module does the

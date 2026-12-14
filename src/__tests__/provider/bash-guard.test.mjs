@@ -50,7 +50,7 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
 
   it('(10) blocks commands that start claude and its wrappers, also by absolute path, with a version number, in loops and with sudo/env options', () => {
     const yes = ['claude -p x', '/home/user/.local/bin/claude -p x', 'cd /tmp && /opt/tools/bin/claude --version', 'FOO=1 claude -p x', 'env -i /opt/tools/bin/claude', 'timeout 30 claude -p x', 'bash -c "claude -p x"', "sh -lc '/home/user/.local/bin/claude -p x'",
-      'claude-wrap --bg x', 'provider-launch --role lane', 'omc ask claude hi', 'omc team 1:claude:executor x', 'omc team status x', 'echo a; claude -p b', 'ls | xargs claude', 'npx @anthropic-ai/claude-code -p x', 'nohup claude -p x &', '`claude -p x`', 'x=$(claude -p x)',
+      'claude-wrap --bg x', 'provider-launch --role lane', 'omc ask claude hi', 'omc team 1:claude:executor x', 'omc team status x', 'omg ask claude hi', 'omg team 1:claude:executor x', 'omg team status x', 'echo a; claude -p b', 'ls | xargs claude', 'npx @anthropic-ai/claude-code -p x', 'nohup claude -p x &', '`claude -p x`', 'x=$(claude -p x)',
       '/home/user/.local/share/claude/versions/2.1.325 -p x', 'for i in 1; do /home/user/.local/bin/claude -p x; done', 'if /home/user/.local/bin/claude -p x; then :; fi', '! /home/user/.local/bin/claude -p x', 'timeout -s KILL 30 /home/user/.local/bin/claude -p x', 'eval /home/user/.local/bin/claude -p x',
       'sudo -E -u root /home/user/.local/bin/claude -p x', 'sudo -E -u root claude -p x', 'env -u FOO claude -p x', 'env -u OMC_PROVIDER_SETTINGS_FILE claude -p x', '\\claude -p x', 'cla""ude -p x', 'provider-team 1:claude:executor x', '/opt/tools/bin/provider-team 1:claude:executor x', 'while true; do claude -p x; done'];
     expect(yes.filter((c) => !denied(respond(c)))).toEqual([]);
@@ -65,7 +65,7 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
 
   it('(11) lets harmless commands and the worker channel `omc team api` through (claim-task, send-message, ACK)', () => {
     const no = ['ls ~/.claude', 'cat /home/user/.claude/CLAUDE.md', 'grep -r claude src', 'git commit -m "claude-wrap: description"', 'echo claude', 'node tests/claude-wrap.mjs', 'python3 -I cost.py', 'git log --oneline', 'cat claude.md', 'ls /home/user/.local/share/claude/versions',
-      'omc team api claim-task --input \'{"team_name":"a","worker":"worker-1"}\' --json', 'omc team api send-message --input {} --json', 'omc team api transition-task-status --input {} --json', 'env FOO=1 ls', 'date', 'which claude', 'ls /home/user/work', 'echo $PATH'];
+      'omc team api claim-task --input \'{"team_name":"a","worker":"worker-1"}\' --json', 'omc team api send-message --input {} --json', 'omc team api transition-task-status --input {} --json', 'omg team api claim-task --input \'{"team_name":"a","worker":"worker-1"}\' --json', 'env FOO=1 ls', 'date', 'which claude', 'ls /home/user/work', 'echo $PATH'];
     expect(no.filter((c) => respond(c) !== null)).toEqual([]);
   });
 
@@ -344,7 +344,7 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
     expect(passedOf(yes)).toEqual([]);
     const no = ['kill -9 1', 'kill 1', 'kill 0', 'kill -9 -1', 'kill 4242 1', 'kill 4242 -1', 'kill 4242;', 'kill 4242 && ls', 'kill 4242 | cat', 'kill 4242 > out', 'kill $x', 'kill 4242 $x', 'ls; kill 4242', 'kill -s 4242', 'kill -9 4242 # note', `${KILL_CHANNEL}; kill 4242`, `omc team api send-message --input "$(kill 1)"`, `omc team api send-message --input '{}' --json && kill 4242`, 'tmux ls; kill 4242', 'tmux ls | head', 'tmux show-environment'];
     expect(refusedOf(no)).toEqual([]);
-    expect(why(`omc team api send-message --input "$(kill 1)"`)).toMatch(/omc team api/);
+    expect(why(`omc team api send-message --input "$(kill 1)"`)).toMatch(/omg team api/);
   });
   it('(26a-capture) tmux capture-pane reads only the pane the worker runs in: a target is refused in every form, and the target-free form passes only while TMUX and TMUX_PANE are set', () => {
     const OWN = { ...ENV, TMUX: '/tmp/tmux-1000/default,1,0', TMUX_PANE: '%1' };

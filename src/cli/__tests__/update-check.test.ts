@@ -44,7 +44,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('omc update --check', () => {
+describe('omg update --check', () => {
   it.each(['2.0.0', '1.0.0'])('checks release %s silently without a display-only npm lookup', async (version) => {
     const { check, release, stdout, stderr, install } = await setup();
     release.mockResolvedValue(Response.json({ tag_name: `v${version}` }));

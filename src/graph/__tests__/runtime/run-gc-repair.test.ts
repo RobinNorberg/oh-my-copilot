@@ -1,5 +1,5 @@
 /**
- * Tests for `omc graph gc`: the repair of a torn last journal line.
+ * Tests for `omg graph gc`: the repair of a torn last journal line.
  *
  * Every test builds its own runs root in a temporary directory; nothing outside it is touched. The helpers are in
  * run-gc-fixtures.ts.
@@ -20,7 +20,7 @@ afterEach(() => {
   removeTempBases();
 });
 
-describe("omc graph gc: torn journal repair", () => {
+describe("omg graph gc: torn journal repair", () => {
   it("a torn last line is moved to a copy and the complete lines are unchanged byte for byte", () => {
     withBase((base) => {
       const root = makeRoot(base);

@@ -152,7 +152,7 @@ describe('omg setup commander pipeline — pluginDirMode precedence', () => {
   });
 });
 
-describe('omc setup commander pipeline — --skip-hooks', () => {
+describe('omg setup commander pipeline — --skip-hooks', () => {
   it('--skip-hooks → skipHooks=true', async () => {
     await runSetup(['--skip-hooks', '--quiet']);
     expect(lastInstallOptions().skipHooks).toBe(true);

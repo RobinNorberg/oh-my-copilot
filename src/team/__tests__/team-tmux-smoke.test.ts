@@ -487,7 +487,7 @@ describe.skipIf(!SMOKE_ENABLED)('team tmux smoke: fake claude worker lifecycle',
     recover: (requestId: string) => Promise<Record<string, unknown>>;
   };
 
-  // Runs a team under its own runtime-cli owner, as `omc team` starts it, so
+  // Runs a team under its own runtime-cli owner, as `omg team` starts it, so
   // recovery intents reach the owner loop that serves real teams. The body
   // starts once task 1 is completed and the first provider is SIGKILLed.
   async function withKilledWorkerTeam(body: (team: OwnedTeam) => Promise<void>): Promise<void> {

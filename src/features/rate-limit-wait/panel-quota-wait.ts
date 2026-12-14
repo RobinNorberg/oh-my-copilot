@@ -1,5 +1,5 @@
 /**
- * Opt-in quota wait for the worker panels of `omc team`.
+ * Opt-in quota wait for the worker panels of `omg team`.
  *
  * Switch: OMC_PANEL_QUOTA_WAIT=1 (off by default; with the switch off nothing is read, nothing is
  * sent and no state is written).

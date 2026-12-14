@@ -77,7 +77,7 @@ describe.each([
   );
 });
 
-it('keeps a successful omc install --quiet silent', async () => {
+it('keeps a successful omg install --quiet silent', async () => {
   await run('install', '--quiet');
   expect(install).toHaveBeenCalledWith(expect.objectContaining({ verbose: false }));
   expect(console.log).not.toHaveBeenCalled();

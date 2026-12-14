@@ -210,7 +210,7 @@ export function launcherGate({ state, logDir, now = Date.now(), env = process.en
 // The tools allowed in handoff mode: (a) Write/Edit on the handoff file, (b) Read/Grep/Glob (reading the brief and notes),
 // (c) ToolSearch (SendMessage is a deferred tool), ListAgents, SendMessage, (d) Bash with one launcher command. Everything else: refused.
 // Write/Edit only for the handoff file in the working directory of the session (cwd of the hook input) or in the session's
-// state directory of .omc, and only for a file that does not exist or was written earlier by this session (the path in the state);
+// state directory of .omg, and only for a file that does not exist or was written earlier by this session (the path in the state);
 // Bash only with --brief equal to the registered handoff_path, and only until a start is confirmed (launcherGate: the launcher's
 // journal says whether a session was started; a call that did not start one can be repeated, up to LAUNCHER_ATTEMPT_LIMIT calls).
 export function handoffModeTools(toolName, toolInput, { cwd = '', sessionStateDir = '', state = null, logDir = '', now = Date.now(), env = process.env } = {}) {
@@ -362,7 +362,7 @@ export function refusalText({ useLine = '', facts = null, launcherStatus = '', e
     exhausted: `${launcherCommand(env)} has been called ${LAUNCHER_ATTEMPT_LIMIT} times without starting a session: do not run it again.`,
   };
   const notes = [
-    `[OMC HANDOFF] Transcript over ${HANDOFF_BLOCK_BYTES / MIB} MiB with an active ultragoal: hand the session over. Only the handoff tools are allowed: Write and Edit on a file whose base name is ${handoffFileName(env)} in the working directory of the session or in the session's .omc state directory, for a file that does not exist or was written earlier by this session; Read, Grep, Glob; ToolSearch, ListAgents, SendMessage; Bash with one ${launcherCommand(env)} command with --brief equal to the registered handoff path, once per handoff (a call that did not start a session can be repeated, up to ${LAUNCHER_ATTEMPT_LIMIT} calls). Other tools are refused.`,
+    `[OMC HANDOFF] Transcript over ${HANDOFF_BLOCK_BYTES / MIB} MiB with an active ultragoal: hand the session over. Only the handoff tools are allowed: Write and Edit on a file whose base name is ${handoffFileName(env)} in the working directory of the session or in the session's .omg state directory, for a file that does not exist or was written earlier by this session; Read, Grep, Glob; ToolSearch, ListAgents, SendMessage; Bash with one ${launcherCommand(env)} command with --brief equal to the registered handoff path, once per handoff (a call that did not start a session can be repeated, up to ${LAUNCHER_ATTEMPT_LIMIT} calls). Other tools are refused.`,
     launcherNotes[launcherStatus] || '',
     'If you cannot hand the session over, end your turn with a line `BLOCKED: <reason, at least 20 characters>`.',
   ].filter(Boolean);

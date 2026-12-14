@@ -36,7 +36,7 @@ const defaultTeamCliAgentType = (): CliAgentType => getHostCliType();
 const PROVIDER_ERROR_HINTS: Record<string, string> = {
   grok_not_signed_in:
     'The grok CLI is not signed in for the worker shell. Run `grok login` (or set XAI_API_KEY in your login shell), '
-    + 'then run omc team again.',
+    + 'then run omg team again.',
   grok_model_unavailable:
     'The grok CLI rejected the worker model. List valid ids with `grok models`, then fix the grok model '
     + '(team.roleRouting, externalModels.defaults.grokModel, OMC_EXTERNAL_MODELS_DEFAULT_GROK_MODEL, or OMC_GROK_DEFAULT_MODEL).',
@@ -946,10 +946,10 @@ async function handleTeamStart(parsed: ParsedTeamArgs, cwd: string): Promise<voi
     printProviderErrorHints(startupFailures.map(failure => failure.providerError));
     if (startupFailures.some(failure => /(?:claude_bypass_permissions_consent_required|claude_onboarding_required)$/.test(failure.reason))) {
       console.error(
-        'Claude Code has first-run screens that omc team does not answer for you. '
+        'Claude Code has first-run screens that omg team does not answer for you. '
         + 'Run `claude --dangerously-skip-permissions` once in a terminal with the same COPILOT_HOME, '
         + 'finish Claude Code\'s first-run setup, choose "Yes, I accept" on the Bypass Permissions warning, '
-        + 'exit Claude Code, then run omc team again.',
+        + 'exit Claude Code, then run omg team again.',
       );
     }
     return;

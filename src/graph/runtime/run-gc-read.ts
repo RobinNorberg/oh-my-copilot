@@ -1,5 +1,5 @@
 /**
- * What `omc graph gc` and `omc graph status` read from one run directory: the lease in owner.lock, the files of the
+ * What `omg graph gc` and `omg graph status` read from one run directory: the lease in owner.lock, the files of the
  * run (by name for the scan, relative to the open directory under ownership), and the verdict on a run. Reads only;
  * nothing here changes a run. The rules and the safety notes are in run-gc.ts.
  */
@@ -239,7 +239,7 @@ function readRunText(reader: TreeReader, name: string): string | null {
 }
 
 // Derives the state of one run from its files by the runtime's own replay (classifyRunFiles, the same function
-// `omc graph status` uses): the journal is folded the way a resume folds it and the snapshot is never trusted. The
+// `omg graph status` uses): the journal is folded the way a resume folds it and the snapshot is never trusted. The
 // states a run can have: final-succeeded and final-failed (the only ones that can be deleted), resumable-ready and
 // resumable-approval (something is ready to run or to approve), and unknown:<reason> for anything else, which is kept.
 // `epochCeiling` is the epoch the caller holds on the run, when it holds one (the runtime's bound on resume).
