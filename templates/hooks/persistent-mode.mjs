@@ -1330,15 +1330,15 @@ function delegateToBridge(input) {
   }
   // Standalone installs copy this script to ~/.claude/hooks/, where the bundled
   // bridge is not reachable; the npm bin shim is. On Windows that shim is
-  // `omc-cli.cmd`, which spawnSync cannot execute without an interpreter, so
+  // `omg-cli.cmd`, which spawnSync cannot execute without an interpreter, so
   // route it through the command processor.
   if (process.platform === "win32") {
     candidates.push({
       command: process.env.ComSpec || "cmd.exe",
-      args: ["/d", "/s", "/c", "omc-cli", "--hook=persistent-mode"],
+      args: ["/d", "/s", "/c", "omg-cli", "--hook=persistent-mode"],
     });
   } else {
-    candidates.push({ command: "omc-cli", args: ["--hook=persistent-mode"] });
+    candidates.push({ command: "omg-cli", args: ["--hook=persistent-mode"] });
   }
 
   // One shared deadline. hooks.json allows 10s for this script and the run.cjs
@@ -1362,8 +1362,10 @@ function delegateToBridge(input) {
         },
       });
       if (result.status !== 0) continue;
-      const adapted = adaptBridgeOutput(result.stdout);
-      if (adapted) return adapted;
+      // fork: the first candidate that exits 0 has handled this Stop, also when
+      // its answer is "nothing to block" (null). Trying the next one would run
+      // the same hook a second time on every such Stop.
+      return adaptBridgeOutput(result.stdout);
     } catch {
       continue;
     }

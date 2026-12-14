@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -73,6 +73,19 @@ process.stdin.on('end', () => {
     continue: false,
     message: 'BRIDGE-DELEGATED session=' + (input.session_id || ''),
   }));
+});
+`;
+
+/**
+ * Records that it ran and exits 0 with an answer the hook cannot adapt (an
+ * empty stdout). The bridge has run, so its state changes already happened.
+ */
+const SILENT_SUCCESS_BRIDGE = `
+const fs = require('node:fs');
+let raw = '';
+process.stdin.on('data', (chunk) => { raw += chunk; });
+process.stdin.on('end', () => {
+  fs.appendFileSync(process.env.BRIDGE_MARKER, 'bundled\\n');
 });
 `;
 
@@ -174,8 +187,17 @@ function makeFixture(kind: 'mjs' | 'cjs', bridgeBody: string) {
   cpSync(join(root, 'scripts'), hooksDir, { recursive: true });
   writeFakeBridge(dir, bridgeBody);
 
+  // The npm shim `omg-cli` is the second delegation candidate. A globally
+  // installed one must never run against a fixture, so a failing stand-in sits
+  // first on PATH unless a test supplies its own.
+  const guardBin = join(dir, 'guard-bin');
+  mkdirSync(guardBin, { recursive: true });
+  writeFileSync(join(guardBin, 'omg-cli.cmd'), '@echo off\r\nexit /b 1\r\n');
+  writeFileSync(join(guardBin, 'omg-cli'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+
   return {
     dir,
+    guardBin,
     home,
     project,
     claudeConfigDir,
@@ -266,6 +288,7 @@ function invokeStop(f: Fixture, sessionId: string, extra: { input?: Record<strin
       COPILOT_HOME: f.claudeConfigDir,
       OMC_STATE_DIR: '',
       OMC_PERSISTENT_MODE_TIMEOUT_MS: '8000',
+      PATH: `${f.guardBin}${delimiter}${process.env.PATH ?? ''}`,
       ...extra.env,
     },
     timeout: 25_000,
@@ -526,7 +549,7 @@ process.stdin.on('end', () => process.stdout.write(JSON.stringify({
 })));
 `);
     writeFileSync(
-      join(binDir, 'omc-cli.cmd'),
+      join(binDir, 'omg-cli.cmd'),
       `@echo off\r\n"${process.execPath}" "${standaloneBridge}" %*\r\n`,
     );
 
@@ -621,6 +644,36 @@ process.stdin.on('end', () => process.stdout.write(JSON.stringify({
     expect(String(result.reason)).not.toContain('BRIDGE-DELEGATED');
   });
 
+  // fork: a bundled bridge that exited 0 has handled the Stop, even when its
+  // answer cannot be adapted; the npm shim (`omg-cli`) must not run the same
+  // hook a second time.
+  it('stops at the bundled bridge when it exits 0 without an adaptable answer', () => {
+    const f = makeFixture(kind, SILENT_SUCCESS_BRIDGE);
+    const sessionId = 'ralph-bundled-idle';
+    writeRalphState(f, sessionId);
+    writeSessionPrd(f, sessionId, [story()]);
+    const marker = join(f.dir, 'bridge-calls.txt');
+    const binDir = join(f.dir, 'npm-bin');
+    mkdirSync(binDir, { recursive: true });
+    const fallback = join(binDir, 'fallback-bridge.cjs');
+    writeFileSync(fallback, [
+      "require('node:fs').appendFileSync(process.env.BRIDGE_MARKER, 'fallback\\n');",
+      "process.stdout.write(JSON.stringify({ continue: false, message: 'FALLBACK-DELEGATED' }));",
+    ].join('\n'));
+    if (process.platform === 'win32') {
+      writeFileSync(join(binDir, 'omg-cli.cmd'), `@echo off\r\n"${process.execPath}" "${fallback}" %*\r\n`);
+    } else {
+      writeFileSync(join(binDir, 'omg-cli'), `#!${process.execPath}\nrequire(${JSON.stringify(fallback)});\n`, { mode: 0o755 });
+    }
+
+    const result = invokeStop(f, sessionId, {
+      env: { BRIDGE_MARKER: marker, PATH: `${binDir}${delimiter}${process.env.PATH ?? ''}` },
+    });
+
+    expect(readFileSync(marker, 'utf8')).toBe('bundled\n');
+    expect(String(result.reason ?? '')).not.toContain('FALLBACK-DELEGATED');
+  });
+
   it('falls back to the continuation path when the bridge fails', () => {
     const f = makeFixture(kind, FAILING_BRIDGE);
     const sessionId = 'ralph-broken-bridge';
@@ -640,11 +693,11 @@ describe('Stop hook delegation budget', () => {
     writeRalphState(f, sessionId);
     writeSessionPrd(f, sessionId, [story()]);
 
-    // A stalling `omc-cli` on PATH is the second candidate. With a per-candidate
+    // A stalling `omg-cli` on PATH is the second candidate. With a per-candidate
     // budget the two stalls would take twice the delegation timeout.
     const binDir = join(f.dir, 'bin');
     mkdirSync(binDir, { recursive: true });
-    const stallingCli = join(binDir, 'omc-cli');
+    const stallingCli = join(binDir, 'omg-cli');
     writeFileSync(stallingCli, `#!${process.execPath}\nsetTimeout(() => {}, 60000);\n`, { mode: 0o755 });
 
     const startedAt = Date.now();
