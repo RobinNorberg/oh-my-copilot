@@ -73,7 +73,7 @@ export function renderModel(modelId, format = 'versioned', labels = DEFAULT_HUD_
     const name = formatModelName(modelId, format);
     if (!name)
         return null;
-    return cyan(`${labels.model}: ${name}`);
+    return cyan(`${labels.model}:[${name}]`);
 }
 /**
  * Render the Copilot model verbatim. Copilot display names ("GPT-5.4",
@@ -84,6 +84,6 @@ export function renderCopilotModel(name, labels = DEFAULT_HUD_LABELS) {
     const trimmed = name?.trim();
     if (!trimmed)
         return null;
-    return cyan(`${labels.model}: ${truncateToWidth(trimmed, 40)}`);
+    return cyan(`${labels.model}:[${truncateToWidth(trimmed, 40)}]`);
 }
 //# sourceMappingURL=model.js.map

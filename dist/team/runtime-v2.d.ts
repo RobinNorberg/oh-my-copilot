@@ -68,6 +68,8 @@ export interface TeamStartupFailure {
     reason: string;
     /** One claim-task error line from the owned pane. Set only for a pane-busy evidence miss. */
     claimError?: string;
+    /** A fixed code for a known provider error read from the owned pane. Set only for provider_exited. */
+    providerError?: string;
 }
 export interface TeamRuntimeV2 {
     teamName: string;
@@ -281,10 +283,9 @@ export declare function waitForStartupEvidenceBudget(hasEvidence: () => Promise<
  * actively working, so resubmitting would duplicate the inbox and stopping the
  * wait would tear down a healthy provider (issue #3849). In that case the loop
  * stops resubmitting and one bounded read-only engaged-pane recheck runs before
- * the caller's fail-closed teardown. Interactive providers may also supply a
- * read-only activity probe when resubmission is disabled. `paneBusy` records
- * that observation and is not startup success. Panes that are idle, wrong, or
- * dead never earn that recheck and keep the existing fast failure path.
+ * the caller's fail-closed teardown. `paneBusy` records that observation and is
+ * not startup success. Panes that are idle, wrong, or dead never earn that
+ * recheck and keep the existing fast failure path.
  */
 export declare function settleStartupEvidence(policy: WorkerStartupEvidencePolicy, waitForCurrentEvidence: (budgetMs: number) => Promise<boolean>, resubmit?: () => Promise<StartupInboxResubmitOutcome>, probeActivity?: () => Promise<StartupPaneActivity>): Promise<{
     settled: boolean;
@@ -386,6 +387,13 @@ export declare function needsTeamCopilotCatalogue(assignments: Iterable<{
     model?: unknown;
 }>, sdkModelPinned: boolean): boolean;
 export declare function resolveSdkTeamSettings(pluginCfg: PluginConfig): SdkTeamSettings;
+/**
+ * Written before a recovery splits a pane, removed once that pane is dead or
+ * carried by the worker row. Until then the pane may be alive and tracked
+ * nowhere else, so the owner deadline keeps the recovery active.
+ */
+export declare function recordRecoveryPaneSplit(input: RecoverDeadWorkerOwnerInput, recoveryId: string, paneAttemptId: string): Promise<void>;
+export declare function clearRecoveryPaneSplit(input: RecoverDeadWorkerOwnerInput, recoveryId: string, paneAttemptId: string): Promise<void>;
 interface RecoveryOwnerFinalizationDeps {
     readRevisionedConfig: (teamName: string, cwd: string) => Promise<{
         config: TeamConfig;
@@ -417,7 +425,11 @@ interface BootstrapRecoveryEvidenceWaitOptions {
 }
 /** Establish the exact successor/config binding before a detached owner may execute or maintain. */
 export declare function prepareRecoveryOwnerBootstrap(input: RecoverDeadWorkerOwnerInput, waitOptions?: BootstrapRecoveryEvidenceWaitOptions): Promise<void>;
-/** Private runtime-owner executor. It never calls the public recovery facade. */
+/**
+ * Private runtime-owner executor. It never calls the public recovery facade.
+ * Attempts of one recovery in this process run one at a time, so no attempt
+ * judges state another attempt is still writing.
+ */
 export declare function executeRecoverDeadWorkerV2Owner(input: RecoverDeadWorkerOwnerInput): Promise<RecoverDeadWorkerV2Result>;
 /**
  * One stderr line per worker provider describing the permission grant, built
@@ -435,29 +447,6 @@ export declare function formatWorkerPermissionLines(launches: Iterable<{
  * NO watchdog polling — the leader drives monitoring via monitorTeamV2().
  */
 export declare function startTeamV2(config: StartTeamV2Config): Promise<TeamRuntimeV2>;
-export declare function writeWatchdogFailedMarker(teamName: string, cwd: string, reason: string): Promise<void>;
-/**
- * Circuit breaker context for tracking consecutive monitor failures.
- * The caller (runtime-cli v2 loop) should call recordSuccess on each
- * successful monitor cycle and recordFailure on each error. When the
- * threshold is reached, the breaker trips and writes watchdog-failed.json.
- */
-export declare class CircuitBreakerV2 {
-    private readonly teamName;
-    private readonly cwd;
-    private readonly threshold;
-    private consecutiveFailures;
-    private tripped;
-    constructor(teamName: string, cwd: string, threshold?: number);
-    recordSuccess(): void;
-    recordFailure(reason: string): Promise<boolean>;
-    isTripped(): boolean;
-}
-/**
- * Compatibility wrapper that routes legacy dead-worker requeue requests through
- * the strict runtime-owner recovery transaction.
- */
-export declare function requeueDeadWorkerTasks(teamName: string, deadWorkerNames: string[], cwd: string): Promise<string[]>;
 export type CliWorkerVerdictStatus = "completed" | "failed" | "file_missing" | "parse_failed" | "no_in_progress_task" | "already_terminal" | "skipped";
 export interface CliWorkerVerdictResult {
     workerName: string;

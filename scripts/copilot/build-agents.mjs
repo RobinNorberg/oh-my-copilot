@@ -65,6 +65,16 @@ export const DISALLOWED_TOOL_MAP = {
   Edit: ['edit', 'apply_patch', 'str_replace_editor'],
   Bash: ['bash', 'powershell', 'read_bash', 'read_powershell'],
 };
+
+/**
+ * Claude Code desktop-app tools (upstream #5182) that Copilot CLI does not have, so
+ * there is nothing to remove. An agent whose only disallowed tools are these keeps
+ * no `tools` allowlist (it sees every tool, as before).
+ */
+export const NO_COPILOT_COUNTERPART = new Set([
+  'Artifact', 'ArtifactComments', 'ArtifactData', 'ArtifactCheck',
+  'mcp__ccd_turn__*', 'mcp__ccd_session__*', 'mcp__visualize__*', 'mcp__Claude_Browser__*',
+]);
 const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---\n/;
 const KEY_LINE_PATTERN = /^([A-Za-z][\w-]*):\s*(.*)$/;
 
@@ -95,12 +105,15 @@ export function buildCopilotAgent(sourceText, fileName = 'agent') {
       }
       case 'disallowedTools': {
         const removed = new Set();
+        let mappedAny = false;
         for (const tool of value.split(',').map(t => t.trim()).filter(Boolean)) {
+          if (NO_COPILOT_COUNTERPART.has(tool)) continue;
           const mapped = DISALLOWED_TOOL_MAP[tool];
           if (!mapped) throw new Error(`agents/${fileName}: unmapped disallowed tool "${tool}"`);
+          mappedAny = true;
           for (const name of mapped) removed.add(name);
         }
-        out.push(`tools: ${JSON.stringify(FULL_TOOLS.filter(tool => !removed.has(tool)))}`);
+        if (mappedAny) out.push(`tools: ${JSON.stringify(FULL_TOOLS.filter(tool => !removed.has(tool)))}`);
         break;
       }
       default:

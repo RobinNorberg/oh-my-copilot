@@ -127,7 +127,7 @@ describe('HUD renderings by host (golden)', () => {
       }),
     );
     const out = await runHud(copilotPayload('copilot-1.0.103-synth-ai-used.json', false));
-    expect(out).toBe('[oh-my-copilot#V] | Model: Auto>balanced | cr:11.8 | mode:yolo | session:43m | ctx:[#####-----]48%');
+    expect(out).toBe('[oh-my-copilot#V] | model:[Auto>balanced] | cr:11.8 | mode:yolo | session:43m | ctx:[#####-----]48%');
   });
 
   it('Claude Code: output is unchanged by the Copilot data lane', async () => {
@@ -146,8 +146,8 @@ describe('HUD renderings by host (golden)', () => {
     });
     // Captured from the pre-lane sources: the Claude path must not move.
     expect(out).toBe([
-      'branch:main',
-      '[oh-my-copilot#V] | Model: Opus 4.7 | effort:high | session:0m | ctx:[#---------]12%',
+      'branch:[main]',
+      '[oh-my-copilot#V] | model:[Opus 4.7] | effort:high | session:0m | ctx:[#---------]12%',
     ].join('\n'));
   });
 });

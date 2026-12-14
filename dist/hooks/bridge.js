@@ -1284,7 +1284,7 @@ async function processKeywordDetector(input) {
             case "gemini":
             case "cursor":
             case "antigravity": {
-                const teamStartCommand = formatOmcCliInvocation(`team start --agent ${keywordType} --count N --task "<task from user message>"`);
+                const teamStartCommand = formatOmcCliInvocation(`team N:${keywordType} --task "<task from user message>"`);
                 messages.push(`[MAGIC KEYWORD: team]\n` +
                     `User intent: delegate to ${keywordType} CLI workers via ${formatOmcCliInvocation('team')}.\n` +
                     `Agent type: ${keywordType}. Parse N from user message (default 1).\n` +

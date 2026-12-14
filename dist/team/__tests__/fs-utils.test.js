@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { statSync, mkdirSync, rmSync, existsSync, readFileSync, realpathSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { atomicWriteJson, writeFileWithMode, ensureDirWithMode, validateResolvedPath } from '../fs-utils.js';
+import { atomicWriteJson, ensureDirWithMode, validateResolvedPath } from '../fs-utils.js';
 const TEST_DIR = join(tmpdir(), '__test_fs_utils__');
 /**
  * NTFS does not implement POSIX mode bits — Node reports 0o666 whatever mode
@@ -47,15 +47,6 @@ describe('atomicWriteJson', () => {
         const filePath = join(nested, 'data.json');
         atomicWriteJson(filePath, { deep: true });
         expect(existsSync(filePath)).toBe(true);
-    });
-});
-describe('writeFileWithMode', () => {
-    it('creates files with 0o600 permissions', () => {
-        mkdirSync(TEST_DIR, { recursive: true });
-        const filePath = join(TEST_DIR, 'write-test.txt');
-        writeFileWithMode(filePath, 'hello');
-        expectRestrictiveMode(filePath, 0o600);
-        expect(readFileSync(filePath, 'utf-8')).toBe('hello');
     });
 });
 describe('ensureDirWithMode', () => {

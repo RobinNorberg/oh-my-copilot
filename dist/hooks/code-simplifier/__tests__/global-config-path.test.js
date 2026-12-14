@@ -24,7 +24,7 @@ function writeConfig(dir, enabled) {
 }
 function runStop(script, env = {}) {
     const baseEnv = { ...process.env };
-    for (const key of ['OMC_HOME', 'OMC_STATE_DIR', 'XDG_CONFIG_HOME', 'CLAUDE_PLUGIN_ROOT', 'OMC_JEV', 'GIT_DIR', 'GIT_WORK_TREE']) {
+    for (const key of ['OMC_HOME', 'OMC_STATE_DIR', 'XDG_CONFIG_HOME', 'CLAUDE_PLUGIN_ROOT', 'OMC_JEV', 'OMC_JEV_PROFILE', 'GIT_DIR', 'GIT_WORK_TREE']) {
         delete baseEnv[key];
     }
     const stdout = execFileSync(process.execPath, [script], {

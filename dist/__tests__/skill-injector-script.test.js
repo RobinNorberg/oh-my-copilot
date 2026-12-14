@@ -36,6 +36,21 @@ function runSkillInjector(env = {}, payload = {}) {
     });
     return JSON.parse(raw.trim());
 }
+// Makes the bridge bundle fail to load, so skill-injector.mjs runs its own fallback path. The bundle is never
+// loaded, so a stale dist/hooks/skill-bridge.cjs cannot change the result.
+function fallbackOnlyEnv() {
+    const directory = makeTempDir('skill-injector-fallback-only-');
+    const preload = join(directory, 'fallback-only.cjs');
+    writeFileSync(preload, `
+const Module = require('module');
+const originalLoad = Module._load;
+Module._load = function(request, parent, isMain) {
+  if (request.includes('skill-bridge.cjs')) throw new Error('bridge bundle disabled for this test');
+  return originalLoad.apply(this, arguments);
+};
+`);
+    return { NODE_OPTIONS: `--require=${preload}` };
+}
 afterEach(() => {
     for (const directory of tempDirs.splice(0))
         rmSync(directory, { recursive: true, force: true });
@@ -113,6 +128,23 @@ Write concise release notes.`);
             prompt: 'Please prepare release notes.',
         });
         expect(output.hookSpecificOutput?.additionalContext).toContain('### Release Notes (project)');
+    });
+    // On the previous code only the __proto__ case fails here; the constructor, toString and hasOwnProperty cases pass there and guard against a regression.
+    it.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty'])('keeps the injected skills of session %s as plain keys: the second run of the session does not inject them again (fallback path)', (sessionId) => {
+        const projectDir = makeTempDir('skill-injector-plain-');
+        writeLearnedSkill(projectDir);
+        const payload = { cwd: projectDir, session_id: sessionId, prompt: 'Please prepare release notes.' };
+        const env = fallbackOnlyEnv();
+        const first = runSkillInjector(env, payload);
+        expect(first.hookSpecificOutput?.additionalContext).toContain('### Release Notes (project)');
+        // fork: an id outside the allowlist (here __proto__) never reaches a path; it takes the legacy no-session file.
+        const allowlisted = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,255}$/.test(sessionId);
+        expect(existsSync(allowlisted
+            ? join(projectDir, '.omg', 'state', 'sessions', sessionId, 'skill-sessions-fallback-state.json')
+            : join(projectDir, '.omg', 'state', 'skill-sessions-fallback.json'))).toBe(true);
+        expect(existsSync(join(projectDir, '.omg', 'state', 'skill-sessions.json'))).toBe(false);
+        const second = runSkillInjector(env, payload);
+        expect(second.hookSpecificOutput?.additionalContext).toBeUndefined();
     });
     function runStandaloneFallback(projectDir, sessionId) {
         const pluginRoot = makeTempDir('skill-injector-worker-plugin-');

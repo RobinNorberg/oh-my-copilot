@@ -1307,14 +1307,7 @@ blocks.
 
 ### TL;DR
 
-`omc_run_team_start/status/wait/cleanup` are now hard-deprecated at runtime. Calls return:
-
-```json
-{
-  "code": "deprecated_cli_only",
-  "message": "Legacy team MCP runtime tools are deprecated. Use the omg team CLI instead."
-}
-```
+`omc_run_team_start/status/wait/cleanup` are deprecated. The tools still run when the Team MCP server is enabled manually.
 
 Use CLI commands instead:
 
@@ -1331,7 +1324,7 @@ Use CLI commands instead:
 
 1. Replace MCP runtime tool calls with CLI equivalents.
 2. Update skills/prompts from `/omc-teams ...` to `omg team ...` syntax.
-3. Legacy Team MCP runtime is now opt-in only (not enabled by default). If you enable it manually, treat responses as deprecation-only compatibility output.
+3. Legacy Team MCP runtime is now opt-in only (not enabled by default). If you enable it manually, the tools still run but are deprecated.
 
 ### Example mapping
 

@@ -359,6 +359,27 @@ Mixed trigger instructions`);
                 rmSync(centralizedDir, { recursive: true, force: true });
             }
         });
+        it.each(["__proto__", "constructor", "toString", "hasOwnProperty"])("keeps the injected skills of session %s as plain keys: entries are own keys and Object.prototype gets none", (sessionId) => {
+            markSkillsInjected(sessionId, ["/path/to/first.md"], testProjectRoot);
+            markSkillsInjected(sessionId, ["/path/to/second.md"], testProjectRoot);
+            expect(getInjectedSkillPaths(sessionId, testProjectRoot)).toEqual([
+                "/path/to/first.md",
+                "/path/to/second.md",
+            ]);
+            expect(getInjectedSkillPaths("other-session", testProjectRoot)).toEqual([]);
+            const stateFile = join(testProjectRoot, ".omg", "state", "skill-sessions.json");
+            const state = JSON.parse(readFileSync(stateFile, "utf-8"));
+            expect(Object.keys(state.sessions)).toEqual([sessionId]);
+            expect(Object.hasOwn(Object.prototype, "injectedPaths")).toBe(false);
+            expect(Object.hasOwn(Object.prototype, "timestamp")).toBe(false);
+        });
+        it("reads a session stored under __proto__ in the state file as an entry of its own", () => {
+            const stateDir = join(testProjectRoot, ".omg", "state");
+            mkdirSync(stateDir, { recursive: true });
+            writeFileSync(join(stateDir, "skill-sessions.json"), '{"sessions":{"__proto__":{"injectedPaths":["/path/to/stored.md"],"timestamp":' + Date.now() + "}}}");
+            expect(getInjectedSkillPaths("__proto__", testProjectRoot)).toEqual(["/path/to/stored.md"]);
+            expect(getInjectedSkillPaths("constructor", testProjectRoot)).toEqual([]);
+        });
         it("should not re-inject already injected skills", () => {
             const skillsDir = join(testProjectRoot, ".omg", "skills");
             mkdirSync(skillsDir, { recursive: true });

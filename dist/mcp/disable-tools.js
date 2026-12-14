@@ -24,6 +24,7 @@ export const DISABLE_TOOLS_GROUP_MAP = {
     'wiki': TOOL_CATEGORIES.WIKI,
     'smoke': TOOL_CATEGORIES.SMOKE,
     'copilot-run': TOOL_CATEGORIES.COPILOT_RUN,
+    'task-list': TOOL_CATEGORIES.TASK_LIST,
 };
 /**
  * Parse OMC_DISABLE_TOOLS env var value into a Set of disabled ToolCategory values.

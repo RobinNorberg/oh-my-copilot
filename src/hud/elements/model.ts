@@ -83,7 +83,7 @@ export function renderModel(
 ): string | null {
   const name = formatModelName(modelId, format);
   if (!name) return null;
-  return cyan(`${labels.model}: ${name}`);
+  return cyan(`${labels.model}:[${name}]`);
 }
 
 /**
@@ -97,5 +97,5 @@ export function renderCopilotModel(
 ): string | null {
   const trimmed = name?.trim();
   if (!trimmed) return null;
-  return cyan(`${labels.model}: ${truncateToWidth(trimmed, 40)}`);
+  return cyan(`${labels.model}:[${truncateToWidth(trimmed, 40)}]`);
 }

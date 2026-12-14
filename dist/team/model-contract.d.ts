@@ -126,6 +126,8 @@ export declare function resolveWorkerPermissionFlags(agentType: CliAgentType, pe
     workerDenyUrls?: string[];
 }): string[];
 export declare function getContract(agentType: CliAgentType): CliAgentContract;
+/** Return the provider's executable name without applying runtime policy gates. */
+export declare function getCliBinaryName(agentType: CliAgentType): string;
 export declare function isCliAvailable(agentType: CliAgentType): boolean;
 export declare function validateCliAvailable(agentType: CliAgentType): void;
 export declare function resolveValidatedBinaryPath(agentType: CliAgentType): string;

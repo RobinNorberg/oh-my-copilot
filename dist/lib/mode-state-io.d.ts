@@ -83,6 +83,14 @@ export interface StateFileDiscovery {
     completionEvidencePath?: string;
 }
 export declare function findSessionOwnedStateCandidates(mode: string, sessionId: string, directory?: string): StateFileDiscovery[];
+/**
+ * Batched form of findSessionOwnedStateCandidates for every id in sessionIds.
+ * Returns the same candidates in the same order as
+ * sessionIds.flatMap((sid) => findSessionOwnedStateCandidates(mode, sid, directory)),
+ * but resolves each session path and reads each state file once per call
+ * instead of once per requested session (N x N for a broad clear).
+ */
+export declare function findSessionOwnedStateCandidatesForSessions(mode: string, sessionIds: readonly string[], directory?: string): StateFileDiscovery[];
 export declare function findSessionOwnedStateFiles(mode: string, sessionId: string, directory?: string): string[];
 /**
  * Find active session-scoped state files that are safe to treat as orphaned.
@@ -116,10 +124,11 @@ export declare function writeModeStateIfAbsent(mode: string, state: Record<strin
  *
  * Strips the `_meta` envelope so callers get the original state shape.
  * Handles files written before _meta was introduced (no-op strip).
+ * Callers can report read or parse errors via onReadError. Missing files are silent.
  *
  * @returns The parsed state (without _meta) or null if not found / unreadable.
  */
-export declare function readModeState<T = Record<string, unknown>>(mode: string, directory?: string, sessionId?: string): T | null;
+export declare function readModeState<T = Record<string, unknown>>(mode: string, directory?: string, sessionId?: string, onReadError?: (error: unknown) => void): T | null;
 /** Read the persisted state envelope, retaining `_meta` for authorization checks. */
 export declare function readModeStateWithMeta<T = Record<string, unknown>>(mode: string, directory?: string, sessionId?: string): T | null;
 /**

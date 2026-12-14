@@ -22,7 +22,7 @@ import {
   loadConfig,
   getConfigPaths,
 } from '../config/loader.js';
-import { createOmcSession } from '../index.js';
+
 import {
   checkForUpdates,
   performUpdate,
@@ -37,7 +37,10 @@ import {
   isInstalled,
   getInstallInfo,
   loadSetupCopilotCatalogue,
+  hasEnabledOmcPlugin,
+  hasPluginProvidedSkillFiles,
 } from '../installer/index.js';
+import { DEFAULT_POLL_INTERVAL_SECONDS } from '../features/rate-limit-wait/types.js';
 import {
   waitCommand,
   waitStatusCommand,
@@ -50,6 +53,9 @@ import { doctorTeamRoutingCommand } from './commands/doctor-team-routing.js';
 import { smokeCassetteImportCommand, smokeCassetteVerifyCommand, smokeCopilotCommand } from './commands/smoke.js';
 import { hooksCommand } from './commands/hooks.js';
 import { budgetCommand } from './commands/budget.js';
+import { doctorJevCommand } from './commands/doctor-jev.js';
+import { skillSlash } from '../utils/skill-slash.js';
+import { jevStatusCommand } from './commands/jev-status.js';
 import { capabilitiesCheckCommand, capabilitiesLockCommand } from './commands/capabilities.js';
 import { sessionSearchCommand } from './commands/session-search.js';
 import { sessionFrictionReportCommand } from './commands/session-friction-report.js';
@@ -700,7 +706,8 @@ program
 Examples:
   $ omg info                     Show agents, features, and MCP servers`)
   .action(async () => {
-    const session = createOmcSession();
+    const { createOmcSessionAsync } = await import('../index.js');
+    const session = await createOmcSessionAsync();
 
     console.log(chalk.blue.bold('\nOh-My-Copilot System Information\n'));
     console.log(chalk.gray('━'.repeat(50)));
@@ -747,7 +754,8 @@ Examples:
   $ omg test-prompt "analyze this code"     See how magic keywords are detected
   $ omg test-prompt "analyze this code"     Test prompt enhancement`)
   .action(async (prompt: string) => {
-    const session = createOmcSession();
+    const { createOmcSessionAsync } = await import('../index.js');
+    const session = await createOmcSessionAsync();
 
     console.log(chalk.blue('Original prompt:'));
     console.log(chalk.gray(prompt));
@@ -785,16 +793,11 @@ Examples:
     }
 
     try {
-      // Show current version
-      const installed = getInstalledVersion();
       if (!options.quiet) {
+        const installed = getInstalledVersion();
         console.log(chalk.gray(`Current version: ${installed?.version ?? 'unknown'}`));
         console.log(chalk.gray(`Install method: ${installed?.installMethod ?? 'unknown'}`));
         console.log('');
-      }
-
-      // Check for updates
-      if (!options.quiet) {
         console.log('Checking for updates...');
       }
 
@@ -813,7 +816,7 @@ Examples:
 
       // If check-only mode, stop here
       if (options.check) {
-        if (checkResult.updateAvailable) {
+        if (!options.quiet && checkResult.updateAvailable) {
           console.log(chalk.yellow('\nRun without --check to install the update.'));
         }
         return;
@@ -911,6 +914,17 @@ Examples:
     console.log(chalk.gray('\nTo check for updates, run: oh-my-copilot update --check'));
   });
 
+function printPluginSetupHints(): void {
+  if (!hasEnabledOmcPlugin() || !hasPluginProvidedSkillFiles()) return;
+
+  // Host-aware slash name: bare on Copilot CLI, namespaced on Claude Code.
+  const setup = skillSlash('omc-setup');
+  console.log('');
+  console.log(chalk.yellow('Configure the OMC instructions with the setup skill:'));
+  console.log(`  ${setup} --local   # Current project`);
+  console.log(`  ${setup} --global  # All projects`);
+}
+
 /**
  * Install command - Install agents and commands (default: ~/.copilot/)
  */
@@ -972,8 +986,6 @@ Examples:
         console.log('');
         console.log(chalk.yellow('Slash Commands:'));
         console.log('  /omc <task>              # Activate OMC orchestration mode');
-        console.log('  /omc-default             # Configure for current project');
-        console.log('  /omc-default-global      # Configure globally');
         console.log('  /team <task>                  # Coordinated parallel execution');
         console.log('  /deepsearch <query>           # Thorough codebase search');
         console.log('  /analyze <target>             # Deep analysis mode');
@@ -994,16 +1006,7 @@ Examples:
         console.log('    executor            - Focused execution (Sonnet)');
         console.log('    planner          - Strategic planning (Opus)');
         console.log('    qa-tester           - Interactive CLI testing (Sonnet)');
-        console.log('');
-        console.log(chalk.yellow('After Updates:'));
-        console.log('  Run \'/omc-default\' (project) or \'/omc-default-global\' (global)');
-        console.log('  to download the latest CLAUDE.md configuration.');
-        console.log('  This ensures you get the newest features and agent behaviors.');
-        console.log('');
-        console.log(chalk.blue('Quick Start:'));
-        console.log('  1. Run \'claude\' to start Claude Code');
-        console.log('  2. Type \'/omc-default\' for project or \'/omc-default-global\' for global');
-        console.log('  3. Or use \'/omc <task>\' for one-time activation');
+        printPluginSetupHints();
       }
     } else {
       console.error(chalk.red(`Installation failed: ${result.message}`));
@@ -1060,7 +1063,7 @@ waitCmd
   .description('Start or stop the auto-resume daemon')
   .option('-v, --verbose', 'Enable verbose logging')
   .option('-f, --foreground', 'Run in foreground (blocking)')
-  .option('-i, --interval <seconds>', 'Poll interval in seconds', integerOption(1), 60)
+  .option('-i, --interval <seconds>', 'Poll interval in seconds', integerOption(1), DEFAULT_POLL_INTERVAL_SECONDS)
   .addHelpText('after', `
 Examples:
   $ omg wait daemon start            Start background daemon
@@ -1303,12 +1306,13 @@ const doctorCmd = program
   .command('doctor')
   .description('Diagnostic tools for troubleshooting OMC installation')
   .option('--plugin-dir <path>', 'Override OMC plugin root directory (sets OMC_PLUGIN_ROOT)')
-  .option('--team-routing', 'Probe CLI presence for every provider referenced by team.roleRouting')
+  .option('--team-routing', 'Check configured provider CLI paths against team startup requirements')
   .option('--json', 'Output as JSON (used with --team-routing)')
   .addHelpText('after', `
 Examples:
   $ omg doctor conflicts                        Check for plugin conflicts
   $ omg doctor team-routing                     Probe /team role-routing provider CLIs
+  $ omg doctor jev                              Check the Jev key, endpoint and model
   $ omg doctor --team-routing                   Same as above (flag form)
   $ omg doctor --plugin-dir /path/to/plugin     Run diagnostics against a specific plugin dir`)
   .hook('preAction', (thisCommand) => {
@@ -1325,7 +1329,7 @@ Examples:
 
 doctorCmd
   .command('team-routing')
-  .description('Probe CLI presence for every provider referenced by team.roleRouting')
+  .description('Check configured provider CLI paths against team startup requirements')
   .option('--json', 'Output as JSON')
   .addHelpText('after', `
 Examples:
@@ -1460,6 +1464,37 @@ cassetteCmd
 // Copilot hook diagnostics (`omg hooks doctor`).
 hooksCommand(program);
 
+doctorCmd
+  .command('jev')
+  .description('Diagnose the Jev configuration: API key, endpoint and model (sends one probe request when Jev is enabled)')
+  .option('--json', 'Output as JSON')
+  .addHelpText('after', `
+Examples:
+  $ omg doctor jev                              Check the Jev key, endpoint and model
+  $ omg doctor jev --json                       Output the checks as JSON`)
+  .action(async (_options, command) => {
+    const exitCode = await doctorJevCommand({ json: command.optsWithGlobals().json ?? false });
+    process.exit(exitCode);
+  });
+
+// Jev judgment points: the state of this machine, read from files only (no request is sent).
+const jevCmd = program
+  .command('jev')
+  .description('Jev judgment points: state of this machine');
+
+jevCmd
+  .command('status')
+  .description('Show the state of the Jev points, breaker, request count and last log row (reads files only)')
+  .option('--json', 'Output as JSON')
+  .addHelpText('after', `
+Examples:
+  $ omg jev status                              Show the Jev state of this machine
+  $ omg jev status --json                       Output the state as JSON`)
+  .action(async (_options, command) => {
+    const exitCode = await jevStatusCommand({ json: command.optsWithGlobals().json ?? false });
+    process.exit(exitCode);
+  });
+
 // Headless AFK ralph launcher (factory AFK profile + declared verify commands).
 ralphCommand(program);
 
@@ -1530,6 +1565,7 @@ Examples:
       skipCopilotCheck: true,
       copilotModelCatalogue,
       forceHooks: !!options.forceHooks,
+      skipHooks: !!options.skipHooks,
       noPlugin: useLocalBundledSkills,
       pluginDirMode,
     });
@@ -1597,7 +1633,7 @@ program
     if (result.success) {
       console.log(chalk.green('✓ Oh-My-Copilot installed successfully!'));
       console.log(chalk.gray('  Run "oh-my-copilot info" to see available agents.'));
-      console.log(chalk.yellow('  Run "/omc-default" (project) or "/omc-default-global" (global) in Claude Code.'));
+      printPluginSetupHints();
     } else {
       // Don't fail the npm install, just warn
       console.warn(chalk.yellow('⚠ Could not complete OMC setup:'), result.message);

@@ -22,6 +22,7 @@ const herdrMocks = vi.hoisted(() => ({
     isHerdrWorkerAlive: vi.fn(),
     herdrPaneWorkspaceMembership: vi.fn(),
     herdrCreateWorkerTab: vi.fn(),
+    captureHerdrWorkerPane: vi.fn(),
 }));
 vi.mock("../herdr-session.js", async (importOriginal) => {
     const actual = await importOriginal();
@@ -30,13 +31,14 @@ vi.mock("../herdr-session.js", async (importOriginal) => {
         herdrClosePane: herdrMocks.herdrClosePane,
         isHerdrWorkerAlive: herdrMocks.isHerdrWorkerAlive,
         herdrCreateWorkerTab: herdrMocks.herdrCreateWorkerTab,
+        captureHerdrWorkerPane: herdrMocks.captureHerdrWorkerPane,
         // Passthrough by default so exec-injection tests exercise the real
         // membership logic; individual tests shortcut it where the call site
         // offers no dependency injection (killOwnedWorkerPane).
         herdrPaneWorkspaceMembership: herdrMocks.herdrPaneWorkspaceMembership.mockImplementation(((paneId, workspaceId, options) => actual.herdrPaneWorkspaceMembership(paneId, workspaceId, options))),
     };
 });
-import { getOwnedWorkerLiveness, getWorkerLiveness, killOwnedWorkerPane, paneCopyModeObservation, splitTeamWorkerPaneWithEvidence, verifyTeamTargetOwnership, } from "../tmux-session.js";
+import { captureOwnedTeamPane, getOwnedWorkerLiveness, getWorkerLiveness, killOwnedWorkerPane, paneCopyModeObservation, splitTeamWorkerPaneWithEvidence, verifyTeamTargetOwnership, } from "../tmux-session.js";
 function envelope(id, result) {
     return JSON.stringify({ id, result });
 }
@@ -149,6 +151,21 @@ describe("herdr worker liveness", () => {
         expect(herdrMocks.isHerdrWorkerAlive).toHaveBeenCalledWith("w2:p5");
         herdrMocks.isHerdrWorkerAlive.mockRejectedValueOnce(new Error("timeout"));
         expect(await getOwnedWorkerLiveness(herdrOwnership())).toBe("unknown");
+    });
+});
+describe("captureOwnedTeamPane herdr arm", () => {
+    it("captures owned herdr panes by pane id instead of returning nothing", async () => {
+        // herdr ownership carries no tmux server identity, so the tmux guard used to answer "".
+        herdrMocks.captureHerdrWorkerPane.mockResolvedValueOnce("Error: Not signed in.\n");
+        expect(await captureOwnedTeamPane(herdrOwnership())).toBe("Error: Not signed in.\n");
+        expect(herdrMocks.captureHerdrWorkerPane).toHaveBeenCalledWith("w2:p5");
+    });
+    it("captures nothing for herdr ownership whose pane id is not a herdr id", async () => {
+        // A herdr: session with a tmux-shaped id must not reach the unguarded tmux capture of another pane.
+        const { tmuxExecAsync } = await import("../../cli/tmux-utils.js");
+        vi.mocked(tmuxExecAsync).mockResolvedValue({ stdout: "ambient pane", stderr: "" });
+        expect(await captureOwnedTeamPane({ ...herdrOwnership(), paneId: "%3" })).toBe("");
+        expect(tmuxExecAsync).not.toHaveBeenCalled();
     });
 });
 describe("killOwnedWorkerPane herdr arm", () => {

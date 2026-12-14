@@ -47,8 +47,10 @@ interface WorkspaceMarkerConfig {
  *
  * Walking stops at the home directory to prevent accidentally treating a
  * stray marker in $HOME or above as a workspace anchor.
+ *
+ * @param env - The environment OMC_DISABLE_MULTIREPO is read from (default: the process environment)
  */
-export declare function findWorkspaceRoot(startDir?: string): string | null;
+export declare function findWorkspaceRoot(startDir?: string, env?: NodeJS.ProcessEnv): string | null;
 /**
  * Read optional workspace marker config (id override). Returns {} when the
  * marker is empty or unparseable — callers should not throw on config errors.
@@ -68,7 +70,7 @@ export declare function isSensitiveStateLocation(dir: string): boolean;
  * Legacy cwd-local `.omg/` trees are never adopted implicitly; callers must
  * use the explicit migration surface to copy owner-matched session state.
  */
-export declare function resolveNonGitStateAnchor(startDir?: string): string;
+export declare function resolveNonGitStateAnchor(startDir?: string, env?: NodeJS.ProcessEnv): string;
 /**
  * Get the literal git toplevel for a directory: `git rev-parse --show-toplevel`
  * with NO submodule→superproject climb. Returns null if not in a git repository.
@@ -172,9 +174,10 @@ export declare function clearDualDirWarnings(): void;
  * Example: `my-project-a1b2c3d4e5f6g7h8`
  *
  * @param worktreeRoot - Optional worktree root path
+ * @param env - The environment OMC_DISABLE_MULTIREPO is read from (default: the process environment)
  * @returns A stable project identifier string
  */
-export declare function getProjectIdentifier(worktreeRoot?: string): string;
+export declare function getProjectIdentifier(worktreeRoot?: string, env?: NodeJS.ProcessEnv): string;
 /**
  * Run `fn` with the state roots of these worktree roots already known: inside
  * it, getOmcRoot(<that exact root>) returns the given state root without git
@@ -191,9 +194,12 @@ export declare function withKnownOmcRoots<T>(roots: ReadonlyMap<string, string>,
  * survives worktree deletion.
  *
  * @param worktreeRoot - Optional worktree root
+ * @param env - The environment OMC_STATE_DIR and OMC_DISABLE_MULTIREPO are read from (default: the process environment)
+ * @param warn - Receives the notice that the legacy and the centralized state directory both exist (default: console.warn).
+ *   The Jev commands pass a sink that checks the notice against the API key before it is printed.
  * @returns Absolute path to the omc root directory
  */
-export declare function getOmcRoot(worktreeRoot?: string): string;
+export declare function getOmcRoot(worktreeRoot?: string, env?: NodeJS.ProcessEnv, warn?: (message: string) => void): string;
 /**
  * Resolve a relative path under .omg/ to an absolute path.
  * Validates the path is within the omc boundary.

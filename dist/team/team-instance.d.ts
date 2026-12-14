@@ -49,7 +49,6 @@ export declare function activateTeamInstanceUnderLock(input: BoundTeamInstance, 
  * before the reservation, so a release failure leaves a retryable authority.
  */
 export declare function releaseFailedStartupReservationUnderLock(input: BoundTeamInstance, options?: TeamInstanceOperationOptions): Promise<void>;
-export declare function releaseFailedStartupReservation(input: BoundTeamInstance, options?: TeamInstanceOperationOptions): Promise<void>;
 /**
  * Dispose one instance after the caller-owned final-state protocol has run.
  * Callers MUST prove provider termination from launch/process identity evidence,

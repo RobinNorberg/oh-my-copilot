@@ -45,8 +45,8 @@ const TOKEN_RULES: ReadonlyArray<readonly [pattern: RegExp, replacement: TokenRe
   [/\b(ghs_)[A-Za-z0-9]+/g, '$1****'],
   [/\b(gh[ur]_)[A-Za-z0-9]+/g, '$1****'],
   [/\b(github_pat_)[A-Za-z0-9_]+/g, '$1****'],
-  // AWS access key IDs: AKIA...
-  [/\b(AKIA)[A-Z0-9]{16}\b/g, '$1****'],
+  // AWS access key IDs: AKIA... and the temporary ASIA...
+  [/\b(AKIA|ASIA)[A-Z0-9]{16}\b/g, '$1****'],
   // Secret-named JSON fields, also with escaped quotes: {"password":"x"}, {\"token\":\"x\"}
   [new RegExp(String.raw`((\\?["'])${SECRET_NAME}\2\s*:\s*)(?:(\\?["'])(.*?)\3|([^\s,}\]"'\\]+))`, 'gi'),
     (_m: string, head: string, _q: string, vq: string | undefined, quoted: string | undefined, bare: string | undefined) =>

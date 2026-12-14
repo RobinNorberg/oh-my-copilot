@@ -191,11 +191,11 @@ export const DEFAULT_CONFIG = buildDefaultConfig();
 /**
  * Configuration file locations
  */
-export function getConfigPaths() {
+export function getConfigPaths(workingDirectory = process.cwd()) {
     const userConfigDir = getConfigDir();
     return {
         user: join(userConfigDir, "claude-omc", "config.jsonc"),
-        project: resolveProjectConfigPath(process.cwd()),
+        project: resolveProjectConfigPath(workingDirectory),
     };
 }
 /**
@@ -455,10 +455,12 @@ const KNOWN_AGENT_NAME_SET = new Set(KNOWN_AGENT_NAMES);
 const TEAM_ROLE_PROVIDERS = new Set(["claude", "copilot", "codex", "gemini", "grok", "cursor", "antigravity"]);
 const TEAM_ROLE_TIERS = new Set(["HIGH", "MEDIUM", "LOW"]);
 // Only providers whose CLI has a verified effort flag (see model-contract.ts buildLaunchArgs).
+// Grok lists its CLI-wide levels; each grok model accepts a subset and grok rejects the rest at launch.
 const REASONING_EFFORT_BY_PROVIDER = {
     claude: new Set(["low", "medium", "high", "xhigh", "max"]),
     codex: new Set(["low", "medium", "high", "xhigh", "max", "ultra"]),
     antigravity: new Set(["low", "medium", "high", "max"]),
+    grok: new Set(["none", "minimal", "low", "medium", "high", "xhigh", "max"]),
 };
 export function validateTeamConfig(config) {
     const team = config.team;
@@ -728,8 +730,8 @@ function parseTeamRoleOverridesFromEnv() {
         return undefined;
     }
 }
-export function loadConfig() {
-    const paths = getConfigPaths();
+export function loadConfig(workingDirectory) {
+    const paths = getConfigPaths(workingDirectory);
     // Start with fresh defaults so env-based model overrides are resolved at call time
     let config = buildDefaultConfig();
     // Validate workflow profiles in each file before ordinary merging so a malformed

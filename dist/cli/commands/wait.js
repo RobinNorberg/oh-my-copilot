@@ -17,6 +17,7 @@
  */
 import chalk from 'chalk';
 import { checkRateLimitStatus, formatRateLimitStatus, isRateLimitStatusDegraded, isTmuxAvailable, isInsideTmux, getDaemonStatus, startDaemon, stopDaemon, detectBlockedPanes, runDaemonForeground, isDaemonRunning, } from '../../features/rate-limit-wait/index.js';
+import { DEFAULT_POLL_INTERVAL_SECONDS } from '../../features/rate-limit-wait/types.js';
 /**
  * Smart wait command - the main entry point
  * Follows "zero learning curve" philosophy
@@ -170,10 +171,11 @@ export async function waitStatusCommand(options) {
  * Start/stop the daemon
  */
 export async function waitDaemonCommand(action, options) {
-    const config = {
-        verbose: options.verbose,
-        pollIntervalMs: options.interval ? options.interval * 1000 : undefined,
-    };
+    const config = {};
+    if (options.verbose !== undefined)
+        config.verbose = options.verbose;
+    if (options.interval !== undefined)
+        config.pollIntervalMs = options.interval * 1000;
     if (action === 'start') {
         if (options.foreground) {
             // Run in foreground (blocking)
@@ -182,9 +184,10 @@ export async function waitDaemonCommand(action, options) {
         else {
             const result = startDaemon(config);
             if (result.success) {
+                const seconds = options.interval ?? DEFAULT_POLL_INTERVAL_SECONDS;
                 console.log(chalk.green(`✓ ${result.message}`));
                 console.log(chalk.gray('\nThe daemon will:'));
-                console.log(chalk.gray('  • Poll rate limit status every minute'));
+                console.log(chalk.gray(`  • Poll rate limit status every ${seconds} second${seconds === 1 ? '' : 's'}`));
                 console.log(chalk.gray('  • Track blocked Claude Code sessions in tmux'));
                 console.log(chalk.gray('  • Auto-resume sessions when rate limit clears'));
                 console.log(chalk.gray('\nUse "omg wait status" to check daemon status'));

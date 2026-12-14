@@ -113,13 +113,13 @@ Shows only the essentials:
 ### Focused (Default)
 Shows all relevant elements:
 ```
-[OMC] branch:main | ralph:3/10 | US-002 | skill:planner | ctx:67% | agents:2 | bg:3/5 | todos:2/5
+[OMC] branch:[main] | ralph:3/10 | US-002 | skill:planner | ctx:67% | agents:2 | bg:3/5 | todos:2/5
 ```
 
 ### Full
 Shows everything including multi-line agent details:
 ```
-[OMC] repo:oh-my-copilot branch:main | ralph:3/10 | US-002 (2/5) | ctx:[████░░]67% | agents:3 | bg:3/5 | todos:2/5
+[OMC] repo:[oh-my-copilot] branch:[main] | ralph:3/10 | US-002 (2/5) | ctx:[████░░]67% | agents:3 | bg:3/5 | todos:2/5
 ├─ O architect    2m   analyzing architecture patterns...
 ├─ e explore     45s   searching for test files
 └─ s executor     1m   implementing validation logic
@@ -157,8 +157,8 @@ When agents are running, the HUD shows detailed information on separate lines:
 | Element | Description |
 |---------|-------------|
 | `[OMC]` | Mode identifier |
-| `repo:name` | Git repository name (cyan) |
-| `branch:name` | Git branch name (cyan) |
+| `repo:[name]` | Git repository name (cyan) |
+| `branch:[name]` | Git branch name (cyan); in a linked worktree followed by `wt:[name]`. The brackets let a double-click select only the value |
 | `ralph:3/10` | Ralph loop iteration/max |
 | `US-002` | Current PRD story ID |
 | `skill:name` | Last activated skill (cyan) |
@@ -167,6 +167,7 @@ When agents are running, the HUD shows detailed information on separate lines:
 | `agents:2` | Running subagent count |
 | `bg:3/5` | Background task slots |
 | `todos:2/5` | Todo completion |
+| `jev:1 active 0 shadow` | Jev judgment points that run, and an open breaker; nothing while Jev is off |
 
 ## Color Coding
 
@@ -207,6 +208,7 @@ You can manually edit the config file. Each option can be set individually - any
     "profile": true,
     "promptTime": true,
     "sessionHealth": true,
+    "sessionDisplay": "duration",
     "useBars": true,
     "showCallCounts": true,
     "callCountsFormat": "auto",
@@ -228,6 +230,9 @@ You can manually edit the config file. Each option can be set individually - any
 ```
 
 Copilot notes: `thinking`, `todos` and `apiKeySource` above are ignored on Copilot. `effort` is off on Copilot by default and not in this example; add `"effort": true` to show it (Claude Code shows it by default).
+### Call counts
+
+The call-count badge covers the whole session transcript. Tool, agent and skill calls are counted once per `tool_use` id, also when the transcript repeats a record. For a transcript over 4 MiB the HUD keeps the counts and the position reached in `.omg/state/sessions/<session>/hud-call-counts.json` and reads only what was appended since. A backlog over 64 MiB is spread over several renders, which show the counts of the last 4 MiB until it is read. Lines over 16 MiB are not counted. The file is removed when its session ends.
 
 ### callCountsFormat
 
@@ -235,6 +240,12 @@ Controls the call-count badge icon style:
 - `"auto"` (default): emoji on macOS/Linux, ASCII on Windows/WSL
 - `"emoji"`: force `🔧 🤖 ⚡`
 - `"ascii"`: force `T: A: S:`
+
+### sessionDisplay
+
+What the `session:` field shows (requires `sessionHealth`):
+- `"duration"` (default): elapsed time, e.g. `session:12m`
+- `"id"`: first 8 characters of the current status-line `session_id`, e.g. `session:abcd1234`; omitted when Claude Code sends no ID
 
 ### safeMode
 
