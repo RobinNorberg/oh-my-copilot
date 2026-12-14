@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 'use strict';
-// Runs `omc team ...` so that workers start `claude` through the provider worker shim: the lead
+// Runs `omg team ...` (the bundled bridge/cli.cjs of this package) so that workers start `claude` through the provider worker shim: the lead
 // stays on Claude, workers of the roles listed in the profile run on the provider, every other
 // role stays on Claude. Usage: provider-team 1:claude:executor,1:claude:code-reviewer "task text"
-// (the arguments are the ones of `omc team`; plain `omc team` is not changed by this command).
+// (the arguments are the ones of `omg team`; plain `omg team` is not changed by this command).
 //
 // Technically: PATH starts with a directory whose `claude` shim runs provider-worker.cjs (OMC
 // picks the binary with `which claude`), OMC_TRUSTED_CLI_DIRS admits that directory, and the
 // profile selectors reach the clean worker pane environment through OMC_TEAM_WORKER_ENV_PASSTHROUGH,
 // so the shim in the pane reads the same profile as the lead.
 //
-// Exit codes: 2 refused or bad configuration, 4 quota gate refusal, 127 `omc` cannot be started,
-// otherwise the exit code of `omc team`.
+// Exit codes: 2 refused or bad configuration, 4 quota gate refusal, 127 `omg` cannot be started,
+// otherwise the exit code of `omg team`.
 const { spawnSync } = require('node:child_process');
 const { join } = require('node:path');
 const { ProfileError, loadProfile } = require('./lib/profile.cjs');
@@ -19,6 +19,9 @@ const { isForeignProvider } = require('./lib/env.cjs');
 const { mask } = require('./lib/redact.cjs');
 const settingsLib = require('./lib/settings.cjs');
 const { gate } = require('./lib/quota.cjs');
+const { childEnv } = require('../lib/windows-search.cjs');
+
+const BUNDLED_CLI = join(__dirname, '..', '..', 'bridge', 'cli.cjs');
 
 const fail = (code, text) => { console.error(`provider-team: ${mask(text)}`); process.exit(code); };
 if (process.env.OMC_PROVIDER || isForeignProvider(process.env)) {
@@ -77,7 +80,11 @@ const { profile } = loaded;
   } catch { /* no helper: the gate passes */ }
   const verdict = await gate(profile, env, key);
   if (verdict.refuse) { console.error(`provider-team: ${verdict.message}`); process.exit(verdict.code); }
-  const run = spawnSync('omc', ['team', ...process.argv.slice(2)], { stdio: 'inherit', env });
-  if (run.error) fail(127, `cannot start omc (${run.error.code || run.error.message})`);
+  // fork: run the package's own bundled CLI under this node (upstream spawns `omc` by name from PATH);
+  // OMC_PROVIDER_TEAM_OMC_BIN (tests only) names a fake binary that is run directly instead.
+  const teamArgs = ['team', ...process.argv.slice(2)];
+  const [command, commandArgs] = process.env.OMC_PROVIDER_TEAM_OMC_BIN ? [process.env.OMC_PROVIDER_TEAM_OMC_BIN, teamArgs] : [process.execPath, [BUNDLED_CLI, ...teamArgs]];
+  const run = spawnSync(command, commandArgs, { stdio: 'inherit', env: childEnv(env) });
+  if (run.error) fail(127, `cannot start omg (${run.error.code || run.error.message})`);
   process.exit(run.status ?? 1);
 })();

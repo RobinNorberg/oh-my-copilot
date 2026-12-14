@@ -113,6 +113,7 @@ const { SLOT_MAX_AGE_MS, namesAnotherLife, pauseInForce, startIdentities } = req
 const { failureClass } = require('./lib/failure-class.cjs');
 const { CAUSES, EXIT, FAILURE_CLASSES, STATUSES, taskSubject } = require('./lib/vocab.cjs');
 const { resolveOmcStateRoot } = require('../lib/state-root.cjs');
+const { childEnv } = require('../lib/windows-search.cjs');
 
 const fail = (code, text) => { console.error(`provider-task: ${mask(text)}`); process.exit(code); }; // messages go through the redaction
 const argv = process.argv.slice(2);
@@ -136,9 +137,13 @@ const profileOf = () => {
 const tasksDir = () => statePath(profileOf(), env, 'tasks');
 const taskPath = (id) => join(tasksDir(), `${id}.json`);
 
-// All calls of omc go through one function; the binary comes from the environment (tests).
+// All calls of omg go through one function; the binary comes from the environment (tests), otherwise the
+// package's own bundled CLI (bridge/cli.cjs) runs under this node, never a bare name looked up on PATH.
+// fork: upstream spawns its `omc` by name; the child env gets the Windows executable-search hardening.
+const BUNDLED_CLI = join(__dirname, '..', '..', 'bridge', 'cli.cjs');
 function callOmc(e, args, options = {}) {
-  return spawnSync(e.OMC_PROVIDER_TASK_OMC_BIN || 'omc', args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, ...options });
+  const [command, commandArgs] = e.OMC_PROVIDER_TASK_OMC_BIN ? [e.OMC_PROVIDER_TASK_OMC_BIN, args] : [process.execPath, [BUNDLED_CLI, ...args]];
+  return spawnSync(command, commandArgs, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, env: childEnv(e), ...options });
 }
 // The command that starts a team: the fake of the tests, otherwise provider-team next to this script.
 const teamCommand = (e) => (e.OMC_PROVIDER_TASK_TEAM_BIN ? [e.OMC_PROVIDER_TASK_TEAM_BIN] : [process.execPath, join(__dirname, 'provider-team.cjs')]);
@@ -1332,17 +1337,17 @@ async function removeTeam(z, e) {
   const wrong = await wrongTeamTarget(z);
   if (wrong) return { outcome: 'skipped', detail: `${wrong}; nothing removed` };
   const r = callOmc(e, ['team', 'shutdown', z.team, '--force'], { cwd: z.cwd || process.cwd() });
-  if (r.error) return { outcome: 'failed', detail: `omc could not be started (${r.error.code || r.error.message})` };
+  if (r.error) return { outcome: 'failed', detail: `omg could not be started (${r.error.code || r.error.message})` };
   if ((r.status ?? 1) !== 0) {
     const last = `${r.stderr || ''}`.trim().split('\n').at(-1) || '';
     if (/^Team shutdown preserved/.test(last)) return { outcome: 'preserved', detail: mask(last) };
-    return { outcome: 'failed', detail: mask(last || `omc team shutdown ended with exit code ${r.status}`) };
+    return { outcome: 'failed', detail: mask(last || `omg team shutdown ended with exit code ${r.status}`) };
   }
   // A zero exit is a removal only when the team state is gone afterwards (see teamStateGone): a `cleaned` stamp on a
   // team that still exists would make every future sweep skip it for good.
   if (!(await teamStateGone(z))) {
     const last = `${r.stdout || ''}`.trim().split('\n').at(-1) || '';
-    return { outcome: 'failed', detail: mask(last || `omc team shutdown ended with exit code 0 but the state of ${z.team} is still there`) };
+    return { outcome: 'failed', detail: mask(last || `omg team shutdown ended with exit code 0 but the state of ${z.team} is still there`) };
   }
   try { changeTask(z.id, e, (d) => ({ ...d, cleaned: d.cleaned || new Date().toISOString() })); }
   catch (err) { console.error(`provider-task: writing the cleaned stamp failed (${err.message}); the team is removed, the next sweep stamps the record`); }
@@ -1471,7 +1476,7 @@ async function rejectCommand(rest) {
   out.rejected = stamp;
   changeTask(id, env, (d) => ({ ...d, rejected: stamp }));
   const r = callOmc(env, ['team', 'shutdown', z.team, '--force'], { cwd: z.cwd || process.cwd() });
-  if (r.error) { out.shutdown = { outcome: 'failed', detail: `omc could not be started (${r.error.code || r.error.message})` }; console.log(JSON.stringify(out)); process.exit(EXIT.NO_BINARY); }
+  if (r.error) { out.shutdown = { outcome: 'failed', detail: `omg could not be started (${r.error.code || r.error.message})` }; console.log(JSON.stringify(out)); process.exit(EXIT.NO_BINARY); }
   const code = r.status ?? EXIT.FAILURE;
   // A zero exit stamps `cleaned` only when the team state is gone afterwards (see teamStateGone): omc ends with 0
   // also for a legacy config without a valid instance id ("no shutdown needed"), where the state and the worktrees remain.
@@ -1483,13 +1488,13 @@ async function rejectCommand(rest) {
   }
   if (code === 0) {
     const lastOut = `${r.stdout || ''}`.trim().split('\n').at(-1) || '';
-    out.shutdown = { outcome: 'failed', detail: mask(lastOut || `omc team shutdown ended with exit code 0 but the state of ${z.team} is still there`) };
+    out.shutdown = { outcome: 'failed', detail: mask(lastOut || `omg team shutdown ended with exit code 0 but the state of ${z.team} is still there`) };
     console.log(JSON.stringify(out));
     process.exit(EXIT.FAILURE);
   }
   const last = `${r.stderr || ''}`.trim().split('\n').at(-1) || '';
   if (/^Team shutdown preserved/.test(last)) { out.shutdown = { outcome: 'preserved', detail: mask(last) }; console.log(JSON.stringify(out)); process.exit(5); }
-  out.shutdown = { outcome: 'failed', detail: mask(last || `omc team shutdown ended with exit code ${code}`) };
+  out.shutdown = { outcome: 'failed', detail: mask(last || `omg team shutdown ended with exit code ${code}`) };
   console.log(JSON.stringify(out));
   process.exit(code === EXIT.NO_BINARY ? code : EXIT.FAILURE);
 }

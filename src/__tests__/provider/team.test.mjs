@@ -2,7 +2,7 @@
 // Team wrapper: the worktree mode default, the warning about dirty tracked files, the worker pane variables, refusals and the quota gate.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmp, writeProfile } from './_helpers.mjs';
@@ -17,6 +17,8 @@ describe.skipIf(process.platform === 'win32')('provider team wrapper', () => {
   beforeAll(() => {
     tmp = makeTmp('provider-team-');
     // Fake `omc`: argv and the full env go to files named by the environment, the exit code from FAKE_OMC_EXIT.
+    // The wrapper runs it only through OMC_PROVIDER_TEAM_OMC_BIN; the same file also sits first on PATH, so a bare
+    // `omc` spawn by name would reach it too (see the bundled CLI test).
     bin = join(tmp.dir, 'bin');
     mkdirSync(bin, { recursive: true });
     const omc = join(bin, 'omc');
@@ -33,7 +35,7 @@ describe.skipIf(process.platform === 'win32')('provider team wrapper', () => {
     const run = (extraEnv = {}, cwd = dir) => {
       const out = join(dir, `run${++counter}`);
       mkdirSync(out, { recursive: true });
-      const env = { ...p.env, PATH: `${bin}:${process.env.PATH}`, OMC_FAKE_ARGV: join(out, 'argv'), OMC_FAKE_ENV: join(out, 'env'), ...extraEnv };
+      const env = { ...p.env, PATH: `${bin}:${process.env.PATH}`, OMC_PROVIDER_TEAM_OMC_BIN: join(bin, 'omc'), OMC_FAKE_ARGV: join(out, 'argv'), OMC_FAKE_ENV: join(out, 'env'), ...extraEnv };
       for (const key of Object.keys(env)) if (env[key] === undefined) delete env[key];
       const r = spawnSync(process.execPath, [TEAM, '1:claude:executor', 'task text'], { encoding: 'utf8', env, cwd });
       const read = (name) => (existsSync(join(out, name)) ? readFileSync(join(out, name), 'utf8') : null);
@@ -175,7 +177,30 @@ describe.skipIf(process.platform === 'win32')('provider team wrapper', () => {
   it('a start error of omc gives exit 127; the exit code of omc passes on', () => {
     const f = fixture();
     expect(f.run({ OMC_FAKE_EXIT: '7' }).status).toBe(7);
-    const none = spawnSync(process.execPath, [TEAM, 'x'], { encoding: 'utf8', env: { ...f.env, PATH: '/nonexistent-dir' }, cwd: f.dir });
+    const none = spawnSync(process.execPath, [TEAM, 'x'], { encoding: 'utf8', env: { ...f.env, OMC_PROVIDER_TEAM_OMC_BIN: '/nonexistent-dir/omc' }, cwd: f.dir });
     expect(none.status).toBe(127);
+  });
+
+  it('without the test override the wrapper runs the bundled bridge/cli.cjs under node, never an `omc` found on PATH', () => {
+    const f = fixture();
+    const out = join(f.dir, 'bundled');
+    mkdirSync(out, { recursive: true });
+    // `--help` only prints the usage of `omg team`: nothing starts. The fake `omc` first on PATH would write argv.
+    const env = { ...f.env, PATH: `${bin}:${process.env.PATH}`, OMC_FAKE_ARGV: join(out, 'argv'), OMC_FAKE_ENV: join(out, 'env') };
+    const r = spawnSync(process.execPath, [TEAM, '--help'], { encoding: 'utf8', env, cwd: f.dir });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain('omg team');
+    expect(existsSync(join(out, 'argv'))).toBe(false);
+  });
+});
+
+// fork: upstream's provider scripts spawn their `omc` by bare name; the fork runs its own bundled CLI. Runs on every host.
+describe('provider scripts never spawn a bare omc', () => {
+  it('no script under scripts/provider starts `omc` or `omc-cli` by name', () => {
+    const dir = fileURLToPath(new URL('../../../scripts/provider/', import.meta.url));
+    const bare = /spawn(?:Sync)?\(\s*['"]omc(?:-cli)?['"]|\|\|\s*['"]omc(?:-cli)?['"]/;
+    const files = readdirSync(dir).filter((n) => /\.(c|m)?js$/.test(n));
+    expect(files).toContain('provider-task.cjs');
+    for (const name of files) expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(bare);
   });
 });
