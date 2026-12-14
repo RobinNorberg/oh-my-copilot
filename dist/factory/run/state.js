@@ -40,6 +40,8 @@ export const HEAL_RUN_KEY = /^heal-[0-9a-f]{8}$/;
 /** ci-heal human gates: a valid diagnosis waits for `omg factory heal approve`; an unusable one is human-only. */
 export const HEAL_APPROVE_GATE = 'heal-approve';
 export const HEAL_DIAGNOSIS_GATE = 'heal-diagnosis';
+/** The park of a lane whose Copilot session failed on an exhausted quota (engine.ts quotaPark): no fresh retry, resumed after the reset. */
+export const QUOTA_EXCEEDED_GATE = 'quota-exceeded';
 export function healRunKey(sig8) {
     const key = `heal-${sig8}`;
     if (!HEAL_RUN_KEY.test(key))

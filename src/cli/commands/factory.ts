@@ -299,7 +299,8 @@ export function renderFactoryRunState(state: FactoryRunState, o: { gate?: boolea
   for (const lane of state.lanes) {
     const credits = lane.usage ? `${lane.usage.credits.toFixed(2)}/${lane.maxCredits}` : `-/${lane.maxCredits}`;
     lines.push(`  ${lane.id} ${lane.status}${lane.verdict ? ` ${lane.verdict}` : ''} credits ${credits}${lane.model ? ` model ${plainText(lane.model)}` : ''}${lane.jobId ? ` job ${lane.jobId}` : ''}${lane.sandbox ? ` sandbox ${lane.sandbox.mode}${lane.sandbox.stateEscaped ? ' (escaped mid-session)' : ''}` : ''}${lane.lastEventAt && (lane.status === 'running' || lane.status === 'stalled') ? ` last event ${lane.lastEventAt}` : ''}`);
-    if (lane.status === 'stalled' && lane.note) lines.push(chalk.yellow(`    ${plainText(lane.note)}`));
+    // A stalled or failed lane's note says why (a session error such as an exhausted quota is in it).
+    if ((lane.status === 'stalled' || lane.status === 'failed') && lane.note) lines.push(chalk.yellow(`    ${plainText(lane.note)}`));
   }
   for (const h of state.history.slice(-5)) lines.push(chalk.gray(`  ${h.at} ${h.from ?? '-'} -> ${h.to}: ${h.note}`));
   return lines.join('\n');
@@ -740,8 +741,9 @@ export function factoryRunCommand(deps: FactoryRunDeps = defaultFactoryRunDeps):
           if (!json) console.log(`run ${index + 1}: exit ${r.exitCode}${r.next !== null ? ` #${r.next}` : ''}: ${plainText(r.message)}`);
         },
       });
-      const summary = `--parallel ${n}: ${result.children.length} run(s) ended${result.interrupted ? ' (stopped by a signal)' : ''}; exit ${result.exitCode}`;
-      if (json) console.log(JSON.stringify({ ok: result.exitCode === 0, parallel: n, interrupted: result.interrupted, exitCode: result.exitCode, children: result.children.map((c) => ({ index: c.index, exitCode: c.exitCode, next: c.next, message: plainText(c.message) })), message: summary }, null, 2));
+      const quota = result.quotaStopped ? ' (no new run started after one parked at quota-exceeded: the Copilot quota is exhausted; rerun after it resets)' : '';
+      const summary = `--parallel ${n}: ${result.children.length} run(s) ended${result.interrupted ? ' (stopped by a signal)' : ''}${quota}; exit ${result.exitCode}`;
+      if (json) console.log(JSON.stringify({ ok: result.exitCode === 0, parallel: n, interrupted: result.interrupted, quotaStopped: result.quotaStopped, exitCode: result.exitCode, children: result.children.map((c) => ({ index: c.index, exitCode: c.exitCode, next: c.next, message: plainText(c.message) })), message: summary }, null, 2));
       else console.log(summary);
       return result.exitCode;
     } finally {

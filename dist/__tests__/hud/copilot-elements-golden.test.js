@@ -159,8 +159,8 @@ describe('HUD OMC-state elements by host (golden)', () => {
         });
         // Identical to the Claude golden in copilot-render-golden.test.ts.
         expect(out).toBe([
-            'branch:main',
-            '[oh-my-copilot#V] | Model: Opus 4.7 | effort:high | session:0m | ctx:[#---------]12%',
+            'branch:[main]',
+            '[oh-my-copilot#V] | model:[Opus 4.7] | effort:high | session:0m | ctx:[#---------]12%',
         ].join('\n'));
     });
 });

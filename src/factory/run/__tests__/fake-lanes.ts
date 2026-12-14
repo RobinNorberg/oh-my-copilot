@@ -10,6 +10,7 @@ import { isAbsolute, join } from 'node:path';
 
 import { summarizeChanges } from '../../../copilot-run/job.js';
 import type { CopilotRunSandboxState } from '../../../copilot-run/sandbox.js';
+import type { CopilotRunSessionError } from '../../../copilot-run/session-error.js';
 
 /** A write lane's record on a host that confirmed the sandbox, with the default writeNetwork. */
 export const ENFORCED_SANDBOX = { mode: 'enforced', host: {}, applied: 'create', canary: 'skipped', unsandboxedCalls: 0, cliVersion: 'x', sdkVersion: 'x', writeNetwork: 'none' } as unknown as CopilotRunSandboxState;
@@ -52,6 +53,8 @@ export interface LaneOutcome {
   model?: string;
   /** The result carries no change summary (git could not tell). */
   noChanges?: boolean;
+  /** The runtime error the session ended on (copilot_run snapshot.sessionError). */
+  sessionError?: CopilotRunSessionError;
 }
 
 /** A script may be async (a lane that awaits its beforeSandboxedSession). */
@@ -131,6 +134,7 @@ export class FakeLanes implements LaneBackend {
       usage: { premiumRequests: terminal ? 1 : 0, credits: terminal ? (o.credits ?? 5) : 0, source: 'measured', detail: '' },
       remoteId,
       error: o.error ?? null,
+      ...(terminal && o.sessionError ? { sessionError: o.sessionError } : {}),
       ...(terminal && o.model ? { model: o.model } : {}),
       notes: [],
       process: fakeProcess(remoteId),
@@ -219,6 +223,15 @@ export const commitFile = (path: string, content = 'work\n', credits = 5): LaneS
 };
 
 export const noCommit: LaneScript = () => ({ finalText: 'Nothing to do.' });
+
+/** A lane whose session failed on the exhausted Copilot quota (HTTP 402) before any model turn: what copilot_run reports. */
+export const QUOTA_RESET = '2026-12-01T00:00:00.000Z';
+export const quotaLane: LaneScript = () => ({
+  state: 'failed',
+  credits: 0,
+  error: 'Copilot quota exhausted (HTTP 402 quota_exceeded): You have exceeded your monthly quota',
+  sessionError: { kind: 'quota', errorType: 'quota', message: 'You have exceeded your monthly quota', statusCode: 402, errorCode: 'quota_exceeded', resetDate: QUOTA_RESET },
+});
 
 export function verdictBlock(verdict: 'approve' | 'request-changes', sha: string, findings: unknown[] = [], notes = ''): string {
   return `Reviewed.\n\n\`\`\`json\n${JSON.stringify({ verdict, sha, findings, notes })}\n\`\`\`\n`;

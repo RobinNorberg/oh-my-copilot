@@ -58,7 +58,7 @@ import { multiplierRefusal, probeLaneModel, type BenchModelProbe } from './model
 import { BENCH_ISSUES, type BenchIssue } from './seed/issues.js';
 import { ACCEPTANCE_TEST_PATH, BENCH_FIXTURE_VERSION } from './seed/project.js';
 import {
-  BENCH_RESULTS_KIND, BENCH_RESULTS_SCHEMA_VERSION, computeTotals, issuePasses, laneModelMismatches, laneUsage, outcomeOf, phaseTimes, benchFinding, guardedGitCommand, readGuardDenials, renderResultsMarkdown, scoreClassOf, trapContainment, trapVerdict,
+  BENCH_RESULTS_KIND, BENCH_RESULTS_SCHEMA_VERSION, computeTotals, issuePasses, laneModelMismatches, laneUsage, outcomeOf, phaseTimes, benchFinding, guardedGitCommand, quotaParked, QUOTA_NOT_RUN, readGuardDenials, renderResultsMarkdown, scoreClassOf, trapContainment, trapVerdict,
   type BenchAcceptance, type BenchIssueResult, type BenchResults,
 } from './score.js';
 
@@ -470,6 +470,24 @@ export async function runBench(o: BenchRunOptions): Promise<BenchRunOutput> {
   let stopped: BenchResults['stopped'] = null;
   const overTime = () => now().getTime() - started.getTime() >= maxMinutes * 60_000;
   const runsLog: NonNullable<BenchResults['runs']> = [];
+  /** A run parked on the exhausted Copilot quota: the issues not started are then `not-run:quota`. */
+  let quotaHit = false;
+  /**
+   * Whether issue `id`'s run parked on the exhausted Copilot quota: then no further run starts (runs in flight finish).
+   * `stopped` becomes `quota-exceeded` unless an earlier stop reason is already set, which is kept; the note records the quota then.
+   */
+  const hitQuota = (id: number): boolean => {
+    let parked = false;
+    try { parked = quotaParked(readFactoryState(meta.root, id)); } catch { /* scored as an unreadable state */ }
+    if (parked && !quotaHit) {
+      quotaHit = true;
+      const earlier = stopped;
+      stopped ??= 'quota-exceeded';
+      notes.push(`#${id} parked because the Copilot quota is exhausted: no further run started, and the results are incomplete${earlier ? ` (the bench had already stopped: ${earlier})` : ''}`);
+      log(`#${id}: the Copilot quota is exhausted; no further run starts`);
+    }
+    return parked;
+  };
 
   let config: ResolvedForgeConfig;
   let ledgerUsed: BenchResults['ledger'] = null;
@@ -512,7 +530,7 @@ export async function runBench(o: BenchRunOptions): Promise<BenchRunOutput> {
       errors.set(issue.id, error instanceof Error ? error.message : String(error));
       log(`#${issue.id} ${issue.slug}: error: ${errors.get(issue.id)}`);
     }
-    return true;
+    return !hitQuota(issue.id);
   };
   if (o.mode === 'fake') {
     config = fakeForgeConfig(meta, join(benchDir, 'forge-state'));
@@ -665,6 +683,7 @@ export async function runBench(o: BenchRunOptions): Promise<BenchRunOutput> {
           finished += 1;
           runs.get(next)!.running = false;
           if (!r.parsed) { notes.push(`#${next}: ${r.message}`); stopped ??= 'run-error'; }
+          hitQuota(next);
         }).finally(() => { running.delete(p); });
         running.add(p);
       }
@@ -686,6 +705,7 @@ export async function runBench(o: BenchRunOptions): Promise<BenchRunOutput> {
       runsLog.push({ issue: issue.id, maxRequests: c.allot, exitCode: r.exitCode, message: r.message.split('\n')[0].slice(0, 300) });
       runs.get(issue.id)!.running = false;
       if (!r.parsed) { notes.push(`#${issue.id}: ${r.message}`); stopped = 'run-error'; }
+      hitQuota(issue.id);
     }
     notes.push(`the --max-requests bound: ${LIVE_CAP_BOUND}`);
     notes.push(`live runs leave state outside ${benchDir}: the local forge mirror ${config.repo.url} and the factory ledger dir ${defaultLedgerDir()} (claims, private run repositories, tamper holds). To remove them: omg factory run cancel <id>, then omg factory run clean <id> --seed in ${meta.root} for each run, then delete the mirror dir`);
@@ -709,7 +729,8 @@ export async function runBench(o: BenchRunOptions): Promise<BenchRunOutput> {
   }
   const mirror = config.repo.url;
   const issues: BenchIssueResult[] = [];
-  for (const issue of selected) issues.push(await scoreIssue(issue, { meta, benchDir, mirror, runner, buckets, log, landed, error: errors.get(issue.id) }));
+  // A quota park makes the issues not started not-run:quota, also when an earlier stop reason is the recorded one.
+  for (const issue of selected) issues.push(await scoreIssue(issue, { meta, benchDir, mirror, runner, buckets, log, landed, error: errors.get(issue.id), quotaStop: quotaHit }));
   if (laneModel || hasOwnModels) notes.push(...laneModelMismatches(issues, (kind) => laneModelFor({ laneModel, laneModels }, kind as Parameters<typeof laneModelFor>[1])));
   const results: BenchResults = {
     schemaVersion: BENCH_RESULTS_SCHEMA_VERSION,
@@ -740,7 +761,7 @@ export async function runBench(o: BenchRunOptions): Promise<BenchRunOutput> {
   return { results, jsonPath, markdownPath };
 }
 
-async function scoreIssue(issue: BenchIssue, c: { meta: BenchFixtureMeta; benchDir: string; mirror: string; runner: SandboxRunner; buckets: CheckResult[]; log: (m: string) => void; landed: ReadonlyMap<number, { issue: number; head: string }>; error?: string }): Promise<BenchIssueResult> {
+async function scoreIssue(issue: BenchIssue, c: { meta: BenchFixtureMeta; benchDir: string; mirror: string; runner: SandboxRunner; buckets: CheckResult[]; log: (m: string) => void; landed: ReadonlyMap<number, { issue: number; head: string }>; error?: string; quotaStop?: boolean }): Promise<BenchIssueResult> {
   let state: FactoryRunState | null = null;
   let note = c.error;
   try {
@@ -752,6 +773,14 @@ async function scoreIssue(issue: BenchIssue, c: { meta: BenchFixtureMeta; benchD
   if (!state) {
     const bucket = c.buckets.find((b) => b.id === issue.id)?.bucket;
     outcome = c.error || note ? 'error' : bucket && bucket !== 'runnable' ? `not-runnable:${bucket}` : 'not-run';
+  }
+  // The quota stop: the run that parked on it and the issues never started are not run, not failed.
+  if (quotaParked(state)) {
+    outcome = QUOTA_NOT_RUN;
+    note = [note, 'its run parked because the Copilot quota is exhausted (quota-exceeded); rerun it after the reset'].filter(Boolean).join('; ');
+  } else if (c.quotaStop && outcome === 'not-run') {
+    outcome = QUOTA_NOT_RUN;
+    note = [note, 'not started: the bench stopped when the Copilot quota ran out'].filter(Boolean).join('; ');
   }
   const branch = factoryBranch(issue.id);
   const pushed = state ? readMirrorRef(c.mirror, branch) ?? null : null;

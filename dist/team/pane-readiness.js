@@ -37,6 +37,7 @@ const SHARED_PATTERNS = {
     ],
     trustKinds: ['directory', 'codex_hooks'],
     verifiedVersion: null,
+    startupActivity: null,
 };
 export const PANE_PATTERNS = {
     claude: {
@@ -52,11 +53,15 @@ export const PANE_PATTERNS = {
         idlePromptLine: COPILOT_IDLE_PROMPT_LINE,
         busyLines: [/^\S?\s*Working\b.*\besc\b/u, ...SHARED_BUSY_LINES],
         trustKinds: ['copilot_folder', ...SHARED_PATTERNS.trustKinds],
+        // Fork: a Copilot pane's startup activity is its busy line, as before the
+        // per-provider startupActivity field (runtime-v2 probed copilot with cursor and codex).
+        startupActivity: 'busy_line',
     },
     codex: {
         ...SHARED_PATTERNS,
-        trustKinds: ['codex_directory', ...SHARED_PATTERNS.trustKinds],
+        trustKinds: ['codex_resume_picker', 'codex_directory', ...SHARED_PATTERNS.trustKinds],
         verifiedVersion: '0.167.0',
+        startupActivity: 'busy_line',
     },
     gemini: SHARED_PATTERNS,
     cursor: {
@@ -64,14 +69,17 @@ export const PANE_PATTERNS = {
         idlePromptLine: CURSOR_IDLE_PROMPT_LINE,
         busyLines: [/ctrl\+c\s+to\s+stop/i, ...SHARED_BUSY_LINES],
         trustKinds: ['cursor_workspace_trust', ...SHARED_PATTERNS.trustKinds],
+        startupActivity: 'busy_line',
     },
-    grok: SHARED_PATTERNS,
+    // `grok -p` 2.0.13 at xhigh drew a blank pane for its whole ~20s run.
+    grok: { ...SHARED_PATTERNS, startupActivity: 'live_process' },
     antigravity: SHARED_PATTERNS,
 };
 // A caller that does not know the provider accepts every provider's trust dialog.
 const UNKNOWN_PROVIDER_PATTERNS = {
     ...SHARED_PATTERNS,
     trustKinds: [
+        'codex_resume_picker',
         'codex_directory',
         'cursor_workspace_trust',
         'claude_directory',
@@ -116,13 +124,172 @@ function codexTrustQuestionIsActive(lines) {
         .some((line) => isTrustChoice(promptText(line)));
     return activePrompt === '' && !previousChoiceWasRendered;
 }
+function codexResumePickerIsActive(lines) {
+    // The resume picker shows a "Working directory · resume" header and four
+    // numbered choices starting with "1. Use session directory" and
+    // "2. Use current directory". The picker is focused with ❯ marker.
+    // This is a Codex 0.177.3+ screen that moves the worker to another folder
+    // if the default is accepted. The picker is active only if its header is
+    // present and the last prompt is a numbered picker choice (1-4), or if there
+    // is no prompt at all after the header. Codex echoes user input as "› <text>",
+    // so any non-choice prompt (like "› ready") means the picker was dismissed.
+    const codexPromptLine = PANE_PATTERNS.codex.idlePromptLine;
+    const promptText = (line) => line.replace(codexPromptLine, '');
+    const isPickerChoice = (text) => /^\d\.\s/.test(text);
+    const lastPickerHeaderIndex = lines.findLastIndex((line) => /Working\s+directory\s+·\s+resume/i.test(line));
+    if (lastPickerHeaderIndex < 0)
+        return false;
+    // Check that the required choice lines are present in the picker area
+    const pickerContent = lines.slice(lastPickerHeaderIndex).join('\n');
+    if (!/Use\s+session\s+directory/i.test(pickerContent) ||
+        !/Use\s+current\s+directory/i.test(pickerContent)) {
+        return false;
+    }
+    const lastPromptIndex = lines.findLastIndex((line) => codexPromptLine.test(line));
+    // If no prompt at all, or prompt is before picker, then picker is active
+    if (lastPromptIndex < lastPickerHeaderIndex)
+        return true;
+    // If there's a prompt after the picker header, check if it's a picker choice.
+    // A picker choice starts with a digit and a dot (e.g., "1. Use...", "2. Use...").
+    // An idle prompt with no text (just ›) means picker was dismissed.
+    // Any other text means user input was echoed and picker was dismissed.
+    const activePrompt = promptText(lines[lastPromptIndex]);
+    return isPickerChoice(activePrompt);
+}
 // True when the question, wrapped over at most 3 lines, is in the lines from index on.
 function claudeTrustQuestionStartsAt(lines, index) {
     return /(?:Do you trust the files in this folder|Quick safety check:\s*Is this a project you created or one you trust)\?/i.test(lines.slice(index, index + 3).join(' '));
 }
+// Every dialog is read from the capture with all whitespace removed, so how
+// the pane wraps it (Claude Code at a space, tmux mid-word, a choice split over
+// two lines) cannot hide it. A short pane with no scrollback can also lose the
+// dialog's top, so any part of one counts: a dialog seen in part gets no
+// trigger and no Enter.
+const CLAUDE_STARTUP_CHOICES = {
+    claude_bypass_permissions: ['No,exit', 'Yes,Iaccept'],
+    claude_fullscreen_renderer: ['1.Yes,tryit', '2.Notnow'],
+};
+const CLAUDE_TRUST_CHOICES = ['Yes,Itrustthisfolder', 'Yes,proceed'];
+// Onboarding's theme picker and security notes, in parts that each survive a
+// pane too short for the whole screen. A theme name counts only as the picker
+// draws it, never as a bare "Dark mode" that a path could also hold.
+const CLAUDE_THEME_CHOICES = [
+    'Auto(matchterminal)',
+    'Darkmode',
+    'Lightmode',
+    'Darkmode(colorblind-friendly)',
+    'Lightmode(colorblind-friendly)',
+    'Darkmode(ANSIcolorsonly)',
+    'Lightmode(ANSIcolorsonly)',
+];
+const CLAUDE_ONBOARDING_TEXT = [
+    "Let'sgetstarted.",
+    'Choosethetextstyle',
+    'Tochangethislater,run/theme',
+    ...CLAUDE_THEME_CHOICES.filter((choice) => choice.includes('(')),
+    'DarkmodeLightmode',
+    'Syntaxtheme:',
+    '(ctrl+ttodisable)',
+    'Securitynotes:',
+    'Claudecanmakemistakes',
+    'Duetopromptinjectionrisks',
+    'PressEntertocontinue',
+];
+// The footer below the trust dialog and both first-run dialogs.
+const CLAUDE_DIALOG_FOOTER = 'Entertoconfirm·Esctocancel';
+// The first line of each first-run dialog: every copy of it starts here.
+const CLAUDE_STARTUP_HEADINGS = {
+    claude_bypass_permissions: 'WARNING:ClaudeCoderunninginBypassPermissionsmode',
+    claude_fullscreen_renderer: 'Trythenewfullscreenrenderer?',
+};
+const CLAUDE_CHOICES = [
+    ...Object.values(CLAUDE_STARTUP_CHOICES).flat(),
+    ...CLAUDE_TRUST_CHOICES,
+    ...CLAUDE_THEME_CHOICES,
+];
+const squeeze = (text) => text.replace(/\s+/g, '');
+// A line the ready detector reads as an input prompt can instead be a dialog
+// choice focused with ❯ (a theme choice also with ✔), wrapped over the next
+// lines in a narrow pane. It is a choice only if the line holds nothing else.
+function lineMarksClaudeChoice(lines, index) {
+    const rest = squeeze(lines[index].replace(PANE_PATTERNS.claude.idlePromptLine, '')).replace(/^✔/u, '');
+    if (!rest)
+        return false;
+    const drawn = rest + squeeze(lines.slice(index + 1, index + 4).join(''));
+    return CLAUDE_CHOICES.some((choice) => choice.startsWith(rest) && drawn.startsWith(choice));
+}
+// The squeezed capture below the last live input prompt, as the ready detector
+// reads prompts (❯, ›, >), not counting a focused dialog choice. A dialog quoted
+// above that prompt is not on screen. What sits below it is always read, the
+// HUD included: a screen missed here could get the trigger and Enter, while one
+// read wrongly only stops the start.
+function claudeDialogTail(captured) {
+    const lines = paneLines(captured);
+    const prompt = lines.findLastIndex((line, index) => PANE_PATTERNS.claude.idlePromptLine.test(line) && !lineMarksClaudeChoice(lines, index));
+    return squeeze(lines.slice(prompt + 1).join(''));
+}
+// The dialog whose choice (or onboarding text) is drawn last is the live one:
+// an answered dialog can remain above it. "No, exit" alone is the bypass warning only with the
+// footer, as the trust dialog draws it too.
+function claudeStartupDialogIn(tail, captured) {
+    const footer = tail.includes(CLAUDE_DIALOG_FOOTER);
+    const lastOf = (choices) => Math.max(...choices.map((choice) => tail.lastIndexOf(choice)));
+    const accept = tail.lastIndexOf('Yes,Iaccept');
+    const trust = lastOf(CLAUDE_TRUST_CHOICES);
+    const renderer = lastOf(CLAUDE_STARTUP_CHOICES.claude_fullscreen_renderer);
+    const onboarding = lastOf(CLAUDE_ONBOARDING_TEXT);
+    const latest = Math.max(accept, trust, renderer, onboarding);
+    if (latest < 0) {
+        if (!footer)
+            return null;
+        return tail.includes('No,exit') ? 'claude_bypass_permissions' : 'claude_startup_dialog_unidentified';
+    }
+    if (latest === onboarding)
+        return 'claude_onboarding';
+    if (latest === accept)
+        return 'claude_bypass_permissions';
+    // The trust dialog (#5108) is left to the trust detector while it reads it.
+    if (latest === trust) {
+        return detectTrustPrompt(paneLines(captured), ['claude_directory'])
+            ? null
+            : 'claude_startup_dialog_unidentified';
+    }
+    return footer ? 'claude_fullscreen_renderer' : 'claude_startup_dialog_unidentified';
+}
+// The trust dialog captured while Claude Code draws it (recorded on 2.1.330)
+// or redraws it after Down: below the question, the last ❯ line is a choice
+// cut short with at most the start of the next choice below it. The ready
+// detector would read that ❯ line as an input box.
+function claudeTrustDialogDrawing(lines) {
+    const question = lines.findLastIndex((_, index) => claudeTrustQuestionStartsAt(lines, index));
+    if (question < 0)
+        return false;
+    const below = lines.slice(question + 1);
+    if (below.some((line) => /^(?:❯\s*)?Yes,\s*(?:proceed|I trust this folder)\b/i.test(line)))
+        return false;
+    const prompt = below.findLastIndex((line) => PANE_PATTERNS.claude.idlePromptLine.test(line));
+    if (prompt < 0)
+        return false;
+    const drawn = squeeze(below[prompt].replace(PANE_PATTERNS.claude.idlePromptLine, ''));
+    const after = below.slice(prompt + 1);
+    const startsYes = (text) => CLAUDE_TRUST_CHOICES.some((choice) => choice.startsWith(text));
+    // First drawn: "No, exit" is focused.
+    if ('No,exit'.startsWith(drawn))
+        return after.length === 0 || (after.length === 1 && startsYes(squeeze(after[0])));
+    // Redrawn after Down: "Yes" is focused below "No, exit", with or without its old ❯.
+    return after.length === 0 && /^(?:❯\s*)?No,\s*exit$/i.test(below[prompt - 1] ?? '') && startsYes(drawn);
+}
+// Read only by the Claude startup wait, before it reads the trust dialogs.
+export function detectClaudeStartupDialog(captured) {
+    return claudeStartupDialogIn(claudeDialogTail(captured), captured)
+        ?? (claudeTrustDialogDrawing(paneLines(captured)) ? 'claude_startup_dialog_unidentified' : null);
+}
 function detectTrustPrompt(lines, kinds) {
     const tail = lines.slice(-12);
     const tailHas = (pattern) => tail.some((line) => pattern.test(line));
+    if (kinds.includes('codex_resume_picker') && codexResumePickerIsActive(lines)) {
+        return 'codex_resume_picker';
+    }
     if (kinds.includes('codex_directory') && codexTrustQuestionIsActive(lines)) {
         return 'codex_directory';
     }
@@ -206,12 +373,26 @@ export function classifyPane(signals) {
 export function detectPaneTrustPromptKind(captured, provider) {
     return detectTrustPrompt(paneLines(captured), patternsFor(provider).trustKinds);
 }
-// Claude Code marks the focused choice of its trust dialog with ❯ and draws
-// "Yes" right below "No, exit". Only the pair after the latest question is the
-// live dialog: an answered dialog can remain in the scrollback above it. Null
-// while that pair is not drawn yet; 'stale' when an input prompt is drawn
-// below it, so keys would reach that prompt instead of the dialog.
-export function claudeTrustFocus(captured) {
+// Which choice of a Claude Code dialog is focused (marked with ❯). Claude Code
+// draws "Yes" right below "No, exit" in its trust dialog; only the pair after
+// the latest question is the live dialog. Null while that pair is not drawn
+// yet; 'stale' when an input prompt is drawn below it.
+export function claudeDialogFocus(captured, kind) {
+    if (kind !== 'claude_directory') {
+        const [first, second] = CLAUDE_STARTUP_CHOICES[kind];
+        const tail = claudeDialogTail(captured);
+        if (claudeStartupDialogIn(tail, captured) !== kind) {
+            const stream = captured.replace(/\s+/g, '');
+            return stream.includes(first) || stream.includes(second) ? 'stale' : null;
+        }
+        // The same dialog drawn before Down can remain above the latest copy, ❯
+        // and footer included, so both are read below its latest heading only.
+        const copy = tail.slice(Math.max(0, tail.lastIndexOf(CLAUDE_STARTUP_HEADINGS[kind])));
+        const [firstAt, secondAt] = [copy.lastIndexOf(`❯${first}`), copy.lastIndexOf(`❯${second}`)];
+        if ((firstAt < 0 && secondAt < 0) || !copy.includes(CLAUDE_DIALOG_FOOTER))
+            return null;
+        return secondAt > firstAt ? 'second' : 'first';
+    }
     const lines = paneLines(captured);
     const question = lines.findLastIndex((_, index) => claudeTrustQuestionStartsAt(lines, index));
     if (question < 0)
@@ -222,13 +403,16 @@ export function claudeTrustFocus(captured) {
         return null;
     if (lines.slice(no + 2).some((line) => patternsFor('claude').idlePromptLine.test(line)))
         return 'stale';
-    return /^\s*❯/.test(yes) ? 'yes' : 'no';
+    return /^\s*❯/.test(yes) ? 'second' : 'first';
 }
 export function paneHasTrustPrompt(captured, provider) {
     return detectPaneTrustPromptKind(captured, provider) !== null;
 }
 export function paneHasStartupBanner(captured, provider) {
     return hasStartupBanner(paneLines(captured), patternsFor(provider));
+}
+export function startupActivitySignal(provider) {
+    return patternsFor(provider).startupActivity;
 }
 export function paneHasActiveTask(captured, provider) {
     return anyLineMatches(paneLines(captured).slice(-40), patternsFor(provider).busyLines);
@@ -237,8 +421,11 @@ export function paneLooksReady(captured, provider) {
     const signals = observePane(captured, provider);
     // Dismissible trust prompts are still interactive. Cursor has exited, while
     // Codex's folder-trust choice must be made by the user, so neither is ready.
+    // Codex's resume picker also requires user choice and moves the worker
+    // to another folder if the default is accepted.
     if (signals.trust === 'cursor_workspace_trust' ||
-        signals.trust === 'codex_directory')
+        signals.trust === 'codex_directory' ||
+        signals.trust === 'codex_resume_picker')
         return false;
     if (signals.trust)
         return true;

@@ -804,6 +804,7 @@ describe("team.roleRouting (Option E)", () => {
               executor: { provider: "claude", reasoningEffort: "high" },
               architect: { provider: "codex", reasoningEffort: "ultra" },
               critic: { provider: "antigravity", reasoningEffort: "max" },
+              planner: { provider: "grok", reasoningEffort: "xhigh" },
             },
           },
         }),
@@ -813,6 +814,7 @@ describe("team.roleRouting (Option E)", () => {
       expect(config.team?.roleRouting?.executor?.reasoningEffort).toBe("high");
       expect(config.team?.roleRouting?.architect?.reasoningEffort).toBe("ultra");
       expect(config.team?.roleRouting?.critic?.reasoningEffort).toBe("max");
+      expect(config.team?.roleRouting?.planner?.reasoningEffort).toBe("xhigh");
     } finally {
       // Restore cwd before rmSync: Windows cannot delete the process cwd.
       process.chdir(originalCwd);
@@ -892,7 +894,55 @@ describe("team.roleRouting (Option E)", () => {
     }
   });
 
-  it.each(["gemini", "grok", "cursor"])("rejects reasoningEffort for %s (no verified CLI flag)", (provider) => {
+  it.each(["none", "minimal", "low", "medium", "high", "xhigh", "max"])("accepts grok reasoningEffort %s", (effort) => {
+    const tempDir = mkdtempSync(join(tmpdir(), `omc-team-grok-reasoning-effort-${effort}-`));
+    try {
+      const copilotDir = join(tempDir, ".copilot");
+      require("node:fs").mkdirSync(copilotDir, { recursive: true });
+      writeFileSync(
+        join(copilotDir, "omg.jsonc"),
+        JSON.stringify({
+          team: {
+            roleRouting: {
+              executor: { provider: "grok", reasoningEffort: effort },
+            },
+          },
+        }),
+      );
+      process.chdir(tempDir);
+      expect(loadConfig().team?.roleRouting?.executor?.reasoningEffort).toBe(effort);
+    } finally {
+      // Restore cwd before rmSync: Windows cannot delete the process cwd.
+      process.chdir(originalCwd);
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects invalid reasoningEffort for grok provider", () => {
+    const tempDir = mkdtempSync(join(tmpdir(), "omc-team-bad-reasoning-effort-grok-"));
+    try {
+      const copilotDir = join(tempDir, ".copilot");
+      require("node:fs").mkdirSync(copilotDir, { recursive: true });
+      writeFileSync(
+        join(copilotDir, "omg.jsonc"),
+        JSON.stringify({
+          team: {
+            roleRouting: {
+              executor: { provider: "grok", reasoningEffort: "ultra" },
+            },
+          },
+        }),
+      );
+      process.chdir(tempDir);
+      expect(() => loadConfig()).toThrow(/team\.roleRouting\.executor\.reasoningEffort.*ultra.*grok/);
+    } finally {
+      // Restore cwd before rmSync: Windows cannot delete the process cwd.
+      process.chdir(originalCwd);
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it.each(["gemini", "cursor"])("rejects reasoningEffort for %s (no verified CLI flag)", (provider) => {
     const tempDir = mkdtempSync(join(tmpdir(), `omc-team-reasoning-effort-${provider}-`));
     try {
       const copilotDir = join(tempDir, ".copilot");

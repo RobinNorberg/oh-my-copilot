@@ -280,6 +280,9 @@ function executeCliProbe(binary, platform) {
     if (!resolvedPath) {
         return { found: false, error: RESOLVER_ERROR, versionExitedZero: false };
     }
+    return executeResolvedCliProbe(resolvedPath, platform);
+}
+function executeResolvedCliProbe(resolvedPath, platform) {
     const probe = probeExecutable(resolvedPath, { platform });
     if (!probe.exitedZero) {
         return failedVersionResult(resolvedPath, probe.error);
@@ -299,15 +302,21 @@ function executeCliProbe(binary, platform) {
         versionExitedZero: true,
     };
 }
-/** Resolve a provider CLI and perform a bounded, shell-free optional version probe. */
-export function probeCli(binary, platform = process.platform) {
-    const result = executeCliProbe(binary, platform);
+function publicProbeResult(result) {
     return {
         found: result.found,
         ...(result.path === undefined ? {} : { path: result.path }),
         ...(result.version === undefined ? {} : { version: result.version }),
         ...(result.error === undefined ? {} : { error: result.error }),
     };
+}
+/** Resolve a provider CLI and perform a bounded, shell-free optional version probe. */
+export function probeCli(binary, platform = process.platform) {
+    return publicProbeResult(executeCliProbe(binary, platform));
+}
+/** The bounded, shell-free optional version probe of an executable that is already resolved. */
+export function probeResolvedCli(resolvedPath, platform = process.platform) {
+    return publicProbeResult(executeResolvedCliProbe(resolvedPath, platform));
 }
 /**
  * Legacy detector projection. `available` intentionally remains tied to a

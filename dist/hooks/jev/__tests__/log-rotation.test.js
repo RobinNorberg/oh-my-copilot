@@ -18,7 +18,7 @@ vi.mock('node:fs', async (importOriginal) => {
 });
 import { parseJevConfig } from '../config.js';
 import { resetJevResolverState, resolveJudgment, rotateJevLog } from '../resolver.js';
-const ENV_KEYS = ['TYPESAFE_API_KEY', 'OMC_JEV', 'OMC_JEV_LOG_DIR', 'OMC_JEV_LOG_MAX_MB', 'OMC_JEV_ENDPOINT', 'OMC_JEV_QUIET'];
+const ENV_KEYS = ['TYPESAFE_API_KEY', 'OMC_JEV', 'OMC_JEV_PROFILE', 'OMC_JEV_LOG_DIR', 'OMC_JEV_LOG_MAX_MB', 'OMC_JEV_ENDPOINT', 'OMC_JEV_QUIET'];
 const QUESTIONS = {
     route: { type: 'choice', criteria: { haiku: 'simple', sonnet: 'standard', opus: 'complex' } },
 };

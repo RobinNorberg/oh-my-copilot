@@ -23,6 +23,19 @@ const MAX_WORKER_COUNT = 20;
 const VALID_TEAM_CLI_AGENT_TYPES = new Set(['claude', 'copilot', 'codex', 'gemini', 'grok', 'cursor', 'antigravity']);
 // Resolved at use time (not module load) so tests can stub CLAUDE_CODE_ENTRYPOINT.
 const defaultTeamCliAgentType = () => getHostCliType();
+const PROVIDER_ERROR_HINTS = {
+    grok_not_signed_in: 'The grok CLI is not signed in for the worker shell. Run `grok login` (or set XAI_API_KEY in your login shell), '
+        + 'then run omg team again.',
+    grok_model_unavailable: 'The grok CLI rejected the worker model. List valid ids with `grok models`, then fix the grok model '
+        + '(team.roleRouting, externalModels.defaults.grokModel, OMC_EXTERNAL_MODELS_DEFAULT_GROK_MODEL, or OMC_GROK_DEFAULT_MODEL).',
+};
+function printProviderErrorHints(codes) {
+    for (const code of new Set(codes)) {
+        const hint = code ? PROVIDER_ERROR_HINTS[code] : undefined;
+        if (hint)
+            console.error(hint);
+    }
+}
 const TEAM_HELP = `
 Usage: omg team [N:agent-type[:role]] [--new-window] [--auto-merge] [--no-decompose] [--transport sdk|pane|auto] "<task description>"
        omg team [N:agent-type[:role]] --task "<task description>"
@@ -736,19 +749,27 @@ async function handleTeamStart(parsed, cwd) {
     const tasks = buildTeamLaunchTasks(parsed, decomposition, effectiveWorkerCount);
     const launchTeamName = resolveAvailableTeamName(parsed.teamName, cwd);
     const rolePromptOptions = await collectStartRolePromptOptions(parsed);
-    const runtime = await startTeamV2({
-        teamName: launchTeamName,
-        workerCount: effectiveWorkerCount,
-        agentTypes: parsed.agentTypes.slice(0, effectiveWorkerCount),
-        tasks,
-        cwd,
-        newWindow: parsed.newWindow,
-        workerRoles: parsed.workerSpecs.map((spec) => spec.role ?? spec.agentType),
-        ...rolePromptOptions,
-        ...(parsed.autoMerge ? { autoMerge: true } : {}),
-        ...(parsed.transport ? { transport: parsed.transport } : {}),
-        defaultTransport: 'auto',
-    });
+    let runtime;
+    try {
+        runtime = await startTeamV2({
+            teamName: launchTeamName,
+            workerCount: effectiveWorkerCount,
+            agentTypes: parsed.agentTypes.slice(0, effectiveWorkerCount),
+            tasks,
+            cwd,
+            newWindow: parsed.newWindow,
+            workerRoles: parsed.workerSpecs.map((spec) => spec.role ?? spec.agentType),
+            ...rolePromptOptions,
+            ...(parsed.autoMerge ? { autoMerge: true } : {}),
+            ...(parsed.transport ? { transport: parsed.transport } : {}),
+            defaultTransport: 'auto',
+        });
+    }
+    catch (error) {
+        // A provider that exits before it reports started aborts the start; its error names a fixed code.
+        printProviderErrorHints([/\bprovider_error=([a-z0-9_]+)/.exec(String(error?.message ?? error))?.[1]]);
+        throw error;
+    }
     const uniqueTypes = [...new Set(parsed.agentTypes)].join(',');
     const startupFailures = runtime.startupFailures ?? [];
     const ok = startupFailures.length === 0;
@@ -780,7 +801,15 @@ async function handleTeamStart(parsed, cwd) {
         console.error(`agent_type: ${uniqueTypes}`);
         for (const failure of startupFailures) {
             const claimError = failure.claimError ? ` claim_error=${failure.claimError}` : '';
-            console.error(`startup_failure worker=${failure.worker} reason=${failure.reason}${claimError}`);
+            const providerError = failure.providerError ? ` provider_error=${failure.providerError}` : '';
+            console.error(`startup_failure worker=${failure.worker} reason=${failure.reason}${claimError}${providerError}`);
+        }
+        printProviderErrorHints(startupFailures.map(failure => failure.providerError));
+        if (startupFailures.some(failure => /(?:claude_bypass_permissions_consent_required|claude_onboarding_required)$/.test(failure.reason))) {
+            console.error('Claude Code has first-run screens that omg team does not answer for you. '
+                + 'Run `claude --dangerously-skip-permissions` once in a terminal with the same COPILOT_HOME, '
+                + 'finish Claude Code\'s first-run setup, choose "Yes, I accept" on the Bypass Permissions warning, '
+                + 'exit Claude Code, then run omg team again.');
         }
         return;
     }

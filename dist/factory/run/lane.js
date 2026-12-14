@@ -115,6 +115,7 @@ export class CopilotLaneBackend {
             },
             remoteId: snap.jobId,
             error: snap.error,
+            ...(snap.sessionError ? { sessionError: snap.sessionError } : {}),
             notes: snap.notes ?? [],
             process: snap.runtime ? { pid: snap.runtime.pid, identity: snap.runtime.identity } : null,
             ...(snap.sandbox ? { sandbox: snap.sandbox } : {}),

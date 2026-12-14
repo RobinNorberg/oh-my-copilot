@@ -9,8 +9,8 @@ import { hardenWindowsExeSearch } from "../utils/windows-search.js";
 import { readStdin, writeStdinCache, readStdinCache, getContextPercent, getModelId, getEffortLevel, getModelName, getRateLimitsFromStdin, stabilizeContextPercent, getAiUsed, getCopilotContextPercent, getCopilotModelName, getCopilotTokenUsage, getSessionDurationMs, } from "./stdin.js";
 import { parseTranscript } from "./transcript.js";
 import { readCopilotEvents, resolveCopilotEventsPath } from "./copilot-events.js";
-import { readHudState, readHudConfig, getRunningTasks, writeHudState, initializeHUDState, } from "./state.js";
-import { readRalphStateForHud, readPrdStateForHud, readAutopilotStateForHud, } from "./omc-state.js";
+import { readHudState, readHudConfig, readHudConfigWithSettings, getRunningTasks, writeHudState, initializeHUDState, } from "./state.js";
+import { readRalphStateForHud, readPrdStateForHud, readAutopilotStateForHud, readJevStateForHud, } from "./omc-state.js";
 import { getUsage, getSubscriptionInfo } from "./usage-api.js";
 import { executeCustomProvider } from "./custom-rate-provider.js";
 import { render } from "./render.js";
@@ -26,7 +26,7 @@ import { estimatePayloadFromTranscriptPath } from "./payload-estimate.js";
 import { getRuntimePackageVersion } from "../lib/version.js";
 import { compareVersions, getOmcUpdateChannel } from "../features/auto-update.js";
 import { OMC_HUD_UNBUILT_VERSION_ENV } from "../lib/env-vars.js";
-import { resolveToWorktreeRoot, resolveTranscriptPath, withWorktreePathRenderScope, } from "../lib/worktree-paths.js";
+import { resolveSessionStatePaths, resolveToWorktreeRoot, resolveTranscriptPath, withWorktreePathRenderScope, } from "../lib/worktree-paths.js";
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from "fs";
 import { access, readFile } from "fs/promises";
 import { join, basename, dirname } from "path";
@@ -55,6 +55,18 @@ function extractSessionIdFromPath(transcriptPath) {
         return null;
     const match = transcriptPath.match(/([0-9a-f-]{36})(?:\.jsonl)?$/i);
     return match ? match[1] : null;
+}
+/**
+ * Checkpoint of the transcript call counts, session scoped when the session is
+ * known. Without a usable path the counts are rebuilt on every render.
+ */
+function getCallCountStatePath(cwd, sessionId) {
+    try {
+        return resolveSessionStatePaths("hud-call-counts", sessionId ?? undefined, cwd, { fileName: "hud-call-counts.json" }).effectiveWrite;
+    }
+    catch {
+        return undefined;
+    }
 }
 // The two sources round reset times differently (e.g. 17:59:59.924Z vs 18:00:00Z).
 const SAME_WINDOW_TOLERANCE_MS = 60 * 1000;
@@ -258,7 +270,8 @@ async function mainImpl(watchMode = false, skipInit = false) {
         const isCopilotHost = host === "copilot";
         // Read configuration (before transcript parsing so we can use staleTaskThresholdMinutes)
         // Clone to avoid mutating shared DEFAULT_HUD_CONFIG when applying runtime width detection
-        const config = { ...readHudConfig(host) };
+        const { config: loadedConfig, settings } = readHudConfigWithSettings(host);
+        const config = { ...loadedConfig };
         // Auto-detect terminal width if not explicitly configured (#1726)
         // Prefer live TTY columns (responds to resize) over static COLUMNS env var
         if (config.maxWidth === undefined) {
@@ -274,6 +287,11 @@ async function mainImpl(watchMode = false, skipInit = false) {
         }
         // Resolve worktree-mismatched transcript paths (issue #1094)
         const resolvedTranscriptPath = resolveTranscriptPath(stdin.transcript_path, cwd);
+        // Copilot's transcript_path is the session-state directory, so its session
+        // id comes from the payload; Claude keeps the transcript-path rule.
+        const currentSessionId = isCopilotHost && stdin.session_id
+            ? stdin.session_id
+            : extractSessionIdFromPath(resolvedTranscriptPath ?? stdin.transcript_path ?? "");
         // Parse transcript for agents and todos. Copilot has no transcript: its
         // session-state events.jsonl feeds the same fields.
         const copilotEvents = isCopilotHost
@@ -281,13 +299,9 @@ async function mainImpl(watchMode = false, skipInit = false) {
             : null;
         const transcriptData = copilotEvents ?? await parseTranscript(resolvedTranscriptPath, {
             staleTaskThresholdMinutes: config.staleTaskThresholdMinutes,
+            callCountStatePath: getCallCountStatePath(cwd, currentSessionId),
         });
         const copilotTokens = isCopilotHost ? getCopilotTokenUsage(stdin) : null;
-        // Copilot's transcript_path is the session-state directory, so its session
-        // id comes from the payload; Claude keeps the transcript-path rule.
-        const currentSessionId = isCopilotHost && stdin.session_id
-            ? stdin.session_id
-            : extractSessionIdFromPath(resolvedTranscriptPath ?? stdin.transcript_path ?? "");
         // Initialize HUD state (cleanup stale/orphaned tasks)
         // Must happen after cwd resolution so cleanup targets the correct project directory
         if (!skipInit) {
@@ -411,6 +425,7 @@ async function mainImpl(watchMode = false, skipInit = false) {
         const missionBoard = missionBoardEnabled
             ? await refreshMissionBoardState(cwd, config.missionBoard, currentSessionId ?? undefined)
             : null;
+        const jevState = config.elements.jev ? readJevStateForHud(process.env, Date.now(), settings) : null;
         const contextPercent = isCopilotHost
             ? getCopilotContextPercent(stdin)
             : getContextPercent(stdin);
@@ -483,7 +498,9 @@ async function mainImpl(watchMode = false, skipInit = false) {
             sessionSummary,
             lastToolName: transcriptData.lastToolName,
             recentTools: transcriptData.recentTools,
+            jevState,
             payloadEstimate,
+            sessionId: stdin.session_id,
             ...(copilotEvents
                 ? {
                     aiUsed: getAiUsed(stdin),

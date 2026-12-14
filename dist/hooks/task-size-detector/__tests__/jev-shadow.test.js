@@ -8,6 +8,7 @@ import { resetJevResolverState } from '../../jev/index.js';
 const ENV_KEYS = [
     'TYPESAFE_API_KEY',
     'OMC_JEV',
+    'OMC_JEV_PROFILE',
     'OMC_JEV_TIMEOUT_MS',
     'OMC_JEV_MAX_REQUESTS',
     'OMC_JEV_EXCERPT_CHARS',
@@ -72,7 +73,7 @@ describe('task-size-detector shadow judgment point', () => {
         const { fetchFn, calls } = stubFetch({ choice: 'medium', confidence: 0.6 });
         const result = await recordTaskSizeShadow(PROMPT, fetchFn);
         expect(result).toEqual({ answer: classifyTaskSize(PROMPT), source: 'twin', mode: 'shadow' });
-        expect(result.answer.size).toBe('large');
+        expect(result.answer?.size).toBe('large');
         const lines = await waitForLogLines(1);
         const entry = JSON.parse(lines[0]);
         expect(entry).toMatchObject({
@@ -94,7 +95,7 @@ describe('task-size-detector shadow judgment point', () => {
             source: 'twin',
             mode: 'off',
         });
-        expect(result.answer.size).toBe('large');
+        expect(result.answer?.size).toBe('large');
         expect(calls).toHaveLength(0);
         await expect(readFile(join(logDir, 'shadow.jsonl'), 'utf8')).rejects.toThrow();
     });
@@ -116,6 +117,33 @@ describe('task-size-detector shadow judgment point', () => {
         const entry = JSON.parse(lines[0]);
         expect(entry.state.prompt.length).toBeLessThanOrEqual(40);
         expect(PROMPT.startsWith(entry.state.prompt)).toBe(true);
+    });
+});
+describe('task-size-detector shadow judgment point in active mode', () => {
+    // PROMPT classifies as large; Jev's answer must decide the size, not the twin.
+    it.each([
+        ['small', 'small'],
+        ['medium', 'medium'],
+        ['large', 'large'],
+        ['huge', 'medium'],
+        ['constructor', 'medium'],
+    ])('maps the Jev choice %s to size %s', async (choice, size) => {
+        process.env.TYPESAFE_API_KEY = 'test-key-123';
+        process.env.OMC_JEV = 'task-size:active';
+        const { fetchFn } = stubFetch({ choice, confidence: 0.9 });
+        const result = await recordTaskSizeShadow(PROMPT, fetchFn);
+        expect(result.mode).toBe('active');
+        expect(result.answer?.size).toBe(size);
+    });
+    it.each([
+        ['a number', 42],
+        ['missing', undefined],
+    ])('rejects an answer whose choice is %s: the answer is undefined, so the caller keeps the classification', async (_label, choice) => {
+        process.env.TYPESAFE_API_KEY = 'test-key-123';
+        process.env.OMC_JEV = 'task-size:active';
+        const { fetchFn } = stubFetch(choice === undefined ? { confidence: 0.9 } : { choice, confidence: 0.9 });
+        const result = await recordTaskSizeShadow(PROMPT, fetchFn);
+        expect(result).toEqual({ answer: undefined, source: 'jev', mode: 'active' });
     });
 });
 //# sourceMappingURL=jev-shadow.test.js.map

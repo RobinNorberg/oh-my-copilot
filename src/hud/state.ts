@@ -349,15 +349,26 @@ export function getBackgroundTaskCount(state: OmcHudState | null): {
  * COPILOT_HOST_DROPPED). Without a host the result is the upstream config.
  */
 export function readHudConfig(host?: HudHost): HudConfig {
+  return readHudConfigWithSettings(host).config;
+}
+
+/**
+ * Read the HUD configuration and the settings.json object it comes from, in one read. The settings object is null
+ * when the file is missing or unreadable. It is returned beside the config, never inside it, so it is never written back.
+ */
+export function readHudConfigWithSettings(host?: HudHost): { config: HudConfig; settings: Record<string, unknown> | null } {
   const settingsFile = getSettingsFilePath();
   const legacyConfig = getLegacyHudConfig();
+  let settingsObject: Record<string, unknown> | null = null;
+  let config: HudConfig | null = null;
 
   if (existsSync(settingsFile)) {
     try {
       const content = readFileSync(settingsFile, "utf-8");
       const settings = JSON.parse(content) as { omcHud?: HudConfigInput };
+      settingsObject = settings;
       if (settings.omcHud) {
-        return mergeWithDefaults({
+        config = mergeWithDefaults({
           ...legacyConfig,
           ...settings.omcHud,
           elements: mergeElements(
@@ -393,11 +404,9 @@ export function readHudConfig(host?: HudHost): HudConfig {
     }
   }
 
-  if (legacyConfig) {
-    return mergeWithDefaults(legacyConfig, host);
-  }
-
-  return mergeWithDefaults({}, host);
+  if (config) return { config, settings: settingsObject };
+  if (legacyConfig) return { config: mergeWithDefaults(legacyConfig, host), settings: settingsObject };
+  return { config: mergeWithDefaults({}, host), settings: settingsObject };
 }
 
 /**

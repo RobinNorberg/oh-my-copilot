@@ -159,6 +159,7 @@ export type PollAutoStart = (o: {
     parsed: boolean;
     next: number | null;
     message: string;
+    gate?: string;
 }>;
 /** Null when there is budget headroom for one more run; otherwise why not. */
 export type PollBudget = (root: string) => string | null;
@@ -175,11 +176,14 @@ export declare function autoStartTimeoutMs(limits: FactoryRunLimits): number;
  * documents (src/cli/commands/factory.ts), which all carry `message` or
  * `error`. Anything else is not parsed.
  */
-export declare function parseRunNextOutcome(stdout: string): {
+export declare function parseRunNextOutcome(stdout: string): RunNextOutcome;
+/** One `omg factory run` child's outcome as its JSON stdout gives it; `gate`: the park's name when the run parked. */
+export interface RunNextOutcome {
     parsed: boolean;
     next: number | null;
     message: string;
-};
+    gate?: string;
+}
 export interface PollAutoStartOptions {
     /** The child's wall-clock limit (default autoStartTimeoutMs of DEFAULT_FACTORY_RUN_LIMITS). */
     timeoutMs?: (root: string) => number;

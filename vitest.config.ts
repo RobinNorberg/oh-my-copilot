@@ -67,13 +67,16 @@ export default defineConfig({
     // measured file duration (a Windows table on win32).
     sequence: { sequencer: DurationSequencer },
     setupFiles: ['src/__tests__/setup/clear-copilot-home.ts', 'src/__tests__/setup/stub-skill-list-probe.ts', 'src/__tests__/setup/stub-copilot-catalogue.ts'],
-    globalSetup: ['src/__tests__/setup/global-state-guard.ts'],
     // Test-only seams (for example the conditional-clear replacement hooks in
     // src/lib/mode-state-io.ts) run only when NODE_ENV is 'test'. Pin it so an
     // inherited NODE_ENV=production cannot silently disable them.
     env: {
       NODE_ENV: 'test',
     },
+    // Points HOME at a per-run directory so tests cannot write into the real
+    // ~/.omc or ~/.claude (#5089). The fork's state guard runs too (one key: a
+    // second globalSetup key would silently replace the first).
+    globalSetup: ['src/__tests__/setup/global-state-guard.ts', 'src/__tests__/helpers/home-isolation-global-setup.ts'],
 
     // Two projects partition the suite: every file belongs to exactly one, so
     // `npm test` and each CI shard still run it once.

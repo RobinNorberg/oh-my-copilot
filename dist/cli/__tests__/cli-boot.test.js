@@ -6,9 +6,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'child_process';
-import { readFileSync } from 'fs';
+import { mkdtempSync, readFileSync } from 'fs';
+import { tmpdir } from 'os';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { removeTempDir } from '../../__tests__/helpers/platform.js';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_ENTRY = join(__dirname, '../../../bridge/cli.cjs');
 const CLI_SOURCE = join(__dirname, '../index.ts');
@@ -78,6 +80,43 @@ describe('CLI runtime boot', () => {
             expect(output).not.toContain('cannot add command');
             expect(output).not.toContain('as already have command');
         }
+    });
+});
+// ---------------------------------------------------------------------------
+// fork: hook mode (`node bridge/cli.cjs --hook=<type>`) is the first argument only
+// ---------------------------------------------------------------------------
+describe('CLI hook mode routing', () => {
+    const env = () => {
+        const e = { ...process.env, NODE_NO_WARNINGS: '1' };
+        delete e.OMC_CLI_SKIP_PARSE;
+        return e;
+    };
+    it('--hook=persistent-mode as the first argument reaches the hooks bridge', async () => {
+        const cwd = mkdtempSync(join(tmpdir(), 'omg-cli-hook-mode-'));
+        try {
+            const result = execFileSync('node', [CLI_ENTRY, '--hook=persistent-mode'], {
+                cwd,
+                input: JSON.stringify({ hook_event_name: 'Stop', session_id: 'cli-boot-hook-mode', cwd }),
+                timeout: 30_000,
+                encoding: 'utf-8',
+                env: { ...env(), OMC_STATE_DIR: '' },
+                stdio: ['pipe', 'pipe', 'pipe'],
+            });
+            expect(JSON.parse(result.trim())).toMatchObject({ continue: true });
+        }
+        finally {
+            await removeTempDir(cwd);
+        }
+    });
+    it('a later --hook= argument stays with commander', () => {
+        const result = execFileSync('node', [CLI_ENTRY, '--version', '--hook=persistent-mode'], {
+            input: '{}',
+            timeout: 10_000,
+            encoding: 'utf-8',
+            env: env(),
+            stdio: ['pipe', 'pipe', 'pipe'],
+        });
+        expect(result.trim()).toMatch(/^\d+\.\d+\.\d+$/);
     });
 });
 //# sourceMappingURL=cli-boot.test.js.map

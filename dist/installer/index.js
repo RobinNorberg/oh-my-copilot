@@ -613,7 +613,10 @@ function pruneLegacyStandaloneHookScripts(log, activeStandaloneOmcHookFilenames 
 }
 function configureInstallerSettings(baseSettings, context) {
     let settings = { ...baseSettings };
-    {
+    if (context.options.skipHooks) {
+        context.log('  Skipping hooks (--skip-hooks)');
+    }
+    else {
         let existingHooks = { ...(settings.hooks || {}) };
         const enabledOmcPlugin = context.runningAsPlugin || isOmcPluginEnabledInSettings(settings);
         const pluginHandlesHooks = context.pluginProvidesHookFiles && enabledOmcPlugin;
@@ -2287,7 +2290,7 @@ export function install(options = {}) {
             if (shouldInstallBundledSkills && !existsSync(SKILLS_DIR)) {
                 mkdirSync(SKILLS_DIR, { recursive: true });
             }
-            if (!existsSync(HOOKS_DIR)) {
+            if (!options.skipHooks && !existsSync(HOOKS_DIR)) {
                 mkdirSync(HOOKS_DIR, { recursive: true });
             }
             // Install agents
@@ -2356,13 +2359,18 @@ export function install(options = {}) {
             // Skip when the plugin already provides hooks AND is enabled to prevent
             // duplicate firing (#2252). If the plugin is disabled, standalone scripts
             // are still needed for settings.json hook entries to work at runtime.
-            if (!(pluginProvidesHookFiles && enabledOmcPlugin)) {
+            if (options.skipHooks) {
+                log('Skipping hook scripts (--skip-hooks)');
+            }
+            else if (!(pluginProvidesHookFiles && enabledOmcPlugin)) {
                 ensureStandaloneHookScripts(log);
             }
             else {
                 log('Skipping standalone hook scripts (plugin-provided hooks are available)');
             }
-            result.hooksConfigured = true; // Will be set properly after consolidated settings.json write
+            if (!options.skipHooks) {
+                result.hooksConfigured = true; // Will be set properly after consolidated settings.json write
+            }
         }
         else {
             log('Skipping agent/command/hook files (managed by plugin system)');

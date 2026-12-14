@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { recordSimplifierTriggerShadow } from '../../code-simplifier/jev-shadow.js';
 import { applyLoopContinuationShadow } from '../../persistent-mode/jev-shadow.js';
 import { resetJevResolverState } from '../resolver.js';
-const ENV_KEYS = ['TYPESAFE_API_KEY', 'OMC_JEV', 'OMC_JEV_LOG_DIR', 'OMC_JEV_STATE_OMIT_IDS', 'OMC_JEV_LOG_CONTEXT', 'OMC_JEV_QUIET', 'OMC_JEV_ENDPOINT'];
+const ENV_KEYS = ['TYPESAFE_API_KEY', 'OMC_JEV', 'OMC_JEV_PROFILE', 'OMC_JEV_LOG_DIR', 'OMC_JEV_STATE_OMIT_IDS', 'OMC_JEV_LOG_CONTEXT', 'OMC_JEV_QUIET', 'OMC_JEV_ENDPOINT'];
 let logDir = '';
 const savedEnv = {};
 beforeEach(() => {

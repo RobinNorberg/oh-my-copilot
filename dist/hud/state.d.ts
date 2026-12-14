@@ -38,6 +38,14 @@ export declare function getBackgroundTaskCount(state: OmcHudState | null): {
  */
 export declare function readHudConfig(host?: HudHost): HudConfig;
 /**
+ * Read the HUD configuration and the settings.json object it comes from, in one read. The settings object is null
+ * when the file is missing or unreadable. It is returned beside the config, never inside it, so it is never written back.
+ */
+export declare function readHudConfigWithSettings(host?: HudHost): {
+    config: HudConfig;
+    settings: Record<string, unknown> | null;
+};
+/**
  * Write HUD configuration to ~/.claude/settings.json (omcHud key)
  */
 export declare function writeHudConfig(config: HudConfig): boolean;

@@ -18,6 +18,11 @@ export declare const omcToolsServer: {
     command: string;
     readonly args: string[];
 };
+/** Async callers share the same eagerly constructed ESM singleton. */
+export declare function getOmcToolsServer(): Promise<{
+    command: string;
+    readonly args: string[];
+}>;
 /**
  * Tool names in MCP format for allowedTools configuration.
  * Only includes tools that are enabled (not disabled via OMC_DISABLE_TOOLS).
@@ -37,6 +42,7 @@ interface ToolNameFilterOptions {
     includeSharedMemory?: boolean;
     includeDeepinit?: boolean;
     includeWiki?: boolean;
+    includeTaskList?: boolean;
 }
 /**
  * Get tool names filtered by category.

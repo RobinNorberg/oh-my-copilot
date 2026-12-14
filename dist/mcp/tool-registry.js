@@ -28,6 +28,7 @@ import { wikiTools } from '../tools/wiki-tools.js';
 import { hostSmokeTool } from '../tools/host-smoke-tool.js';
 import { copilotRunTools } from '../tools/copilot-run-tools.js';
 import { skillsTools } from '../tools/skills-tools.js';
+import { taskListTool } from '../tools/task-list-tools.js';
 import { TOOL_CATEGORIES } from '../constants/index.js';
 import { filterDisabledTools, tagCategory } from './disable-tools.js';
 import { z } from 'zod';
@@ -46,6 +47,10 @@ export const allTools = [
     ...tagCategory(skillsTools, TOOL_CATEGORIES.SKILLS),
     { ...hostSmokeTool, category: TOOL_CATEGORIES.SMOKE },
     ...tagCategory(copilotRunTools, TOOL_CATEGORIES.COPILOT_RUN),
+    // Opt-in: the task-list tool is registered only when OMC_TASK_LIST=1 is set when the server starts.
+    ...(process.env.OMC_TASK_LIST === '1'
+        ? [{ ...taskListTool, category: TOOL_CATEGORIES.TASK_LIST }]
+        : []),
 ];
 /** Tools currently enabled for standalone ListTools after OMC_DISABLE_TOOLS filtering. */
 export function getEnabledTools(envValue) {
@@ -106,6 +111,10 @@ function zodTypeToJsonSchema(zodType) {
     const description = zodType.description;
     if (description) {
         result.description = description;
+    }
+    if (zodType instanceof z.ZodUnknown) {
+        // A schema without validation keywords accepts any JSON value.
+        return result;
     }
     if (zodType instanceof z.ZodString) {
         result.type = 'string';

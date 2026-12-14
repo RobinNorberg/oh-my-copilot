@@ -135,6 +135,7 @@ import { isLocalBranchName, localCheckRecordPath, LOCAL_GATE_CHECK, LOCAL_REMOTE
 import { getGlobalOmcStatePath } from '../../utils/paths.js';
 import { isProcessAlive, isProcessIdentityLive, terminateOwnedProcessTree } from '../../platform/process-utils.js';
 import { isTerminalLaneState, LaneLostError, type LaneBackend, type LaneProcess, type LaneProfile, type LaneResult } from './lane.js';
+import { describeSessionError } from '../../copilot-run/session-error.js';
 import { jobRefProblem } from '../../copilot-run/job.js';
 import { secretShapeKinds } from '../heal/sanitize.js';
 import { CI_TREE_PATHS, commitLaneWork, conflictFixStart, LANE_DECLINED, LANE_PROTECTED_PATHS, laneCommitMessage, laneDecline, pathGlobMatches, type SecretFinding } from './lane-commit.js';
@@ -178,6 +179,7 @@ import {
   GATE_DETAIL_MAX_CHARS,
   shipVerdictHash,
   TERMINAL_FACTORY_PHASES,
+  QUOTA_EXCEEDED_GATE,
   factoryBranch,
   trackerStageOf,
   updateFactoryState,
@@ -999,6 +1001,36 @@ function sandboxPark(result: LaneResult): { name: 'sandbox-unavailable' | 'sandb
   if (s.mode === 'refused') return { name: 'sandbox-unavailable', reason: result.error ?? s.reason ?? 'the sandbox is not confirmed' };
   if ((s.unsandboxedCalls > 0 || s.stateEscaped) && s.mode !== 'detect-only') return { name: 'sandbox-escaped', reason: result.error ?? s.stateEscaped ?? `${s.unsandboxedCalls} call(s) ran outside the sandbox` };
   return null;
+}
+
+/**
+ * The quota park's reason for a lane that failed on the Copilot quota, or
+ * null: a retry would fail the same way until the quota resets, so the lane
+ * parks at once and uses no retry. The rerun after the reset runs the same
+ * step again with a new lane. Only a lane that did not complete: a session
+ * error never turns a completed lane into a park.
+ */
+function quotaPark(result: LaneResult, kind: FactoryLaneKind, laneId: string, resume: string): string | null {
+  const e = result.sessionError;
+  if (e?.kind !== 'quota' || result.state === 'completed') return null;
+  const reset = e.resetDate ? ` The quota resets at ${e.resetDate}.` : '';
+  return `${kind} lane ${laneId}: the Copilot quota is exhausted (${describeSessionError(e)}); nothing was committed or pushed${laneChangesUncommitted(result, kind)}, and the lane was not retried.${reset} Rerun ${resume} after the reset: the ${kind} step runs again from the start with a new lane`;
+}
+
+/**
+ * For a write lane that failed on a session error after it changed files:
+ * `; the lane's changes (N files: a, b, ...) were not committed and stay in its worktree <path>`.
+ * The engine commits only a completed lane's work and removes no failed lane's
+ * worktree (both layouts keep it); the rerun starts the step over with a new
+ * lane in a new worktree, so it does not use them.
+ */
+function laneChangesUncommitted(result: LaneResult, kind: FactoryLaneKind): string {
+  if (kind === 'review' || !result.changes) return '';
+  const files = [...new Set([...result.changes.changedFiles, ...result.changes.untrackedFiles])];
+  if (files.length === 0) return '';
+  const shown = files.slice(0, 5).join(', ');
+  const where = result.worktree ? ` and stay in its worktree ${result.worktree}` : '';
+  return `; the lane's changes (${files.length} file${files.length === 1 ? '' : 's'}: ${shown}${files.length > 5 ? ', ...' : ''}) were not committed${where}`;
 }
 
 /**
@@ -3195,7 +3227,12 @@ class FactoryEngine {
       this.gate(sandbox.name, `${lane.kind} lane ${lane.id}: ${sandbox.reason}; nothing was pushed`);
       return;
     }
-    if (result.state !== 'completed') return this.laneFailed(key, lane.kind, `lane ${lane.id} ended ${result.state}${result.error ? `: ${result.error}` : ''}`);
+    const quota = quotaPark(result, lane.kind, lane.id, this.resume);
+    if (quota) return this.gate(QUOTA_EXCEEDED_GATE, quota);
+    if (result.state !== 'completed') {
+      const lost = result.sessionError ? laneChangesUncommitted(result, lane.kind) : '';
+      return this.laneFailed(key, lane.kind, `lane ${lane.id} ended ${result.state}${result.error ? `: ${result.error}` : ''}${lost}`);
+    }
     if (result.sandbox?.mode === 'detect-only') {
       this.o.warn?.(`omg factory run: ${lane.kind} lane ${lane.id} ran without an OS sandbox (writeUnsandboxed "detect-only"${result.sandbox.reason ? `: ${result.sandbox.reason}` : ''})`);
     }
@@ -3694,6 +3731,11 @@ class FactoryEngine {
       this.markVerdict(lane.id, 'invalid', sandbox.name);
       this.gate(sandbox.name, `review lane ${lane.id}: ${sandbox.reason}`);
       return;
+    }
+    const quota = quotaPark(result, 'review', lane.id, this.resume);
+    if (quota) {
+      this.markVerdict(lane.id, 'invalid', QUOTA_EXCEEDED_GATE);
+      return this.gate(QUOTA_EXCEEDED_GATE, quota);
     }
     if (result.state !== 'completed') {
       this.markVerdict(lane.id, 'invalid', `lane ended ${result.state}`);

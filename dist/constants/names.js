@@ -31,6 +31,7 @@ export const TOOL_CATEGORIES = {
     WIKI: 'wiki',
     SMOKE: 'smoke',
     COPILOT_RUN: 'copilot-run',
+    TASK_LIST: 'task-list',
 };
 // Hook event names
 export const HOOK_EVENTS = {

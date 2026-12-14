@@ -111,6 +111,9 @@ export declare const TeamPaths: {
     readonly recoveryResultByTeam: (workspaceHash: string, teamName: string, recoveryId: string) => string;
     readonly recoveryFinalIndexLock: (workspaceHash: string, teamName: string, recoveryId: string) => string;
     readonly scalingRollbackFailure: (teamName: string, recordedAt: number) => string;
+    readonly recoveryPaneRollbackFailures: (teamName: string, recoveryId: string) => string;
+    readonly recoveryPaneSplits: (teamName: string, recoveryId: string) => string;
+    readonly recoveryPaneSplit: (teamName: string, recoveryId: string, paneAttemptId: string) => string;
     readonly recoveryPaneRollbackFailure: (teamName: string, recoveryId: string, paneAttemptId: string, recordedAt: number) => string;
     readonly recoveryAuditIndex: () => string;
 };
@@ -158,29 +161,4 @@ export declare function teamWorkspaceHash(cwd: string, teamName: string): string
 export declare function assertTeamStatePathSafe(cwd: string, path: string): Promise<void>;
 /** Synchronous preflight variant used before acquiring a lifecycle lock. */
 export declare function assertTeamStatePathSafeSync(cwd: string, path: string): void;
-/**
- * Canonical task storage path builder.
- *
- * All task files live at:
- *   {cwd}/.omg/state/team/{teamName}/tasks/task-{taskId}.json
- *
- * When taskId is omitted, returns the tasks directory:
- *   {cwd}/.omg/state/team/{teamName}/tasks/
- *
- * Use this as the single source of truth for task file locations.
- * New writes always use this canonical path.
- */
-export declare function getTaskStoragePath(cwd: string, teamName: string, taskId?: string): string;
-/**
- * Legacy task storage path builder (deprecated).
- *
- * Old location: ~/.copilot/tasks/{teamName}/{taskId}.json
- *
- * Used only by the compatibility shim in task-file-ops.ts to check
- * for data written by older versions during reads. New code must not
- * write to this path.
- *
- * @deprecated Use getTaskStoragePath instead.
- */
-export declare function getLegacyTaskStoragePath(claudeConfigDir: string, teamName: string, taskId?: string): string;
 //# sourceMappingURL=state-paths.d.ts.map

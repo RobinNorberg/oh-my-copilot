@@ -320,7 +320,14 @@ export function parseRunNextOutcome(stdout) {
     const text = typeof o.message === 'string' ? o.message : typeof o.error === 'string' ? o.error : undefined;
     if (text === undefined)
         return { parsed: false, next: null, message: 'no outcome on stdout' };
-    return { parsed: true, next: Number.isSafeInteger(o.next) && o.next > 0 ? o.next : null, message: text };
+    // The park's gate name (a run that parked), only as a plain gate token.
+    const gate = o.gate && typeof o.gate === 'object' ? o.gate.name : undefined;
+    return {
+        parsed: true,
+        next: Number.isSafeInteger(o.next) && o.next > 0 ? o.next : null,
+        message: text,
+        ...(typeof gate === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(gate) ? { gate } : {}),
+    };
 }
 /**
  * The production auto-start: a child `omg factory run --next --json` (the

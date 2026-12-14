@@ -4,8 +4,31 @@ import type { LoadedSdk, SdkSessionConfig, SpawnedStdioOptions } from '../../smo
  * `idle`: answers and idles, changes nothing. `commit`: commits a file in the worktree first. `hang`: never idles.
  * `sandbox-off`: reports the session's sandbox opted out (`session.sandbox_state_changed`) mid-turn, then answers and idles.
  * `sandbox-weakened`: reports the session's sandbox still enabled but with outbound network allowed mid-turn, then answers and idles.
+ * `quota`: the first model call fails with HTTP 402 (the runtime's model.call_failure with quotaSnapshots, model.turn_failed,
+ * session.error errorType "quota"), then idles with no usage and no message, as a session on an exhausted quota does.
+ * `error-recovered`: a rate-limit session.error in turn 0, then a root turn 1 whose model call succeeds (usage, message) and idle.
+ * `subagent-after-quota`: `quota`, then a sub-agent's turn and successful call (envelope agentId) before idle.
+ * `log-error`: answers, then a timeline session.error (errorType mcp, no turnId, no status) before idle.
+ * `error-retried`: a rate-limit session.error in turn 0, then the runtime's retry in the same turn succeeds (root usage, message, no new turn) and idle.
+ * `teardown-error`: answers and idles; a quota session.error arrives while the session disconnects.
+ * `quota-teardown-error`: `quota`, then another raw quota session.error arrives while the session disconnects.
  */
-export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened';
+export type FakeBehavior = 'idle' | 'commit' | 'hang' | 'sandbox-off' | 'sandbox-weakened' | 'quota' | 'error-recovered' | 'error-retried' | 'subagent-after-quota' | 'log-error' | 'teardown-error' | 'quota-teardown-error';
+/** The quota snapshots a 402 model call failure carries (the shape the runtime emitted; values are examples). */
+export declare const QUOTA_SNAPSHOTS: {
+    chat: {
+        isUnlimitedEntitlement: boolean;
+        remainingPercentage: number;
+        resetDate: string;
+    };
+    premium_interactions: {
+        isUnlimitedEntitlement: boolean;
+        entitlementRequests: number;
+        usedRequests: number;
+        remainingPercentage: number;
+        resetDate: string;
+    };
+};
 /**
  * The fake runtime's sandbox: `supported` (default) confirms it; `unsupported`
  * reports no host support; `blocked` reports enforcement blocked;

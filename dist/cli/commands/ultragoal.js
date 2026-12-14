@@ -56,6 +56,9 @@ GitHub Copilot CLI (no Claude /goal):
   going until goal-evidence has filled every slot (or the user cancels). On Copilot,
   checkpoint and record-review-blockers use the record as the goal snapshot when
   --claude-goal-json is omitted.
+Environment:
+  OMC_ULTRAGOAL_MAX_CANDIDATES=<n>  create-goals without --goal refuses a brief whose loose
+    list yields more than <n> goals (unset or 0: no limit). Explicit --goal values are not limited.
 `;
 function hasFlag(args, flag) {
     return args.includes(flag);

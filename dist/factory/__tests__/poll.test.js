@@ -896,6 +896,10 @@ describe('omg factory poll: factory.intake.autoStart', () => {
         expect(parseRunNextOutcome(factoryRunJson.outcome(outcome, 7))).toEqual({ parsed: true, next: 7, message: 'parked at awaiting-human: merge' });
         expect(parseRunNextOutcome(factoryRunJson.nothingRunnable({ runnable: 0, 'needs-plan': 1, blocked: 2 }))).toEqual({ parsed: true, next: null, message: 'nothing runnable' });
         expect(parseRunNextOutcome(factoryRunJson.error('--next needs the forge config (omg factory setup)'))).toEqual({ parsed: true, next: null, message: '--next needs the forge config (omg factory setup)' });
+        // A parked run's gate name rides along (only as a plain token).
+        const parked = { exitCode: 4, phase: state.phase, state, gate: { name: 'quota-exceeded', reason: 'r', at: 'x' }, message: 'awaiting-human: quota-exceeded: r' };
+        expect(parseRunNextOutcome(factoryRunJson.outcome(parked, 7))).toEqual({ parsed: true, next: 7, message: 'awaiting-human: quota-exceeded: r', gate: 'quota-exceeded' });
+        expect(parseRunNextOutcome(JSON.stringify({ message: 'm', gate: { name: 'Bad Gate\u001b' } }))).toEqual({ parsed: true, next: null, message: 'm' });
         // Truncated or foreign stdout is not an outcome.
         expect(parseRunNextOutcome(factoryRunJson.outcome(outcome, 7).slice(0, 40)).parsed).toBe(false);
         expect(parseRunNextOutcome('')).toEqual({ parsed: false, next: null, message: 'no outcome on stdout' });

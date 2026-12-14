@@ -45,6 +45,7 @@ import { type LoadedSdk } from '../smoke/copilot-sdk-driver.js';
 import { hostGitHardeningArgs } from '../team/git-worktree.js';
 import { type SdkPermissionRequest } from '../team/sdk-policy.js';
 import { type CopilotRunSandboxState, type SandboxScope, type SandboxSettings } from './sandbox.js';
+import { type CopilotRunSessionError } from './session-error.js';
 export declare const DEFAULT_TIMEOUT_MS: number;
 export declare const MAX_TIMEOUT_MS: number;
 export declare const DEFAULT_MAX_CREDITS = 30;
@@ -300,6 +301,8 @@ export type CopilotRunSnapshot = {
     sessionId: string | null;
     finalText: string | null;
     error: string | null;
+    /** The runtime `session.error` the session ended on (no model call succeeded after it); the job is then `failed`. */
+    sessionError?: CopilotRunSessionError;
     usage: {
         premiumRequests: number;
         credits: number;

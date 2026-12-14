@@ -1,4 +1,5 @@
 import type { CopilotRunSandboxState } from '../../../copilot-run/sandbox.js';
+import type { CopilotRunSessionError } from '../../../copilot-run/session-error.js';
 /** A write lane's record on a host that confirmed the sandbox, with the default writeNetwork. */
 export declare const ENFORCED_SANDBOX: CopilotRunSandboxState;
 import { gitIn } from '../../../copilot-run/__tests__/fake-sdk.js';
@@ -33,6 +34,8 @@ export interface LaneOutcome {
     model?: string;
     /** The result carries no change summary (git could not tell). */
     noChanges?: boolean;
+    /** The runtime error the session ended on (copilot_run snapshot.sessionError). */
+    sessionError?: CopilotRunSessionError;
 }
 /** A script may be async (a lane that awaits its beforeSandboxedSession). */
 export type LaneScript = (ctx: LaneCtx) => LaneOutcome | void | Promise<LaneOutcome | void>;
@@ -92,6 +95,9 @@ export declare class FakeProcesses implements LaneProcessOps {
 /** Lane scripts. A write lane leaves its change uncommitted: the engine commits it (lane-commit.ts). */
 export declare const commitFile: (path: string, content?: string, credits?: number) => LaneScript;
 export declare const noCommit: LaneScript;
+/** A lane whose session failed on the exhausted Copilot quota (HTTP 402) before any model turn: what copilot_run reports. */
+export declare const QUOTA_RESET = "2026-12-01T00:00:00.000Z";
+export declare const quotaLane: LaneScript;
 export declare function verdictBlock(verdict: 'approve' | 'request-changes', sha: string, findings?: unknown[], notes?: string): string;
 /** A review lane answering for the sha it was started at; `tamper` runs in the lane first. */
 export declare const review: (verdict: "approve" | "request-changes", findings?: unknown[], tamper?: (ctx: LaneCtx) => void) => LaneScript;

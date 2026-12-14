@@ -48,6 +48,8 @@ export interface InstallOptions {
     verbose?: boolean;
     skipCopilotCheck?: boolean;
     forceHooks?: boolean;
+    /** Leave hooks alone: no hook scripts are written and settings.json hooks are not touched. */
+    skipHooks?: boolean;
     refreshHooksInPlugin?: boolean;
     skipHud?: boolean;
     noPlugin?: boolean;

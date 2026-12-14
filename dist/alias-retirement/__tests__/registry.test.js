@@ -91,10 +91,10 @@ describe('alias-retirement registry', () => {
         // Raised 99 -> 100 canonical when the fork's factory-attention skill shipped
         // as a real skill directory; an addition, not a retirement.
         const all = createBuiltinSkills();
-        expect(all).toHaveLength(102);
+        expect(all).toHaveLength(103);
         const canonical = all.filter((s) => !s.aliasOf);
         const aliases = all.filter((s) => !!s.aliasOf);
-        expect(canonical).toHaveLength(100);
+        expect(canonical).toHaveLength(101);
         expect(aliases).toHaveLength(2);
         expect(aliases.map((s) => s.name).sort()).toEqual(['cancel-ralph', 'psm'].sort());
     });

@@ -89,6 +89,7 @@ export class FakeLanes {
             usage: { premiumRequests: terminal ? 1 : 0, credits: terminal ? (o.credits ?? 5) : 0, source: 'measured', detail: '' },
             remoteId,
             error: o.error ?? null,
+            ...(terminal && o.sessionError ? { sessionError: o.sessionError } : {}),
             ...(terminal && o.model ? { model: o.model } : {}),
             notes: [],
             process: fakeProcess(remoteId),
@@ -173,6 +174,14 @@ export const commitFile = (path, content = 'work\n', credits = 5) => ({ worktree
     return { finalText: `Changed ${path}.`, credits };
 };
 export const noCommit = () => ({ finalText: 'Nothing to do.' });
+/** A lane whose session failed on the exhausted Copilot quota (HTTP 402) before any model turn: what copilot_run reports. */
+export const QUOTA_RESET = '2026-12-01T00:00:00.000Z';
+export const quotaLane = () => ({
+    state: 'failed',
+    credits: 0,
+    error: 'Copilot quota exhausted (HTTP 402 quota_exceeded): You have exceeded your monthly quota',
+    sessionError: { kind: 'quota', errorType: 'quota', message: 'You have exceeded your monthly quota', statusCode: 402, errorCode: 'quota_exceeded', resetDate: QUOTA_RESET },
+});
 export function verdictBlock(verdict, sha, findings = [], notes = '') {
     return `Reviewed.\n\n\`\`\`json\n${JSON.stringify({ verdict, sha, findings, notes })}\n\`\`\`\n`;
 }
