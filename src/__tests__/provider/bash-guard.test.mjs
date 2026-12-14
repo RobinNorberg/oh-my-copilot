@@ -82,6 +82,44 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
     expect({ passed: yes.filter((c) => !denied(respond(c))), blocked: no.filter((c) => respond(c) !== null) }).toEqual({ passed: [], blocked: [] });
   });
 
+  it('(11e) the CLI rule is an allowlist: only team api <worker verb> and the information options pass, under every name, entry file, launcher, wrapper and Windows spelling; the refusal comes from the CLI rule itself', () => {
+    const R = String.raw;
+    const CLI_REASON = /^starting claude and its wrappers \((?:the CLI of this package|omg ask\)|an entry file of this package)/;
+    const why = (c) => guard.reason(c, guard.guardConfig(ENV));
+    const refused = [
+      // root options and subcommands that start the host CLI, sessions or workers
+      'omg --notify false', 'omg -p hello', 'omg hello', 'omg --plugin-dir . -p hi', 'CLAUDECODE= omg --notify false', 'omg intake run x', 'omg intake run x --host-bin=/opt/bin/claude', 'omg intake run x --host-bin /opt/bin/claude',
+      'omg interop', 'omg autoresearch x', 'omg ralph x', 'omg autopilot x', 'omg ralphthon x', 'omg factory run 1', 'omg smoke copilot --tier 1', 'omg run x', 'omg graph run x', 'omg teleport x', 'omg test-prompt x',
+      'omg launch', 'omg', 'omg team 1:claude:executor x', 'omg team status x', 'omg team --help', 'omg team api --help', 'omg team api start --input {}', 'omg team api list-tasks --input {} --json', 'omg --verbose team api claim-task --input {}',
+      'omg TEAM api claim-task --input {}', 'omg team api CLAIM-TASK --input {}', 'omg help team', 'omg version', 'omg doctor', 'omg ask claude hi', 'omc ask claude hi', 'omg-cli wiki add x',
+      // entry files, normalised paths, a bare name joined to the directory the command enters
+      'node dist/cli/index.js team x', 'node dist/cli/index.js ask claude hi', 'tsx src/cli/index.ts team x', 'npx tsx src/cli/index.ts team x', 'node bridge/./cli.cjs team x', 'node bridge//cli.cjs team x', 'node ./bridge/../bridge/cli.cjs team x',
+      'cd bridge && node ./cli.cjs team x', 'cd bridge && node cli.cjs team x', 'cd /opt/pkg/bridge; node cli.cjs team x', 'cd dist/cli && node index.js team x',
+      'node bridge/runtime-cli.cjs', 'node bridge/runtime-cli.cjs --help', 'node bridge/team-mcp.cjs', 'node bridge/mcp-server.cjs', 'bash bridge/run-mcp-server.sh', './bridge/run-mcp-server.sh', 'node dist/team/runtime-cli.js', 'node dist/mcp/team-server.js',
+      'node dist/mcp/standalone-server.js', 'tsx src/team/runtime-cli.ts', 'npx tsx src/mcp/team-server.ts', 'cd bridge && node runtime-cli.cjs',
+      // launchers: an option with a separate argument, workspaces, corepack, the npm: specifier, a packed tarball
+      'node --title t bridge/cli.cjs team x', 'node --input-type module bridge/cli.cjs team x', 'node --inspect-port 0 bridge/cli.cjs team x', 'node --stack-size 999 bridge/cli.cjs team x', 'node --env-file cfg bridge/cli.cjs team x',
+      'pnpm --filter pkg exec omg team x', 'pnpm -F pkg exec omg team x', 'pnpm --dir d exec omg team x', 'yarn workspace w omg team x', 'yarn --cwd d omg team x', 'corepack pnpm exec omg team x', 'corepack yarn omg team x', 'deno run -A npm:oh-my-copilot team x',
+      'npx ./oh-my-copilot-5.33.1.tgz team x', 'npx oh-my-copilot-5.33.1.tgz ask claude hi', 'npx --yes oh-my-copilot team x', 'npm -g exec omg team x', 'bun run omg team x', 'bunx --bun omg team x',
+      // wrappers
+      'time -p omg team x', 'command -p omg team x', 'exec -a foo omg team x', 'flock /tmp/l omg team x', 'flock -w 5 /tmp/l omg team x', 'flock /tmp/l -c "omg team x"', 'time omg team x', 'command omg team x',
+      // Windows spellings
+      R`"C:\tools\omg.cmd" team x`, R`'C:\tools\omg.cmd' team x`, R`C:\tools\omg.cmd team x`, R`"\\server\share\omg.cmd" team x`, 'omg. team x', 'omg.cmd. team x', '"omg " team x', R`"C:\tools\oh-my-copilot.cmd" ask claude hi`, R`node "C:\pkg\bridge\cli.cjs" team x`,
+    ];
+    const verbs = ['claim-task', 'transition-task-status', 'mailbox-list', 'mailbox-mark-delivered', 'read-task', 'release-task-claim', 'renew-task-claim', 'send-message', 'write-task-checkpoint'];
+    const families = ['omg', 'omc', 'omg-cli', 'omc-cli', 'oh-my-copilot', 'oh-my-claudecode', 'node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs', 'node bin/oh-my-copilot.js'];
+    const passed = [
+      ...families.flatMap((f) => verbs.map((v) => `${f} team api ${v} --input '{"team_name":"t"}' --json`)),
+      'omg --help', 'omg -h', 'omg -V', 'omg --version', 'oh-my-copilot --version', 'omc-cli -h', 'node bridge/cli.cjs --help', 'npx omg --version', 'npx oh-my-copilot --help',
+      'npm install oh-my-copilot', 'npm i -D oh-my-copilot', 'pnpm add oh-my-copilot', 'npm view oh-my-copilot version', 'npm ls oh-my-copilot', 'npm -g ls oh-my-copilot', 'npx eslint bridge/cli.cjs', 'npx --yes eslint bridge/cli.cjs',
+      'npx prettier --check bin/oh-my-copilot.js', 'npx vitest run src/cli', 'node --check bridge/cli.cjs', 'node -c bridge/cli.cjs', 'node scripts/x.mjs bridge/cli.cjs', 'node cli.cjs', 'node ./cli.cjs', 'node cli.cjs build', 'node index.js',
+      'cat bridge/cli.cjs', 'cat bridge/runtime-cli.cjs', 'rg main bridge/team-mcp.cjs', 'npx eslint bridge/runtime-cli.cjs', 'wc -l dist/cli/index.js', 'node bridge/team.js', 'node dist/cli/team.js', 'command -v omg', 'which omg', 'npm run build',
+      'npm install ./oh-my-copilot-5.33.1.tgz', 'echo omg team', 'git commit -m "omg team"', 'grep -r "omg ask" .', 'ls bin/oh-my-copilot.js', 'npx tsc --noEmit', 'cd bridge && ls', 'cd bridge && cat cli.cjs',
+    ];
+    expect({ notCliRule: refused.map((c) => [c, why(c)]).filter(([, r]) => !CLI_REASON.test(r ?? '')), blocked: passed.map((c) => [c, why(c)]).filter(([, r]) => r !== null) }).toEqual({ notCliRule: [], blocked: [] });
+    expect(why('omg --notify false')).toContain('the one form a worker may run is omg team api <verb>');
+  });
+
   it('(11b) the allowed list holds the advisor command, an entry of it unblocks a command, and claude and the wrapper stay blocked', () => {
     const config = guard.guardConfig(ENV);
     expect([...config.allowed]).toEqual(['provider-advisor']);
