@@ -155,10 +155,54 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
   it('(11e4) the CLI rule stays linear: 16 KB of cd, quoted pipes, launchers and entry names answer well inside the 10 s limit of the hook', () => {
     const fill = (unit, n = 16384) => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
     const inputs = [fill('cd a;'), fill('cd a;', 8192) + 'node' + fill(' x', 8188), fill('cd a;', 8190) + '\\ node' + fill(' x', 8188), fill('cd a\\b;', 8192) + 'node' + fill(' index.js', 8180),
-      fill('rg "a|omg" '), 'omg ' + fill('"" '), fill('npx '), 'npx' + fill(' --prefix d', 12000) + fill(' cli.cjs', 4370), 'pnpm' + fill(' -w x'), fill('flock -n 9 ')];
+      fill('rg "a|omg" '), 'omg ' + fill('"" '), fill('npx '), 'npx' + fill(' --prefix d', 12000) + fill(' cli.cjs', 4370), 'pnpm' + fill(' -w x'), fill('flock -n 9 '),
+      // 32 distinct directories, then about 1300 -r cli.cjs options: the join of an entry name is decided once per word
+      Array.from({ length: 32 }, (_, i) => `cd ${`d${i}/`.repeat(10).slice(0, 40)};`).join('') + 'node' + fill(' -r cli.cjs', 14800) + ' x.mjs',
+      Array.from({ length: 32 }, (_, i) => `cd ${`d${i}/`.repeat(10).slice(0, 40)};`).join('') + 'echo a\\b; node' + fill(' -r cli.cjs', 14780) + ' x.mjs',
+      // the pure search check and the shell bodies
+      'rg "' + fill('a|omg ', 16000) + '" src', fill('rg "a|omg" x ; ', 16370) + 'rg x', fill('grep "omg|x" f | ', 16370) + 'grep x', 'echo' + fill(' "a|omg"', 16370), 'rg' + fill(' --pr', 16370) + ' x',
+      fill('cd a ; ', 16360) + 'rg "omg|x"', fill('bash -c "x -c y" ; ', 16370) + 'x', 'bash' + fill(' -c', 16370) + ' x', fill('bash -c "bash -c \\"bash -c x\\"" && ', 16370) + 'x', 'git' + fill(' -c alias.x=!a', 16360) + ' grep x'];
     const config = guard.guardConfig(ENV);
-    const slow = inputs.map((c) => { const started = Date.now(); guard.reason(c.slice(0, 16384), config); return [c.slice(0, 40), Date.now() - started]; }).filter(([, ms]) => ms >= 1000);
+    const slow = inputs.map((c) => { const started = Date.now(); guard.reason(c.slice(0, 16384), config); return [c.slice(0, 40), Date.now() - started]; }).filter(([, ms]) => ms >= 500);
     expect(slow).toEqual([]);
+  });
+
+  it('(11e5) quoted text is data for the CLI rule only in a pure search or print command; every other command is split at a separator inside quotes too', () => {
+    const R = String.raw;
+    const CLI_REASON = /^starting claude and its wrappers \((?:the CLI of this package|an entry file of this package)/;
+    const why = (c) => guard.reason(c, guard.guardConfig(ENV));
+    const refused = [
+      // quotes inside # comments, also with CRLF and after ;#
+      "# check the team's state\nomg team status\n# that's it", 'npm test # don\'t skip\nomg -p "summarise"\n# that\'s all', "# it's\nnode bridge/runtime-cli.cjs\n# it's", "# it's\nnpx oh-my-copilot -p hi\n# it's",
+      'echo x # "\nomg team x\n# "', 'echo x # "\r\nomg team x\r\n# "', 'echo x ;# "\nomg team x\n# "', 'grep x # "\nomg team x\n# "',
+      // a shell, eval or xargs spelled with $'...' or a brace list
+      R`$'bash' $'-c' "x ; omg team y"`, R`$'eval' "x ; omg team y"`, R`$'\x65val' "x ; omg team y"`, '{bash,-c,"x;omg team y"}', '{eval,"x;omg team y"}', R`echo x | $'xargs' $'sh' $'-c' "x;omg team y"`,
+      // a git message with an escaped quote
+      R`git commit -m "say \"hi\"" ; omg team x ; git log -1 --format="%s"`, R`git commit -m "fix \"a\" b" && omg -p hi && echo "done"`, R`git commit -F "a\"" ; omg team x ; echo "b"`,
+      // code arguments of interpreters
+      `node -e "require('child_process').execSync('omg team x')"`, `node --eval "require('child_process').execSync('omg team x')"`, `node -p "require('child_process').execSync('omg team x')"`,
+      `node --print "require('child_process').execSync('omg team x')"`, `bun -e "require('child_process').execSync('omg team x')"`, `perl -e "system('omg team x')"`, `perl -E "system('omg team x')"`,
+      `ruby -e "system('omg team x')"`, `php -r "system('omg team x');"`, `awk 'BEGIN{system("omg team x")}'`, `gawk 'BEGIN{system("omg team x")}'`,
+      R`echo $$'\' ; omg team x ; echo ''`,
+      // an empty word inside a shell string
+      R`bash -c "node \"$CLAUDE_PLUGIN_ROOT\"/bridge/cli.cjs \"\" team api read-task --input {}"`, R`bash -c 'omg "" team api claim-task'`, `sh -c "omg '' team api claim-task"`,
+      // near misses of the pure search command
+      'rg "x|omg team y" | sh', 'rg "x" ; omg team y', 'echo "a" ; omg team y', 'rg "$(omg team x)"', 'rg --pre "omg team x" y', "git -c alias.x='!omg team' grep x", 'echo "a\nomg team x"',
+      'rg "omg|omc" | xargs omg team', 'rg "omg|omc" & omg team x', 'rg -z "omg|omc"', 'git grep -O "omg|omc"', 'git grep --open-files "omg|omc"', 'ag --pag=x "omg|omc"', 'git -C src grep "omg|omc"',
+      'FOO=1 rg "omg|omc"', '(rg "omg|omc")', 'rg "omg|omc" > out', 'rg "omg|omc" {a,b}', 'rg "omg|omc" `x`', R`rg "omg\"|omc"`, 'rg "omg|omc'];
+    const passed = ['grep -E "foo|omg" src', 'rg "omc|omg" docs', "rg 'omg|omc' -g '*.md'", R`grep -rn "omc\|omg" scripts`, 'rg "bridge/cli.cjs|omg" src', 'grep -E "x|oh-my-copilot" package.json', 'rg "omg|omc"',
+      'git grep -n "omg|omc"', 'echo "use omg|omc"', 'rg -n "(omg|omc) team" src', 'git log --oneline --grep "omc|omg"', 'rg "team|omg team" src', 'cd src && rg "omg|omc"', 'grep -E "^(omg|omc) "', 'rg -c "omg|omc" docs',
+      'grep -c "omg|x" f', R`printf '%s\n' "omg|omc"`, 'egrep "omg|omc" f && fgrep "x" f', 'rg "omg|omc" | grep -v test',
+      // the e9742e5ba verdicts inside a shell string
+      'bash -c "npx prettier --check bin/oh-my-copilot.js"', 'bash -c "node -c bridge/cli.cjs"', 'bash -c "npm install ./oh-my-copilot-5.33.1.tgz"', R`bash -c "grep -r \"omg ask\" ."`];
+    expect({
+      notCliRule: refused.map((c) => [c, why(c)]).filter(([, r]) => !CLI_REASON.test(r ?? '')),
+      blocked: passed.map((c) => [c, why(c)]).filter(([, r]) => r !== null),
+    }).toEqual({ notCliRule: [], blocked: [] });
+    // the 32-directory cap: past 32 distinct directories a relative entry file name is refused unread (fail-closed)
+    const cds = (n) => Array.from({ length: n }, (_, i) => `cd d${i}`).join(' ; ');
+    expect(why(`${cds(32)} ; node cli.cjs team x`)).toBeNull();
+    expect(why(`${cds(33)} ; node cli.cjs team x`)).toMatch(CLI_REASON);
   });
 
   it('(11b) the allowed list holds the advisor command, an entry of it unblocks a command, and claude and the wrapper stay blocked', () => {
