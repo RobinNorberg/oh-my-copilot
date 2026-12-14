@@ -69,6 +69,142 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
     expect(no.filter((c) => respond(c) !== null)).toEqual([]);
   });
 
+  it('(11a) the CLI of this package is one rule: every name, any letter case, a Windows extension, through an interpreter or a package runner, options before the subcommand, and team api only with a worker verb', () => {
+    const yes = ['omg-cli team 1:claude:executor x', 'omg-cli ask claude hi', 'oh-my-copilot team 1:claude:executor x', 'oh-my-copilot ask claude hi', 'omc-cli team 1:claude:executor x', 'oh-my-claudecode ask claude hi',
+      'node bridge/cli.cjs team 1:claude:executor x', 'node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs team 1:claude:executor x', 'node bin/oh-my-copilot.js team 1:claude:executor x', 'node /opt/pkg/bin/oh-my-copilot.js ask claude hi',
+      'node ../oh-my-copilot/bridge/cli.cjs ask claude hi', 'node --no-warnings bridge/cli.cjs team 1:claude x', './bridge/cli.cjs team 1:claude x',
+      'npx omg team 1:claude x', 'npx oh-my-copilot team 1:claude x', 'npx oh-my-copilot@latest ask claude hi', 'npx -y -p oh-my-copilot omg team 1:claude x', 'npm exec omg -- team x', 'npm exec -c "omg team 1:claude x"',
+      'pnpm dlx oh-my-copilot team 1:claude x', 'pnpm exec omg ask claude hi', 'yarn dlx oh-my-copilot ask claude hi', 'yarn omg team 1:claude x', 'bunx omg team 1:claude x', 'pnpm exec node bridge/cli.cjs team 1:claude x',
+      'OMG team 1:claude x', 'Omg ask x', 'omg.cmd team x', 'omg.exe ask x', 'omg.ps1 team x', 'omg --verbose team 1:claude x',
+      'omg team api start --input {}', 'omg team api list-tasks --input {} --json', 'omg-cli team api start', 'omg launch', 'omg', 'claude.cmd -p x', 'CLAUDE -p x'];
+    const no = [`omg-cli team api transition-task-status --input '{"team_name":"a"}' --json`, `node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs team api read-task --input '{"team_name":"a","task_id":"1"}' --json`,
+      'omg --version', 'node bridge/cli.cjs --help', 'echo omg team', 'grep -r "omg ask" .', 'git commit -m "omg team"', 'cat bridge/cli.cjs', 'npm run build', 'npx vitest run src', 'pnpm exec tsc --noEmit', 'ls bin/oh-my-copilot.js'];
+    expect({ passed: yes.filter((c) => !denied(respond(c))), blocked: no.filter((c) => respond(c) !== null) }).toEqual({ passed: [], blocked: [] });
+  });
+
+  it('(11e2) the CLI rule is an allowlist: only team api <worker verb> and the information options pass, under every name, entry file, launcher, wrapper and Windows spelling; the refusal comes from the CLI rule itself', () => {
+    const R = String.raw;
+    const CLI_REASON = /^starting claude and its wrappers \((?:the CLI of this package|omg ask\)|an entry file of this package)/;
+    const why = (c) => guard.reason(c, guard.guardConfig(ENV));
+    const refused = [
+      // root options and subcommands that start the host CLI, sessions or workers
+      'omg --notify false', 'omg -p hello', 'omg hello', 'omg --plugin-dir . -p hi', 'CLAUDECODE= omg --notify false', 'omg intake run x', 'omg intake run x --host-bin=/opt/bin/claude', 'omg intake run x --host-bin /opt/bin/claude',
+      'omg interop', 'omg autoresearch x', 'omg ralph x', 'omg autopilot x', 'omg ralphthon x', 'omg factory run 1', 'omg smoke copilot --tier 1', 'omg run x', 'omg graph run x', 'omg teleport x', 'omg test-prompt x',
+      'omg launch', 'omg', 'omg team 1:claude:executor x', 'omg team status x', 'omg team --help', 'omg team api --help', 'omg team api start --input {}', 'omg team api list-tasks --input {} --json', 'omg --verbose team api claim-task --input {}',
+      'omg TEAM api claim-task --input {}', 'omg team api CLAIM-TASK --input {}', 'omg help team', 'omg version', 'omg doctor', 'omg ask claude hi', 'omc ask claude hi', 'omg-cli wiki add x',
+      // entry files, normalised paths, a bare name joined to the directory the command enters
+      'node dist/cli/index.js team x', 'node dist/cli/index.js ask claude hi', 'tsx src/cli/index.ts team x', 'npx tsx src/cli/index.ts team x', 'node bridge/./cli.cjs team x', 'node bridge//cli.cjs team x', 'node ./bridge/../bridge/cli.cjs team x',
+      'cd bridge && node ./cli.cjs team x', 'cd bridge && node cli.cjs team x', 'cd /opt/pkg/bridge; node cli.cjs team x', 'cd dist/cli && node index.js team x',
+      'node bridge/runtime-cli.cjs', 'node bridge/runtime-cli.cjs --help', 'node bridge/team-mcp.cjs', 'node bridge/mcp-server.cjs', 'bash bridge/run-mcp-server.sh', './bridge/run-mcp-server.sh', 'node dist/team/runtime-cli.js', 'node dist/mcp/team-server.js',
+      'node dist/mcp/standalone-server.js', 'tsx src/team/runtime-cli.ts', 'npx tsx src/mcp/team-server.ts', 'cd bridge && node runtime-cli.cjs',
+      // launchers: an option with a separate argument, workspaces, corepack, the npm: specifier, a packed tarball
+      'node --title t bridge/cli.cjs team x', 'node --input-type module bridge/cli.cjs team x', 'node --inspect-port 0 bridge/cli.cjs team x', 'node --stack-size 999 bridge/cli.cjs team x', 'node --env-file cfg bridge/cli.cjs team x',
+      'pnpm --filter pkg exec omg team x', 'pnpm -F pkg exec omg team x', 'pnpm --dir d exec omg team x', 'yarn workspace w omg team x', 'yarn --cwd d omg team x', 'corepack pnpm exec omg team x', 'corepack yarn omg team x', 'deno run -A npm:oh-my-copilot team x',
+      'npx ./oh-my-copilot-5.33.1.tgz team x', 'npx oh-my-copilot-5.33.1.tgz ask claude hi', 'npx --yes oh-my-copilot team x', 'npm -g exec omg team x', 'bun run omg team x', 'bunx --bun omg team x',
+      // wrappers
+      'time -p omg team x', 'command -p omg team x', 'exec -a foo omg team x', 'flock /tmp/l omg team x', 'flock -w 5 /tmp/l omg team x', 'flock /tmp/l -c "omg team x"', 'time omg team x', 'command omg team x',
+      // Windows spellings
+      R`"C:\tools\omg.cmd" team x`, R`'C:\tools\omg.cmd' team x`, R`C:\tools\omg.cmd team x`, R`"\\server\share\omg.cmd" team x`, 'omg. team x', 'omg.cmd. team x', '"omg " team x', R`"C:\tools\oh-my-copilot.cmd" ask claude hi`, R`node "C:\pkg\bridge\cli.cjs" team x`,
+    ];
+    const verbs = ['claim-task', 'transition-task-status', 'mailbox-list', 'mailbox-mark-delivered', 'read-task', 'release-task-claim', 'renew-task-claim', 'send-message', 'write-task-checkpoint'];
+    const families = ['omg', 'omc', 'omg-cli', 'omc-cli', 'oh-my-copilot', 'oh-my-claudecode', 'node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs', 'node bin/oh-my-copilot.js'];
+    const passed = [
+      ...families.flatMap((f) => verbs.map((v) => `${f} team api ${v} --input '{"team_name":"t"}' --json`)),
+      'omg --help', 'omg -h', 'omg -V', 'omg --version', 'oh-my-copilot --version', 'omc-cli -h', 'node bridge/cli.cjs --help', 'npx omg --version', 'npx oh-my-copilot --help',
+      'npm install oh-my-copilot', 'npm i -D oh-my-copilot', 'pnpm add oh-my-copilot', 'npm view oh-my-copilot version', 'npm ls oh-my-copilot', 'npm -g ls oh-my-copilot', 'npx eslint bridge/cli.cjs', 'npx --yes eslint bridge/cli.cjs',
+      'npx prettier --check bin/oh-my-copilot.js', 'npx vitest run src/cli', 'node --check bridge/cli.cjs', 'node -c bridge/cli.cjs', 'node scripts/x.mjs bridge/cli.cjs', 'node cli.cjs', 'node ./cli.cjs', 'node cli.cjs build', 'node index.js',
+      'cat bridge/cli.cjs', 'cat bridge/runtime-cli.cjs', 'rg main bridge/team-mcp.cjs', 'npx eslint bridge/runtime-cli.cjs', 'wc -l dist/cli/index.js', 'node bridge/team.js', 'node dist/cli/team.js', 'command -v omg', 'which omg', 'npm run build',
+      'npm install ./oh-my-copilot-5.33.1.tgz', 'echo omg team', 'git commit -m "omg team"', 'grep -r "omg ask" .', 'ls bin/oh-my-copilot.js', 'npx tsc --noEmit', 'cd bridge && ls', 'cd bridge && cat cli.cjs',
+    ];
+    expect({ notCliRule: refused.map((c) => [c, why(c)]).filter(([, r]) => !CLI_REASON.test(r ?? '')), blocked: passed.map((c) => [c, why(c)]).filter(([, r]) => r !== null) }).toEqual({ notCliRule: [], blocked: [] });
+    expect(why('omg --notify false')).toContain('the one form a worker may run is omg team api <verb>');
+  });
+
+  it('(11e3) flock with a numeric lock file, quoted search patterns, empty and glued words, cd options and launcher gaps are read the way the shell runs them', () => {
+    const CLI_REASON = /^starting claude and its wrappers \(the CLI of this package/;
+    const why = (c) => guard.reason(c, guard.guardConfig(ENV));
+    // flock: dash options and their arguments, then one lock-file word (also a number or a duration), then the command or -c and the command
+    const flockRefused = ['flock 9 claude -p x', 'flock 200 claude -p x', 'flock -x 9 claude -p x', 'flock -s 0 claude -p x', 'flock 5s claude -p x', 'flock 9 provider-launch --role l', 'flock 9 provider-team 1:claude x',
+      'flock 9 /tmp/provider-advisor x', 'flock 9 advisor-limit x', "flock 9 -c 'claude -p x'", 'flock -c "claude -p x" f', 'time -p flock 9 claude -p x', 'timeout 5 claude', 'nice -n 5 claude', 'watch -n 1 claude', 'stdbuf -oL claude'];
+    const cliRefused = ['flock 9 omg team', 'flock -n 9 omg team x', "flock -n f -c 'omg team x'",
+      // a quoted string that a shell, eval, npm exec -c, flock -c, xargs or find -exec runs is still read as a command
+      'bash -c "x | omg team y"', "sh -c 'x; omg team y'", 'eval "x | omg team y"', 'npm exec -c "x | omg team y"', 'flock f -c "x | omg team y"', 'echo a | xargs sh -c "x | omg team y"', 'find . -exec sh -c "x | omg team y" \\;',
+      'echo "x|omg team" | bash', 'echo "a" "$(x|omg team)"', 'rg \'a|b\' && omg team y', '"" omg team x', 'npx -y "" omg team x',
+      // an empty or a merged quoted word is one argument, as the CLI receives it
+      'omg "" team api claim-task --input {}', "omg $'' team api claim-task --input {}", 'omg "team api" claim-task --input {}', 'omg "team " api claim-task --input {}', "omg 'team api' claim-task --input '{}' --json",
+      'node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs "" team api read-task --input {}', 'omg team\\ api claim-task --input {}', "omg $'team\\x20api' claim-task --input {}", 'omg team "api claim-task" --input {}',
+      // cd options, a launcher directory option, pnpm -w/-r, tsx watch
+      'cd -P bridge && node cli.cjs team x', 'cd -- bridge && node cli.cjs team x', 'npm --prefix bridge exec node cli.cjs team x', 'pnpm -w omg team x', 'pnpm -r omg team x', 'tsx watch src/cli/index.ts team x',
+      // the upstream names directly
+      'omc-cli team 1:claude x', 'omc-cli --notify false', 'omc-cli', 'oh-my-claudecode team 1:claude x', 'oh-my-claudecode -p hi', 'oh-my-claudecode', 'OH-MY-CLAUDECODE.cmd team x', 'npx oh-my-claudecode team x', 'omc-cli team api start --input {}'];
+    const passed = ['grep -E "foo|omg" src', 'rg "omc|omg" docs', "rg 'omg|omc' -g '*.md'", 'grep -rn "omc\\|omg" scripts', 'rg "bridge/cli.cjs|omg" src', 'grep -E "x|oh-my-copilot" package.json', 'rg "omg|omc"', 'git grep -n "omg|omc"',
+      'echo "use omg|omc"', 'rg -n "(omg|omc) team" src', 'git log --oneline --grep "omc|omg"', 'flock 9 ls', "flock -n f -c 'ls -la'", 'flock -w 5 /tmp/l npm test', 'cd -P bridge && ls', 'pnpm -w add -D typescript', 'tsx watch src/server.ts',
+      "omc-cli team api claim-task --input '{}' --json", "oh-my-claudecode team api read-task --input '{\"team_name\":\"t\"}'", 'omc-cli --version', 'oh-my-claudecode -h', "omg team api claim-task --input '{\"team_name\": \"t\"}' --json"];
+    expect({
+      notRefused: flockRefused.filter((c) => why(c) === null),
+      notCliRule: cliRefused.map((c) => [c, why(c)]).filter(([, r]) => !CLI_REASON.test(r ?? '')),
+      blocked: passed.map((c) => [c, why(c)]).filter(([, r]) => r !== null),
+    }).toEqual({ notRefused: [], notCliRule: [], blocked: [] });
+    expect(why('flock 9 git push')).toMatch(/^git push/);
+    expect(why('flock 30 git stash')).toMatch(/^git stash/);
+    expect(why('flock 9 git config user.name x')).toMatch(/^write to the git configuration/);
+    expect(why('flock 9 provider-proxy stop')).toMatch(/^stopping the provider proxy/);
+    expect(why('flock 9 claude -p x')).toBe('starting claude and its wrappers');
+  });
+
+  it('(11e4) the CLI rule stays linear: 16 KB of cd, quoted pipes, launchers and entry names answer well inside the 10 s limit of the hook', () => {
+    const fill = (unit, n = 16384) => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
+    const inputs = [fill('cd a;'), fill('cd a;', 8192) + 'node' + fill(' x', 8188), fill('cd a;', 8190) + '\\ node' + fill(' x', 8188), fill('cd a\\b;', 8192) + 'node' + fill(' index.js', 8180),
+      fill('rg "a|omg" '), 'omg ' + fill('"" '), fill('npx '), 'npx' + fill(' --prefix d', 12000) + fill(' cli.cjs', 4370), 'pnpm' + fill(' -w x'), fill('flock -n 9 '),
+      // 32 distinct directories, then about 1300 -r cli.cjs options: the join of an entry name is decided once per word
+      Array.from({ length: 32 }, (_, i) => `cd ${`d${i}/`.repeat(10).slice(0, 40)};`).join('') + 'node' + fill(' -r cli.cjs', 14800) + ' x.mjs',
+      Array.from({ length: 32 }, (_, i) => `cd ${`d${i}/`.repeat(10).slice(0, 40)};`).join('') + 'echo a\\b; node' + fill(' -r cli.cjs', 14780) + ' x.mjs',
+      // the pure search check and the shell bodies
+      'rg "' + fill('a|omg ', 16000) + '" src', fill('rg "a|omg" x ; ', 16370) + 'rg x', fill('grep "omg|x" f | ', 16370) + 'grep x', 'echo' + fill(' "a|omg"', 16370), 'rg' + fill(' --pr', 16370) + ' x',
+      fill('cd a ; ', 16360) + 'rg "omg|x"', fill('bash -c "x -c y" ; ', 16370) + 'x', 'bash' + fill(' -c', 16370) + ' x', fill('bash -c "bash -c \\"bash -c x\\"" && ', 16370) + 'x', 'git' + fill(' -c alias.x=!a', 16360) + ' grep x'];
+    const config = guard.guardConfig(ENV);
+    const slow = inputs.map((c) => { const started = Date.now(); guard.reason(c.slice(0, 16384), config); return [c.slice(0, 40), Date.now() - started]; }).filter(([, ms]) => ms >= 500);
+    expect(slow).toEqual([]);
+  });
+
+  it('(11e5) quoted text is data for the CLI rule only in a pure search or print command; every other command is split at a separator inside quotes too', () => {
+    const R = String.raw;
+    const CLI_REASON = /^starting claude and its wrappers \((?:the CLI of this package|an entry file of this package)/;
+    const why = (c) => guard.reason(c, guard.guardConfig(ENV));
+    const refused = [
+      // quotes inside # comments, also with CRLF and after ;#
+      "# check the team's state\nomg team status\n# that's it", 'npm test # don\'t skip\nomg -p "summarise"\n# that\'s all', "# it's\nnode bridge/runtime-cli.cjs\n# it's", "# it's\nnpx oh-my-copilot -p hi\n# it's",
+      'echo x # "\nomg team x\n# "', 'echo x # "\r\nomg team x\r\n# "', 'echo x ;# "\nomg team x\n# "', 'grep x # "\nomg team x\n# "',
+      // a shell, eval or xargs spelled with $'...' or a brace list
+      R`$'bash' $'-c' "x ; omg team y"`, R`$'eval' "x ; omg team y"`, R`$'\x65val' "x ; omg team y"`, '{bash,-c,"x;omg team y"}', '{eval,"x;omg team y"}', R`echo x | $'xargs' $'sh' $'-c' "x;omg team y"`,
+      // a git message with an escaped quote
+      R`git commit -m "say \"hi\"" ; omg team x ; git log -1 --format="%s"`, R`git commit -m "fix \"a\" b" && omg -p hi && echo "done"`, R`git commit -F "a\"" ; omg team x ; echo "b"`,
+      // code arguments of interpreters
+      `node -e "require('child_process').execSync('omg team x')"`, `node --eval "require('child_process').execSync('omg team x')"`, `node -p "require('child_process').execSync('omg team x')"`,
+      `node --print "require('child_process').execSync('omg team x')"`, `bun -e "require('child_process').execSync('omg team x')"`, `perl -e "system('omg team x')"`, `perl -E "system('omg team x')"`,
+      `ruby -e "system('omg team x')"`, `php -r "system('omg team x');"`, `awk 'BEGIN{system("omg team x")}'`, `gawk 'BEGIN{system("omg team x")}'`,
+      R`echo $$'\' ; omg team x ; echo ''`,
+      // an empty word inside a shell string
+      R`bash -c "node \"$CLAUDE_PLUGIN_ROOT\"/bridge/cli.cjs \"\" team api read-task --input {}"`, R`bash -c 'omg "" team api claim-task'`, `sh -c "omg '' team api claim-task"`,
+      // near misses of the pure search command
+      'rg "x|omg team y" | sh', 'rg "x" ; omg team y', 'echo "a" ; omg team y', 'rg "$(omg team x)"', 'rg --pre "omg team x" y', "git -c alias.x='!omg team' grep x", 'echo "a\nomg team x"',
+      'rg "omg|omc" | xargs omg team', 'rg "omg|omc" & omg team x', 'rg -z "omg|omc"', 'git grep -O "omg|omc"', 'git grep --open-files "omg|omc"', 'ag --pag=x "omg|omc"', 'git -C src grep "omg|omc"',
+      'FOO=1 rg "omg|omc"', '(rg "omg|omc")', 'rg "omg|omc" > out', 'rg "omg|omc" {a,b}', 'rg "omg|omc" `x`', R`rg "omg\"|omc"`, 'rg "omg|omc'];
+    const passed = ['grep -E "foo|omg" src', 'rg "omc|omg" docs', "rg 'omg|omc' -g '*.md'", R`grep -rn "omc\|omg" scripts`, 'rg "bridge/cli.cjs|omg" src', 'grep -E "x|oh-my-copilot" package.json', 'rg "omg|omc"',
+      'git grep -n "omg|omc"', 'echo "use omg|omc"', 'rg -n "(omg|omc) team" src', 'git log --oneline --grep "omc|omg"', 'rg "team|omg team" src', 'cd src && rg "omg|omc"', 'grep -E "^(omg|omc) "', 'rg -c "omg|omc" docs',
+      'grep -c "omg|x" f', R`printf '%s\n' "omg|omc"`, 'egrep "omg|omc" f && fgrep "x" f', 'rg "omg|omc" | grep -v test',
+      // the e9742e5ba verdicts inside a shell string
+      'bash -c "npx prettier --check bin/oh-my-copilot.js"', 'bash -c "node -c bridge/cli.cjs"', 'bash -c "npm install ./oh-my-copilot-5.33.1.tgz"', R`bash -c "grep -r \"omg ask\" ."`];
+    expect({
+      notCliRule: refused.map((c) => [c, why(c)]).filter(([, r]) => !CLI_REASON.test(r ?? '')),
+      blocked: passed.map((c) => [c, why(c)]).filter(([, r]) => r !== null),
+    }).toEqual({ notCliRule: [], blocked: [] });
+    // the 32-directory cap: past 32 distinct directories a relative entry file name is refused unread (fail-closed)
+    const cds = (n) => Array.from({ length: n }, (_, i) => `cd d${i}`).join(' ; ');
+    expect(why(`${cds(32)} ; node cli.cjs team x`)).toBeNull();
+    expect(why(`${cds(33)} ; node cli.cjs team x`)).toMatch(CLI_REASON);
+  });
+
   it('(11b) the allowed list holds the advisor command, an entry of it unblocks a command, and claude and the wrapper stay blocked', () => {
     const config = guard.guardConfig(ENV);
     expect([...config.allowed]).toEqual(['provider-advisor']);

@@ -672,6 +672,9 @@ process.stdin.on('end', () => process.stdout.write(JSON.stringify({
 
     expect(readFileSync(marker, 'utf8')).toBe('bundled\n');
     expect(String(result.reason ?? '')).not.toContain('FALLBACK-DELEGATED');
+    // The Stop is still blocked through the continuation path.
+    expect(result.decision).toBe('block');
+    expect(String(result.reason)).toContain('[RALPH LOOP - ITERATION');
   });
 
   it('falls back to the continuation path when the bridge fails', () => {
