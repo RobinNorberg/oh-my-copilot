@@ -39,6 +39,7 @@
     "skills",
     "templates",
     "docs",
+    "!docs/jev/evidence",
     ".claude-plugin",
     "plugin.json",
     "copilot",

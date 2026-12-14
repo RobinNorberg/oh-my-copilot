@@ -1830,7 +1830,15 @@ export function buildProgram(): Command {
 // CLI is also spawned as a child process from tests (e.g. cli-boot.test.ts),
 // and child processes inherit VITEST from the parent vitest worker, which
 // would cause the CLI to silently exit with no output.
-if (!process.env.OMC_CLI_SKIP_PARSE) {
+// fork: hook mode (`node bridge/cli.cjs --hook=<type>`, used by persistent-mode and session-end).
+// hooks/bridge.ts used to reach this bundle through the session entry, which upstream #5055 now
+// keeps external, so without this the flag fell through to the default launch command. Importing
+// the module runs its main() through its own entry guard; commander must not parse the hook flag.
+// Hook callers set OMC_CLI_SKIP_PARSE, so hook mode does not depend on it.
+const hookMode = process.argv.slice(2).some((arg) => arg.startsWith('--hook='));
+if (hookMode) {
+  void import('../hooks/bridge.js');
+} else if (!process.env.OMC_CLI_SKIP_PARSE) {
   try {
     program.parse();
   } catch (error) {

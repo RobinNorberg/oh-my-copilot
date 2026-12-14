@@ -16,7 +16,11 @@ function distOutputs(sourcePath) {
 // files the tracked sources compile to, so a new source name fails here before a tag does.
 function shippedPaths(trackedFiles) {
     const packageJson = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'));
-    const included = trackedFiles.filter((path) => packageJson.files.some((entry) => path === entry || path.startsWith(`${entry}/`)));
+    const under = (path, entry) => path === entry || path.startsWith(`${entry}/`);
+    // A `!` entry excludes its subtree, as npm pack does.
+    const excluded = packageJson.files.filter((entry) => entry.startsWith('!')).map((entry) => entry.slice(1));
+    const included = trackedFiles.filter((path) => packageJson.files.some((entry) => !entry.startsWith('!') && under(path, entry))
+        && !excluded.some((entry) => under(path, entry)));
     const compiled = trackedFiles.filter((path) => path.startsWith('src/')).flatMap(distOutputs);
     return [...new Set([...included, ...compiled])];
 }

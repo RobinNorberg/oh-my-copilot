@@ -188,6 +188,10 @@
     "source": "plugin"
   },
   {
+    "name": "reframe",
+    "source": "plugin"
+  },
+  {
     "name": "release",
     "source": "plugin"
   },
