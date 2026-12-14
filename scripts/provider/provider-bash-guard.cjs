@@ -2,8 +2,10 @@
 'use strict';
 // PreToolUse guard (Bash and file tools) of processes that run on an alternative provider. It is the second layer; the first is the provider key in the
 // session env and the `claude` shim in PATH (see lib/settings.cjs).
-// Blocks: (1) commands that start `claude` or its wrappers (the blocked command names from the guard configuration, `omc ask`, `omc team` other than
-// `omc team api`, npx claude-code), also by absolute path and by the path of a versioned binary, and the launcher files of this package (`.cjs`) by name,
+// Blocks: (1) commands that start `claude` or its wrappers (the blocked command names from the guard configuration, also as CLAUDE or claude.cmd; the CLI of
+// this package under any of its names (cliArguments: omg, omg-cli, oh-my-copilot, upstream's omc, omc-cli, oh-my-claudecode, bridge/cli.cjs, in any letter
+// case, with a Windows extension, through node or a package runner) with `ask`, `launch`, no subcommand, or `team` other than `team api <worker verb>`;
+// npx claude-code), also by absolute path and by the path of a versioned binary, and the launcher files of this package (`.cjs`) by name,
 // by path and through `node` or a shell (`node provider-launch.cjs`); (2) printing the environment (`env`, `printenv`,
 // `export -p`, /proc/*/environ); (3) reading credential files (.credentials.json, copies of the --settings file, the profile and key files named in the configuration).
 // It works only when the process env has OMC_PROVIDER set (the marker from the --settings copy); in other processes it does nothing. The parsing is a
@@ -40,6 +42,7 @@ const { homedir } = require('node:os');
 const { realpathSync } = require('node:fs');
 const { GUARD_BLOCKED } = require('./lib/profile.cjs');
 const { COMMAND_NAMES } = require('./lib/settings.cjs');
+const { OMC_CLI_NAMES, WINDOWS_EXTENSION } = require('./lib/vocab.cjs');
 
 // ---- configuration: OMC_PROVIDER_GUARD (JSON) from the --settings env block; without it general values ----
 const ESCAPE_RE = (s) => String(s).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -91,6 +94,37 @@ const INTERPRETERS = new Set(['node', 'nodejs', ...SHELLS]);
 // first argument that is not an option, as a name without the .cjs extension, when it is one of the shipped commands. Any other file (a test file named after a wrapper) is not a launcher.
 const launcherName = (name, args) => { if (!INTERPRETERS.has(name)) return ''; const script = args.find((x) => !x.startsWith('-')); return script && stem(base(script)) !== base(script) ? stem(base(script)) : ''; };
 const gitSubcommand = (t) => { for (let i = 0; i < t.length; i++) { if (GIT_OPTIONS_WITH_ARGUMENT.has(t[i])) { i++; continue; } if (t[i].startsWith('-')) continue; return t[i]; } return ''; };
+// The CLI of this package (OMC_CLI_NAMES: omg, omg-cli, oh-my-copilot and upstream's omc, omc-cli, oh-my-claudecode) as one rule: a word names it when its last
+// path member, in lower case and without a Windows extension (.exe .cmd .bat .ps1 .com), is one of the names, or when it is one of the entry files the
+// names run (bin/oh-my-copilot.js, bin/oh-my-claudecode.js, also without .js, and bridge/cli.cjs). A package spec version is dropped (oh-my-copilot@latest).
+// The CLI is reached directly, or behind an interpreter (node, bun, deno, tsx, a shell) or a package runner (npx, npm exec, pnpm dlx, yarn, bunx), whose
+// options and verbs (exec, x, dlx, run) are skipped; cliArguments returns the words behind the CLI word, or null when the statement does not run the CLI.
+const CLI_SCRIPT = /(?:^|\/)oh-my-(?:copilot|claudecode)(?:\.[cm]?js)?$|(?:^|\/)bridge\/cli\.cjs$|^cli\.cjs$/;
+const cliWord = (word) => { const w = String(word).toLowerCase().replace(/(?<=.)@[^@/]*$/, ''); return OMC_CLI_NAMES.includes(base(w).replace(WINDOWS_EXTENSION, '')) || CLI_SCRIPT.test(w); };
+const CLI_LAUNCHERS = new Set([...INTERPRETERS, ...PACKAGE_RUNNERS, 'bun', 'deno', 'tsx']);
+const LAUNCHER_VERBS = new Set(['exec', 'x', 'dlx', 'run']);
+const LAUNCHER_OPTIONS_WITH_ARGUMENT = new Set(['-p', '--package', '-c', '--call', '-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions', '-w', '--workspace', '--registry', '--prefix']);
+const cliArguments = (t) => {
+  if (cliWord(t[0])) return t.slice(1);
+  if (!CLI_LAUNCHERS.has(base(t[0]).toLowerCase().replace(WINDOWS_EXTENSION, ''))) return null;
+  for (let i = 1; i < t.length; i++) {
+    if (LAUNCHER_OPTIONS_WITH_ARGUMENT.has(t[i])) { i++; continue; }
+    if (t[i].startsWith('-') || LAUNCHER_VERBS.has(t[i])) continue;
+    return cliArguments(t.slice(i)); // the program or script of the launcher; a launcher behind a launcher (pnpm exec node bridge/cli.cjs) is read the same way
+  }
+  return null;
+};
+// The verdict on the words behind the CLI word, options skipped: `ask` anywhere, `launch` and a call without a subcommand (both start the host CLI; --help and
+// --version pass), and `team` unless it is `team api` with one of the verbs a worker is told to call (TEAM_API_VERBS).
+const CLI_INFO_OPTIONS = new Set(['-h', '--help', '-V', '--version']);
+const cliDenial = (args) => {
+  const words = args.filter((w) => !w.startsWith('-')).map((w) => base(w).toLowerCase());
+  if (words.includes('ask')) return 'starting claude and its wrappers (omg ask)';
+  if (words.length === 0) return args.some((w) => CLI_INFO_OPTIONS.has(w)) ? null : 'starting claude and its wrappers (omg without a subcommand launches the host CLI)';
+  if (words[0] === 'launch') return 'starting claude and its wrappers (omg launch)';
+  if (words[0] === 'team' && !(words[1] === 'api' && TEAM_API_VERBS.includes(words[2]))) return `starting claude and its wrappers (omg team; exception: omg team api with one worker verb: ${TEAM_API_VERBS.join(', ')})`;
+  return null;
+};
 const isClaudeBinary = (t, config) => /^(~|\.\/|\.\.\/|\/)/.test(t) && (config.binary.test(t) || /\/claude\/versions\//.test(t) || /\/versions\/\d+\.\d+\.\d+/.test(t));
 
 
@@ -515,15 +549,18 @@ function reason(command, config = guardConfig(), depth = 0) {
     if (name === 'advisor-limit' || name === 'advisor-limit.cjs' || ((name === 'node' || name === 'bash') && (firstArgument === 'advisor-limit' || firstArgument === 'advisor-limit.cjs'))) return 'the consultation counter and the top-model slot queue (advisor-limit) are changed only by the advisor command while the limit is enabled (OMC_PROVIDER_ADVISOR_LIMIT=1); the lead raises limits with the OMC_PROVIDER_ADVISOR_LIMIT_* parameters, the remaining number is shown by the ADVISOR-LIMIT line in the advisor answer'; // a hard limit in code, not in the hands of the worker
     if (name === 'git') { const sub = gitSubcommand(t.slice(1)); if (sub === 'push') return 'git push (pushing is done by the lead or by a sync job, not by the worker)'; if (sub === 'stash') return 'git stash (the stash is shared by the repository and its worktrees; use a work-in-progress commit)'; if (sub === 'config' || sub === 'remote') { const w = gitWriteReason(t.slice(1)); if (w) return w; } }
     if (((name === 'provider-proxy' || name === 'provider-proxy.mjs') && (t[1] === 'stop' || t[1] === 'restart')) || (name === 'node' && /provider-proxy/.test(t[1] ?? '') && (t[2] === 'stop' || t[2] === 'restart'))) return 'stopping the provider proxy (request limit of the provider); the lead or the user stops and restarts it';
-    if (config.blocked.has(name) || config.blocked.has(bareName) || (launcher && config.blocked.has(launcher)) || isClaudeBinary(t[0], config)) return 'starting claude and its wrappers';
-    if (name === 'omc' || name === 'omg') {
-      const rest = t.slice(1).map(base);
-      if (rest[0] === 'team' && rest[1] !== 'api') return `starting claude and its wrappers (${name} team; exception: ${name} team api)`;
-      if (rest.includes('ask')) return `starting claude and its wrappers (${name} ask)`;
-    }
+    const foldedName = name.toLowerCase().replace(WINDOWS_EXTENSION, ''); // CLAUDE, claude.cmd, claude.exe: the names in the letter case and with the extensions Windows runs them
+    if (config.blocked.has(name) || config.blocked.has(bareName) || config.blocked.has(foldedName) || (launcher && config.blocked.has(launcher)) || isClaudeBinary(t[0], config)) return 'starting claude and its wrappers';
+    const cliArgs = cliArguments(t);
+    if (cliArgs) { const c = cliDenial(cliArgs); if (c) return c; }
     const args = t.slice(1);
     if (PACKAGE_RUNNERS.has(name) && args.some((x) => /claude-code|anthropic-ai\/claude/.test(x))) return 'starting claude and its wrappers (claude-code through a package manager)';
     if (SHELLS.has(name)) { const k = t.findIndex((x) => /^-[a-z]*c[a-z]*$/.test(x)); if (k >= 0 && t[k + 1]) { const w = reason(t.slice(k + 1).join(' '), config, depth + 1); if (w) return w; } }
+    if (PACKAGE_RUNNERS.has(name)) { // npm exec -c '<command>' and --call run a command line: it is read like the body of bash -c
+      const k = t.findIndex((x) => x === '-c' || x === '--call' || x.startsWith('--call='));
+      const body = k < 0 ? [] : t[k].startsWith('--call=') ? [t[k].slice('--call='.length), ...t.slice(k + 1)] : t.slice(k + 1);
+      if (body.length) { const w = reason(body.join(' '), config, depth + 1); if (w) return w; }
+    }
     for (const x of args) if (!READERS.has(name) && isClaudeBinary(x, config)) return 'starting claude and its wrappers (a binary path in the command)'; // arguments of a file reader are not checked for a binary
   }
   return null;

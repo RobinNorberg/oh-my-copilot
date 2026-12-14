@@ -17,6 +17,7 @@
 const { mkdirSync, readFileSync, renameSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { stateDirOf } = require('./lib/profile.cjs');
+const { OMC_CLI_NAMES } = require('./lib/vocab.cjs');
 
 const NEED_TEXT = 'Do not retry. Write a single NEED: line with your request to the lead and finish.'; // identical to lib/hook-need.cjs (a test keeps them equal)
 const stateDir = (env = process.env) => stateDirOf({ name: env.OMC_PROVIDER || 'default' }, env);
@@ -71,7 +72,8 @@ function count(key) {
 // so the budget cannot be bypassed by adding such text. Quoted text (the JSON input) may hold any character; outside quotes no shell control operator,
 // redirection, command substitution or newline is allowed.
 const LIFECYCLE_OPERATIONS = 'claim-task|transition-task-status|release-task-claim|renew-task-claim|send-message|read-task';
-const LIFECYCLE_COMMAND = new RegExp(`^\\s*(?:(?:[\\w.~/-]*/)?om[cg]|node\\s+(?:"[^"]*"|[^\\s"]*)/bridge/cli\\.cjs)\\s+team\\s+api\\s+(?:${LIFECYCLE_OPERATIONS})(?=\\s|$)`);
+// The CLI names are the shared list of the bash guard (OMC_CLI_NAMES, any letter case, with or without a Windows extension).
+const LIFECYCLE_COMMAND = new RegExp(`^\\s*(?:(?:[\\w.~/-]*/)?(?:${OMC_CLI_NAMES.join('|')})(?:\\.(?:exe|cmd|bat|ps1|com))?|node\\s+(?:"[^"]*"|[^\\s"]*)/(?:bridge/cli\\.cjs|bin/oh-my-(?:copilot|claudecode)(?:\\.js)?))\\s+team\\s+api\\s+(?:${LIFECYCLE_OPERATIONS})(?=\\s|$)`, 'i');
 function isLifecycleCommand(input) {
   if (!input || typeof input !== 'object') return false;
   if (input.tool_name !== 'Bash') return false;

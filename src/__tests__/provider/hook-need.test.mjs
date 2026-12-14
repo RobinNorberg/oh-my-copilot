@@ -96,6 +96,10 @@ describe.skipIf(process.platform === 'win32')('provider hook need', () => {
       `omg team api claim-task ${input}`,
       `./bin/omc team api read-task ${input}`,
       `node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs team api send-message ${input}`,
+      `omg-cli team api claim-task ${input}`,
+      `oh-my-copilot team api read-task ${input}`,
+      `OMG.cmd team api read-task ${input}`,
+      `node /opt/pkg/bin/oh-my-copilot.js team api send-message ${input}`,
       "omc team api release-task-claim --input '{\"a\":\"x;y\"}' --json",
       'omc team api renew-task-claim',
     ];

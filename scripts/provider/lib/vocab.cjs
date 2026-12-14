@@ -180,6 +180,12 @@ const CALL_COUNTER_FILE = 'calls.json';
 // Task team names are `ptask-<8 hex>` optionally followed by `-<free text>`.
 const TASK_TEAM_RE = /^ptask-([0-9a-f]{8})(?:-|$)/;
 
+// The program names of this package's CLI and of upstream's (fork: omg, omg-cli, oh-my-copilot; upstream: omc, omc-cli,
+// oh-my-claudecode), compared in lower case after a Windows extension is stripped. The bash guard and the tool budget hook
+// read the CLI through this one list.
+const OMC_CLI_NAMES = Object.freeze(['omc', 'omg', 'omc-cli', 'omg-cli', 'oh-my-claudecode', 'oh-my-copilot']);
+const WINDOWS_EXTENSION = /\.(?:exe|cmd|bat|ps1|com)$/i;
+
 function taskSubject(id) {
   return `ptask-${id}`;
 }
@@ -203,5 +209,7 @@ module.exports = {
   RESCUE_COUNTER_FIELDS,
   CALL_COUNTER_FILE,
   TASK_TEAM_RE,
+  OMC_CLI_NAMES,
+  WINDOWS_EXTENSION,
   taskSubject,
 };

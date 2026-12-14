@@ -138,6 +138,17 @@ describe.skipIf(process.platform === 'win32')('provider team wrapper', () => {
     expect(names.filter((n) => n === 'OMC_PROVIDER_PROFILE').length).toBe(1);
   });
 
+  it('the test overrides of the binaries (OMC_PROVIDER_TEAM_OMC_BIN, OMC_PROVIDER_TASK_*_BIN) stay out of the pass-through list, also when the caller lists them', () => {
+    const f = fixture();
+    const overrides = ['OMC_PROVIDER_TEAM_OMC_BIN', 'OMC_PROVIDER_TASK_OMC_BIN', 'OMC_PROVIDER_TASK_TEAM_BIN', 'OMC_PROVIDER_TASK_GIT_BIN'];
+    const r = f.run({ OMC_PROVIDER_TASK_OMC_BIN: '/fake/omc', OMC_PROVIDER_TASK_TEAM_BIN: '/fake/team', OMC_PROVIDER_TASK_GIT_BIN: '/fake/git', OMC_PROVIDER_ROLES: 'executor', OMC_TEAM_WORKER_ENV_PASSTHROUGH: `OMC_OTHER,${overrides.join(',')}` });
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.omcArgv).toBe('team\n1:claude:executor\ntask text\n'); // the override still runs the fake binary in the lead process
+    const names = variable(r, 'OMC_TEAM_WORKER_ENV_PASSTHROUGH').split('=')[1].split(',');
+    for (const name of overrides) expect(names, name).not.toContain(name);
+    for (const name of ['OMC_OTHER', 'OMC_PROVIDER_ROLES', 'OMC_PROVIDER_PROFILE']) expect(names, name).toContain(name);
+  });
+
   it('an env key source (apiKey.env) is forwarded to the worker panes by name, so the provider role can read the key; a file key source adds no name', () => {
     const f = fixture({ apiKey: { env: 'ACME_API_KEY' } });
     const r = f.run({ ACME_API_KEY: 'not-printed-key-0123456789', OMC_TEAM_WORKER_ENV_PASSTHROUGH: 'OMC_OTHER' });

@@ -46,9 +46,12 @@ const { profile } = loaded;
   env.OMC_PROVIDER_PROFILE = loaded.name;
   // An empty value also gets 120000 (OMC returns to its 30 s default for it); OMC clamps it to 120000. Without it a provider worker dies at start after about 30 s.
   env.OMC_TEAM_ENGAGED_PANE_RECHECK_MS ||= '120000';
-  const passthrough = String(process.env.OMC_TEAM_WORKER_ENV_PASSTHROUGH || '').split(',').map((s) => s.trim()).filter(Boolean);
+  // The test overrides of the binaries that provider-team and provider-task run (OMC_PROVIDER_TEAM_OMC_BIN, OMC_PROVIDER_TASK_OMC_BIN,
+  // OMC_PROVIDER_TASK_TEAM_BIN, OMC_PROVIDER_TASK_GIT_BIN) belong to the lead process: they never reach a worker pane, also when the caller lists them.
+  const TEST_BINARY_OVERRIDE = /^OMC_PROVIDER_(?:TEAM|TASK)_[A-Z0-9_]*_BIN$/;
+  const passthrough = String(process.env.OMC_TEAM_WORKER_ENV_PASSTHROUGH || '').split(',').map((s) => s.trim()).filter((name) => name && !TEST_BINARY_OVERRIDE.test(name));
   for (const name of Object.keys(env)) {
-    if (name.startsWith('OMC_PROVIDER_') && name !== 'OMC_PROVIDER_SETTINGS_FILE' && !passthrough.includes(name)) passthrough.push(name);
+    if (name.startsWith('OMC_PROVIDER_') && name !== 'OMC_PROVIDER_SETTINGS_FILE' && !TEST_BINARY_OVERRIDE.test(name) && !passthrough.includes(name)) passthrough.push(name);
   }
   // Forward the profile's environment key source (e.g., ACME_API_KEY when apiKey.env is set) so the worker can read it
   const { profile: loadedProfile } = loaded;

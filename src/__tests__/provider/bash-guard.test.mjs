@@ -69,6 +69,19 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
     expect(no.filter((c) => respond(c) !== null)).toEqual([]);
   });
 
+  it('(11a) the CLI of this package is one rule: every name, any letter case, a Windows extension, through an interpreter or a package runner, options before the subcommand, and team api only with a worker verb', () => {
+    const yes = ['omg-cli team 1:claude:executor x', 'omg-cli ask claude hi', 'oh-my-copilot team 1:claude:executor x', 'oh-my-copilot ask claude hi', 'omc-cli team 1:claude:executor x', 'oh-my-claudecode ask claude hi',
+      'node bridge/cli.cjs team 1:claude:executor x', 'node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs team 1:claude:executor x', 'node bin/oh-my-copilot.js team 1:claude:executor x', 'node /opt/pkg/bin/oh-my-copilot.js ask claude hi',
+      'node ../oh-my-copilot/bridge/cli.cjs ask claude hi', 'node --no-warnings bridge/cli.cjs team 1:claude x', './bridge/cli.cjs team 1:claude x',
+      'npx omg team 1:claude x', 'npx oh-my-copilot team 1:claude x', 'npx oh-my-copilot@latest ask claude hi', 'npx -y -p oh-my-copilot omg team 1:claude x', 'npm exec omg -- team x', 'npm exec -c "omg team 1:claude x"',
+      'pnpm dlx oh-my-copilot team 1:claude x', 'pnpm exec omg ask claude hi', 'yarn dlx oh-my-copilot ask claude hi', 'yarn omg team 1:claude x', 'bunx omg team 1:claude x', 'pnpm exec node bridge/cli.cjs team 1:claude x',
+      'OMG team 1:claude x', 'Omg ask x', 'omg.cmd team x', 'omg.exe ask x', 'omg.ps1 team x', 'omg --verbose team 1:claude x',
+      'omg team api start --input {}', 'omg team api list-tasks --input {} --json', 'omg-cli team api start', 'omg launch', 'omg', 'claude.cmd -p x', 'CLAUDE -p x'];
+    const no = [`omg-cli team api transition-task-status --input '{"team_name":"a"}' --json`, `node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs team api read-task --input '{"team_name":"a","task_id":"1"}' --json`,
+      'omg --version', 'node bridge/cli.cjs --help', 'echo omg team', 'grep -r "omg ask" .', 'git commit -m "omg team"', 'cat bridge/cli.cjs', 'npm run build', 'npx vitest run src', 'pnpm exec tsc --noEmit', 'ls bin/oh-my-copilot.js'];
+    expect({ passed: yes.filter((c) => !denied(respond(c))), blocked: no.filter((c) => respond(c) !== null) }).toEqual({ passed: [], blocked: [] });
+  });
+
   it('(11b) the allowed list holds the advisor command, an entry of it unblocks a command, and claude and the wrapper stay blocked', () => {
     const config = guard.guardConfig(ENV);
     expect([...config.allowed]).toEqual(['provider-advisor']);
