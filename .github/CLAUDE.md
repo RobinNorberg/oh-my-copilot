@@ -1,5 +1,5 @@
 <!-- OMC:START -->
-<!-- OMC:VERSION:5.33.1 -->
+<!-- OMC:VERSION:5.34.0 -->
 
 # oh-my-copilot - Intelligent Multi-Agent Orchestration
 

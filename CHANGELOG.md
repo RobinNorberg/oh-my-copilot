@@ -2,7 +2,9 @@
 
 All notable changes to oh-my-copilot will be documented in this file.
 
-## [Unreleased]
+# oh-my-copilot v5.34.0
+
+## [5.34.0] - 2026-12-14
 
 ### Fixed
 
