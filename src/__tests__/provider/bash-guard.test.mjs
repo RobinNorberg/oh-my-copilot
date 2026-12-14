@@ -82,7 +82,7 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
     expect({ passed: yes.filter((c) => !denied(respond(c))), blocked: no.filter((c) => respond(c) !== null) }).toEqual({ passed: [], blocked: [] });
   });
 
-  it('(11e) the CLI rule is an allowlist: only team api <worker verb> and the information options pass, under every name, entry file, launcher, wrapper and Windows spelling; the refusal comes from the CLI rule itself', () => {
+  it('(11e2) the CLI rule is an allowlist: only team api <worker verb> and the information options pass, under every name, entry file, launcher, wrapper and Windows spelling; the refusal comes from the CLI rule itself', () => {
     const R = String.raw;
     const CLI_REASON = /^starting claude and its wrappers \((?:the CLI of this package|omg ask\)|an entry file of this package)/;
     const why = (c) => guard.reason(c, guard.guardConfig(ENV));
@@ -118,6 +118,47 @@ describe.skipIf(process.platform === 'win32')('provider bash guard', () => {
     ];
     expect({ notCliRule: refused.map((c) => [c, why(c)]).filter(([, r]) => !CLI_REASON.test(r ?? '')), blocked: passed.map((c) => [c, why(c)]).filter(([, r]) => r !== null) }).toEqual({ notCliRule: [], blocked: [] });
     expect(why('omg --notify false')).toContain('the one form a worker may run is omg team api <verb>');
+  });
+
+  it('(11e3) flock with a numeric lock file, quoted search patterns, empty and glued words, cd options and launcher gaps are read the way the shell runs them', () => {
+    const CLI_REASON = /^starting claude and its wrappers \(the CLI of this package/;
+    const why = (c) => guard.reason(c, guard.guardConfig(ENV));
+    // flock: dash options and their arguments, then one lock-file word (also a number or a duration), then the command or -c and the command
+    const flockRefused = ['flock 9 claude -p x', 'flock 200 claude -p x', 'flock -x 9 claude -p x', 'flock -s 0 claude -p x', 'flock 5s claude -p x', 'flock 9 provider-launch --role l', 'flock 9 provider-team 1:claude x',
+      'flock 9 /tmp/provider-advisor x', 'flock 9 advisor-limit x', "flock 9 -c 'claude -p x'", 'flock -c "claude -p x" f', 'time -p flock 9 claude -p x', 'timeout 5 claude', 'nice -n 5 claude', 'watch -n 1 claude', 'stdbuf -oL claude'];
+    const cliRefused = ['flock 9 omg team', 'flock -n 9 omg team x', "flock -n f -c 'omg team x'",
+      // a quoted string that a shell, eval, npm exec -c, flock -c, xargs or find -exec runs is still read as a command
+      'bash -c "x | omg team y"', "sh -c 'x; omg team y'", 'eval "x | omg team y"', 'npm exec -c "x | omg team y"', 'flock f -c "x | omg team y"', 'echo a | xargs sh -c "x | omg team y"', 'find . -exec sh -c "x | omg team y" \\;',
+      'echo "x|omg team" | bash', 'echo "a" "$(x|omg team)"', 'rg \'a|b\' && omg team y', '"" omg team x', 'npx -y "" omg team x',
+      // an empty or a merged quoted word is one argument, as the CLI receives it
+      'omg "" team api claim-task --input {}', "omg $'' team api claim-task --input {}", 'omg "team api" claim-task --input {}', 'omg "team " api claim-task --input {}', "omg 'team api' claim-task --input '{}' --json",
+      'node "$CLAUDE_PLUGIN_ROOT"/bridge/cli.cjs "" team api read-task --input {}', 'omg team\\ api claim-task --input {}', "omg $'team\\x20api' claim-task --input {}", 'omg team "api claim-task" --input {}',
+      // cd options, a launcher directory option, pnpm -w/-r, tsx watch
+      'cd -P bridge && node cli.cjs team x', 'cd -- bridge && node cli.cjs team x', 'npm --prefix bridge exec node cli.cjs team x', 'pnpm -w omg team x', 'pnpm -r omg team x', 'tsx watch src/cli/index.ts team x',
+      // the upstream names directly
+      'omc-cli team 1:claude x', 'omc-cli --notify false', 'omc-cli', 'oh-my-claudecode team 1:claude x', 'oh-my-claudecode -p hi', 'oh-my-claudecode', 'OH-MY-CLAUDECODE.cmd team x', 'npx oh-my-claudecode team x', 'omc-cli team api start --input {}'];
+    const passed = ['grep -E "foo|omg" src', 'rg "omc|omg" docs', "rg 'omg|omc' -g '*.md'", 'grep -rn "omc\\|omg" scripts', 'rg "bridge/cli.cjs|omg" src', 'grep -E "x|oh-my-copilot" package.json', 'rg "omg|omc"', 'git grep -n "omg|omc"',
+      'echo "use omg|omc"', 'rg -n "(omg|omc) team" src', 'git log --oneline --grep "omc|omg"', 'flock 9 ls', "flock -n f -c 'ls -la'", 'flock -w 5 /tmp/l npm test', 'cd -P bridge && ls', 'pnpm -w add -D typescript', 'tsx watch src/server.ts',
+      "omc-cli team api claim-task --input '{}' --json", "oh-my-claudecode team api read-task --input '{\"team_name\":\"t\"}'", 'omc-cli --version', 'oh-my-claudecode -h', "omg team api claim-task --input '{\"team_name\": \"t\"}' --json"];
+    expect({
+      notRefused: flockRefused.filter((c) => why(c) === null),
+      notCliRule: cliRefused.map((c) => [c, why(c)]).filter(([, r]) => !CLI_REASON.test(r ?? '')),
+      blocked: passed.map((c) => [c, why(c)]).filter(([, r]) => r !== null),
+    }).toEqual({ notRefused: [], notCliRule: [], blocked: [] });
+    expect(why('flock 9 git push')).toMatch(/^git push/);
+    expect(why('flock 30 git stash')).toMatch(/^git stash/);
+    expect(why('flock 9 git config user.name x')).toMatch(/^write to the git configuration/);
+    expect(why('flock 9 provider-proxy stop')).toMatch(/^stopping the provider proxy/);
+    expect(why('flock 9 claude -p x')).toBe('starting claude and its wrappers');
+  });
+
+  it('(11e4) the CLI rule stays linear: 16 KB of cd, quoted pipes, launchers and entry names answer well inside the 10 s limit of the hook', () => {
+    const fill = (unit, n = 16384) => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
+    const inputs = [fill('cd a;'), fill('cd a;', 8192) + 'node' + fill(' x', 8188), fill('cd a;', 8190) + '\\ node' + fill(' x', 8188), fill('cd a\\b;', 8192) + 'node' + fill(' index.js', 8180),
+      fill('rg "a|omg" '), 'omg ' + fill('"" '), fill('npx '), 'npx' + fill(' --prefix d', 12000) + fill(' cli.cjs', 4370), 'pnpm' + fill(' -w x'), fill('flock -n 9 ')];
+    const config = guard.guardConfig(ENV);
+    const slow = inputs.map((c) => { const started = Date.now(); guard.reason(c.slice(0, 16384), config); return [c.slice(0, 40), Date.now() - started]; }).filter(([, ms]) => ms >= 1000);
+    expect(slow).toEqual([]);
   });
 
   it('(11b) the allowed list holds the advisor command, an entry of it unblocks a command, and claude and the wrapper stay blocked', () => {

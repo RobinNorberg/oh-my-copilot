@@ -14,7 +14,9 @@
 // heuristic: it does not see commands hidden in scripts, interpreters with an expansion (python -c, node -e), variables, or a program that reads its commands from a pipe
 // (ssh host, su, make -f -, a literal sed e or awk program, a pipe into a shell), so it is not a security boundary; the forms that need unusual syntax are
 // named residuals in docs/HOOKS.md. The CLI rule in particular does not read a program name from a variable or a command substitution, a script (bash script.sh),
-// a copied or renamed CLI file, node -e, a pipe into a shell, cmd /c, powershell -c, find -exec or an alias; the boundary is the shim and the credential in the
+// a copied or renamed CLI file, node -e, a pipe into a shell, cmd /c, powershell -c, find -exec or an alias; it reads the words as the shell delivers them (an empty
+// or a glued quoted word), flock with a numeric lock file, and a | ; & inside a quoted search pattern as data (cliRuleDenial); dist/cli/index.js and src/cli/index.ts
+// are refused in any project (a known false alarm); the boundary is the shim and the credential in the
 // environment (docs/PROVIDER-WORKERS.md, Security notes).
 // Reason: a `claude` process with the provider address in its env but without the provider credentials sends the user's login token to that address;
 // the env from --settings is inherited by child processes.
@@ -106,16 +108,22 @@ const gitSubcommand = (t) => { for (let i = 0; i < t.length; i++) { if (GIT_OPTI
 // CLI when its last path member without a Windows extension (.exe .cmd .bat .ps1 .com) is one of the names, or when it is an entry file of the CLI
 // (CLI_ENTRY: bin/oh-my-copilot.js, bin/oh-my-claudecode.js, also without .js, bridge/cli.cjs, dist/cli/index.js, src/cli/index.ts, a packed oh-my-copilot-<version>.tgz).
 // RUNTIME_ENTRY names the files that start a team runtime, workers or an MCP server with tools that start sessions (bridge/runtime-cli.cjs, bridge/team-mcp.cjs,
-// bridge/mcp-server.cjs, bridge/run-mcp-server.sh and their dist/ and src/ sources); running one of them is refused with any arguments. A bare file name
-// (cli.cjs, index.js) counts only joined to a directory that the same command enters with cd or pushd (cd bridge && node cli.cjs).
+// bridge/mcp-server.cjs, bridge/run-mcp-server.sh and their dist/ and src/ sources); running one of them is refused with any arguments. A relative word whose last
+// member is an entry file name (ENTRY_NAME: cli.cjs, index.js, index.ts, runtime-cli.cjs and the like) counts also joined to a directory that the same command enters
+// with cd or pushd (options of cd are skipped: cd -P bridge && node cli.cjs) or names with --prefix, -C, --dir or --cwd of a launcher; the directories are
+// deduplicated, and past MAX_CD_DIRS distinct ones such a word is refused unread (fail-closed), so the join stays linear in the length of the command.
+// dist/cli/index.js and src/cli/index.ts are generic paths: the same path in another TypeScript project is refused too (a known false alarm, docs/HOOKS.md).
 const CLI_ENTRY = /(?:^|\/)(?:oh-my-(?:copilot|claudecode)(?:\.[cm]?js)?|oh-my-(?:copilot|claudecode)-[^/]*\.(?:tgz|tar\.gz)|bridge\/cli\.cjs|dist\/cli\/index\.js|src\/cli\/index\.ts)$/;
 const RUNTIME_ENTRY = /(?:^|\/)(?:bridge\/(?:runtime-cli|team-mcp|mcp-server)\.cjs|bridge\/run-mcp-server\.sh|(?:dist\/team\/runtime-cli|dist\/mcp\/(?:team|standalone)-server)\.js|(?:src\/team\/runtime-cli|src\/mcp\/(?:team|standalone)-server)\.ts)$/;
+const ENTRY_NAME = /^(?:cli\.cjs|index\.[jt]s|runtime-cli\.(?:cjs|js|ts)|team-mcp\.cjs|mcp-server\.cjs|run-mcp-server\.sh|(?:team|standalone)-server\.[jt]s)$/;
+const MAX_CD_DIRS = 32;
 const cliPath = (word) => posix.normalize(String(word).replace(/\\/g, '/').toLowerCase().replace(/^npm:/, '').replace(/(?<=.)@[^@/]*$/, '')).replace(/[. ]+$/, '');
 const cliKind = (word, dirs = []) => {
   const w = cliPath(word);
   if (OMC_CLI_NAMES.includes(base(w).replace(WINDOWS_EXTENSION, '').replace(/[. ]+$/, '')) || CLI_ENTRY.test(w)) return 'cli';
   if (RUNTIME_ENTRY.test(w)) return 'runtime';
-  if (w.startsWith('/')) return '';
+  if (w.startsWith('/') || !dirs.length || !ENTRY_NAME.test(base(w))) return '';
+  if (dirs.length > MAX_CD_DIRS) return 'cli'; // more distinct directories than the cap: a candidate entry name is refused unread
   for (const dir of dirs) { const joined = cliPath(posix.join(dir, w)); if (CLI_ENTRY.test(joined)) return 'cli'; if (RUNTIME_ENTRY.test(joined)) return 'runtime'; }
   return '';
 };
@@ -124,33 +132,45 @@ const cliKind = (word, dirs = []) => {
 // (exec, x, dlx, run; workspace <name>), the argument of a listed option and the word right after any other option (node --title t, pnpm --filter pkg, yarn --cwd d)
 // are skipped; the first other word is the program and ends the search (npx eslint bridge/cli.cjs, node scripts/x.mjs bridge/cli.cjs pass). The price of the
 // skipped word: an unlisted flag before the program (node --some-flag scripts/x.mjs bridge/cli.cjs) makes the guard read a CLI word behind the program.
+// A skipped option argument or workspace name that is itself a CLI word is read as the program (pnpm -w omg team x: -w takes no argument in pnpm), except the
+// package name of -p/--package (npx -p oh-my-copilot omg ...: the program follows). tsx watch is a verb like exec.
 // node --check (-c) only parses the file and runs nothing, so it passes. cliArguments returns { kind, args } or null when the statement does not run the CLI.
 const CLI_LAUNCHERS = new Set([...INTERPRETERS, ...PACKAGE_RUNNERS, 'bun', 'deno', 'tsx', 'corepack']);
 const LAUNCHER_VERBS = new Set(['exec', 'x', 'dlx', 'run']);
+const LAUNCHER_DIR_OPTIONS = new Set(['--prefix', '-C', '--dir', '--cwd']);
 const LAUNCHER_VERBS_WITH_ARGUMENT = new Set(['workspace']);
 const LAUNCHER_OPTIONS_WITH_ARGUMENT = new Set(['-p', '--package', '-c', '--call', '-r', '--require', '--import', '--loader', '--experimental-loader', '-C', '--conditions', '-w', '--workspace', '--registry', '--prefix']);
 const LAUNCHER_FLAGS = new Set(['-y', '--yes', '--no', '--no-install', '-q', '--quiet', '--silent', '-g', '--global', '-D', '--save-dev', '-S', '--save', '-E', '--save-exact', '--no-save', '--bun', '-A', '--allow-all',
   '--inspect', '--inspect-brk', '--no-warnings', '--trace-warnings', '--enable-source-maps', '--experimental-vm-modules', '--expose-gc', '--preserve-symlinks', '--watch']);
 const launcherOf = (word) => base(String(word)).toLowerCase().replace(WINDOWS_EXTENSION, '');
 const cliArguments = (t, dirs = []) => {
-  const kind = cliKind(t[0], dirs);
-  if (kind) return { kind, args: t.slice(1) };
-  const launcher = launcherOf(t[0]);
-  if (!CLI_LAUNCHERS.has(launcher)) return null;
-  let optionArgument = false;
-  for (let i = 1; i < t.length; i++) {
-    const w = t[i];
-    if ((launcher === 'node' || launcher === 'nodejs') && (w === '--check' || w === '-c')) return null;
-    if (w === '--') { optionArgument = false; continue; }
-    if (LAUNCHER_OPTIONS_WITH_ARGUMENT.has(w)) { i++; optionArgument = false; continue; }
-    if (w.startsWith('-')) { optionArgument = !w.includes('=') && !LAUNCHER_FLAGS.has(w); continue; }
-    if (cliKind(w, dirs) || CLI_LAUNCHERS.has(launcherOf(w))) return cliArguments(t.slice(i), dirs); // a launcher behind a launcher is read the same way
-    if (LAUNCHER_VERBS.has(w)) { optionArgument = false; continue; }
-    if (LAUNCHER_VERBS_WITH_ARGUMENT.has(w)) { i++; optionArgument = false; continue; }
-    if (optionArgument) { optionArgument = false; continue; }
-    return null;
+  let start = 0;
+  let d = dirs;
+  const addDir = (dir) => { if (dir && !d.includes(dir)) d = d.length > MAX_CD_DIRS ? d : [...d, dir]; };
+  for (;;) { // a launcher behind a launcher is read the same way: the scan restarts at it (a loop, not a recursion, so a long chain of launchers stays linear)
+    const kind = cliKind(t[start], d);
+    if (kind) return { kind, args: t.slice(start + 1) };
+    const launcher = launcherOf(t[start]);
+    if (!CLI_LAUNCHERS.has(launcher)) return null;
+    let optionArgument = false;
+    let next = -1;
+    for (let i = start + 1; i < t.length && next < 0; i++) {
+      const w = t[i];
+      if ((launcher === 'node' || launcher === 'nodejs') && (w === '--check' || w === '-c')) return null;
+      if (w === '--') { optionArgument = false; continue; }
+      if (LAUNCHER_DIR_OPTIONS.has(w)) addDir(t[i + 1]);
+      else if (/^--(?:prefix|dir|cwd)=/.test(w)) addDir(w.slice(w.indexOf('=') + 1));
+      if (LAUNCHER_OPTIONS_WITH_ARGUMENT.has(w)) { if (w !== '-p' && w !== '--package' && i + 1 < t.length && cliKind(t[i + 1], d)) next = i + 1; else { i++; optionArgument = false; } continue; }
+      if (w.startsWith('-')) { optionArgument = !w.includes('=') && !LAUNCHER_FLAGS.has(w); continue; }
+      if (cliKind(w, d) || CLI_LAUNCHERS.has(launcherOf(w))) { next = i; continue; }
+      if (LAUNCHER_VERBS.has(w) || (launcher === 'tsx' && w === 'watch')) { optionArgument = false; continue; }
+      if (LAUNCHER_VERBS_WITH_ARGUMENT.has(w)) { if (i + 1 < t.length && cliKind(t[i + 1], d)) next = i + 1; else { i++; optionArgument = false; } continue; }
+      if (optionArgument) { optionArgument = false; continue; }
+      return null;
+    }
+    if (next < 0) return null;
+    start = next;
   }
-  return null;
 };
 // The verdict, an allowlist: the root command of the CLI starts the host CLI for any unknown word or option, and other subcommands start sessions or workers, so
 // a call of the CLI passes only as `team api <verb>` with one of the verbs a worker is told to call (TEAM_API_VERBS), or with nothing but -h, --help, -V or
@@ -536,16 +556,79 @@ const statementWords = (segment) => {
     if (WRAPPERS.has(wrapper)) {
       const withArgument = WRAPPER_OPTIONS_WITH_ARGUMENT.get(wrapper) ?? OPTIONS_WITH_ARGUMENT;
       t.shift();
+      if (wrapper === 'flock') { // flock [options] <lock file> <command> | flock [options] <lock file> -c <command> | flock [options] -c <command> ...: only dash options and their arguments, then one lock-file word (also a number: flock 9 claude)
+        let body = false;
+        while (t.length && t[0].startsWith('-')) { const o = t.shift(); if (o === '-c' || o === '--command') { body = true; break; } if (withArgument.has(o) && t.length) t.shift(); }
+        if (!body && t.length) { t.shift(); if (t[0] === '-c' || t[0] === '--command') t.shift(); }
+        continue;
+      }
       let lookup = false;
       while (t.length && (/^-/.test(t[0]) || /^\d+[smhd]?$/.test(t[0]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(t[0]))) { const o = t.shift(); if (wrapper === 'command' && /^-[a-zA-Z]*[vV]/.test(o)) lookup = true; if (withArgument.has(o) && t.length) t.shift(); }
       if (lookup) return [];
-      if (wrapper === 'flock' && t.length) { t.shift(); if (t[0] === '-c' || t[0] === '--command') t.shift(); }
       continue;
     }
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(p) || SHELL_WORDS.has(p)) { t.shift(); continue; }
     break;
   }
   return t;
+};
+// The CLI rule reads the command in its own two texts (cliRuleDenial), the other rules keep the segments of the loop in reason:
+// - A quoted span is data when no word of the whole command can run a string as a command (CLI_INTRODUCERS: a wrapper, a shell, eval, source, ssh, find,
+//   trap, alias and the like; INTRODUCER_OPTION: -c and any short option word holding c, --command, --call, --exec, -exec, -S) and the text holds no $(, backtick,
+//   ${ or << (their nested quotes are not read). In a data span ; & | ( ) { } < backtick and a newline are no statement boundary (DATA_MASK), so
+//   rg "omc|omg" docs and grep -E "foo|omg" src pass; in any other command the text is split as before, so bash -c "x | omg team y" is read as a command.
+// - The first text (plain) drops the quotes and backslashes like the loop; the second (glued) keeps a quoted span and an escaped blank as one word (GLUE), so
+//   omg "team api" claim-task and omg team\ api claim-task show a first argument that is no subcommand; there an empty quoted word ("", '', $'') is the word
+//   EMPTY_WORD, so omg "" team api claim-task shows the empty first argument the CLI would see. A denial in either text, also with the backslashes kept
+//   (a Windows path), refuses the command.
+const CLI_INTRODUCERS = new Set([...WRAPPERS, ...SHELLS, 'source', 'ssh', 'parallel', 'runuser', 'find', 'trap', 'alias', 'fish', 'csh', 'tcsh', 'ash', 'mksh', 'busybox', 'pwsh', 'powershell', 'cmd', 'concurrently', 'nodemon', 'entr', 'watchexec']);
+const INTRODUCER_OPTION = /^(?:-[A-Za-z]*c[A-Za-z]*|--command(?:=.*)?|--call(?:=.*)?|--exec(?:=.*)?|-exec(?:dir)?|-ok(?:dir)?|-S|--split-string(?:=.*)?)$/;
+const DATA_MASK = '\x1d';
+const EMPTY_WORD = '\x1e';
+const EMPTY_QUOTED_WORD = /^(?:""|''|\$'')+(?=$|[\s;&|()])/;
+const cliTexts = (text) => {
+  const maskable = !/\$\(|`|\$\{|<</.test(text) && !text.replace(/["'\\]/g, '').split(/[\s;&|()<>{}]+/).some((w) => CLI_INTRODUCERS.has(launcherOf(w)) || INTRODUCER_OPTION.test(w));
+  const span = (body, glue) => { let s = maskable ? body.replace(/[;&|(){}<`\n]/g, DATA_MASK) : body; if (glue) s = s.replace(/\s/g, GLUE); return s; };
+  let plain = '';
+  let glued = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const empty = (i === 0 || /[\s;&|()]/.test(text[i - 1])) && (ch === '"' || ch === "'" || ch === '$') ? EMPTY_QUOTED_WORD.exec(text.slice(i, i + 64)) : null;
+    if (empty && empty[0].length < 64) { glued += EMPTY_WORD; i += empty[0].length - 1; continue; } // an empty quoted word is an argument; the plain text drops it like the loop
+    if (ch === '\\') { const next = text[i + 1] ?? ''; plain += ch + next; glued += /\s/.test(next) ? GLUE : ch + next; i++; continue; }
+    if (ch === "'" || (ch === '$' && text[i + 1] === "'") || ch === '"') {
+      const ansi = ch === '$';
+      const quote = ansi ? "'" : ch;
+      let j = ansi ? i + 2 : i + 1;
+      while (j < text.length && text[j] !== quote) j += (quote === "'" && !ansi) || text[j] !== '\\' ? 1 : 2;
+      if (j >= text.length) { plain += text.slice(i); glued += text.slice(i); break; } // an open quote: the shell refuses the command; the rest is read as before
+      let body = text.slice(ansi ? i + 2 : i + 1, j);
+      if (ansi) body = decodeAnsiCBody(body).replace(/\u0000/g, '');
+      else if (quote === '"') body = body.replace(/\\([$`"\\])/g, '$1');
+      plain += span(body, false);
+      glued += span(body, true);
+      i = j;
+      continue;
+    }
+    plain += ch;
+    glued += ch;
+  }
+  return [plain, glued];
+};
+const cliRuleDenial = (src, dirs) => {
+  for (const text of cliTexts(src)) {
+    const variants = [text.replace(/["'\\]/g, '')];
+    if (text.includes('\\')) variants.push(text.replace(/["']/g, '')); // the words with their backslashes kept: a Windows path names the CLI in its last member
+    for (const variant of variants) {
+      for (const segment of variant.split(SEGMENT_SPLIT)) {
+        const t = statementWords(segment);
+        const cliCall = t.length ? cliArguments(t, dirs) : null;
+        const c = cliCall ? cliDenial(cliCall) : null;
+        if (c) return c;
+      }
+    }
+  }
+  return null;
 };
 // Returns the reason of a denial (text) or null.
 function reason(command, config = guardConfig(), depth = 0) {
@@ -586,7 +669,11 @@ function reason(command, config = guardConfig(), depth = 0) {
   const gitCommitTag = /\bgit\b[^;&|\n]*\b(?:commit|tag)\b/.test(plain);
   const withoutMessage = (text) => (gitCommitTag ? text.replace(/(-m|--message|-F|--file|-C|--reuse-message|--reedit-message)(\s+(?:"[^"]*"|'[^']*'|[^\s;&|()`"\\]+))?/g, '$1') : text);
   const commandText = gitCommitTag ? decodeAnsiC(withoutMessage(joined)).replace(/["'\\]/g, '') : plain;
-  const cdDirs = [...commandText.matchAll(/(?:^|[;&|(\s])(?:cd|pushd)\s+([^\s;&|()]+)/g)].map((m) => m[1]); // directories the command enters: a bare entry file name is read joined to them
+  // directories the command enters (options of cd skipped), deduplicated and capped: a relative entry file name is read joined to them (cliKind)
+  const cdDirs = [];
+  for (const m of commandText.matchAll(/(?:^|[;&|(\s])(?:cd|pushd)\s+(?:-[A-Za-z-]*\s+)*([^\s;&|()]+)/g)) { if (!cdDirs.includes(m[1])) cdDirs.push(m[1]); if (cdDirs.length > MAX_CD_DIRS) break; }
+  let cliRule;
+  const cliRuleOnce = () => (cliRule === undefined ? (cliRule = cliRuleDenial(withoutMessage(joined), cdDirs)) : cliRule);
   const segments = commandText.split(SEGMENT_SPLIT);
   for (const segment of segments) {
     const t = statementWords(segment);
@@ -606,7 +693,7 @@ function reason(command, config = guardConfig(), depth = 0) {
     const foldedName = name.toLowerCase().replace(WINDOWS_EXTENSION, ''); // CLAUDE, claude.cmd, claude.exe: the names in the letter case and with the extensions Windows runs them
     if (config.blocked.has(name) || config.blocked.has(bareName) || config.blocked.has(foldedName) || (launcher && config.blocked.has(launcher)) || isClaudeBinary(t[0], config)) return 'starting claude and its wrappers';
     const cliCall = cliArguments(t, cdDirs);
-    if (cliCall) { const c = cliDenial(cliCall); if (c) return c; }
+    if (cliCall && cliDenial(cliCall)) { const c = cliRuleOnce(); if (c) return c; } // the CLI rule decides on its own texts (cliRuleDenial): a | ; & inside a quoted search pattern is data there
     const args = t.slice(1);
     if (PACKAGE_RUNNERS.has(name) && args.some((x) => /claude-code|anthropic-ai\/claude/.test(x))) return 'starting claude and its wrappers (claude-code through a package manager)';
     if (SHELLS.has(name)) { const k = t.findIndex((x) => /^-[a-z]*c[a-z]*$/.test(x)); if (k >= 0 && t[k + 1]) { const w = reason(t.slice(k + 1).join(' '), config, depth + 1); if (w) return w; } }
@@ -617,17 +704,8 @@ function reason(command, config = guardConfig(), depth = 0) {
     }
     for (const x of args) if (!READERS.has(name) && isClaudeBinary(x, config)) return 'starting claude and its wrappers (a binary path in the command)'; // arguments of a file reader are not checked for a binary
   }
-  // The CLI rule once more on the text with its backslashes kept: the words above lose them ("C:\tools\omg.cmd" team x reads as C:toolsomg.cmd), and a
-  // Windows path names the CLI in its last member.
-  if (plainWin !== plain) {
-    const commandTextWin = gitCommitTag ? decodeAnsiC(withoutMessage(joined)).replace(/["']/g, '') : plainWin;
-    for (const segment of commandTextWin.split(SEGMENT_SPLIT)) {
-      const t = statementWords(segment);
-      const cliCall = t.length ? cliArguments(t, cdDirs) : null;
-      if (cliCall) { const c = cliDenial(cliCall); if (c) return c; }
-    }
-  }
-  return null;
+  // The CLI rule on its own texts (cliRuleDenial): also the empty and the glued words, and the text with its backslashes kept ("C:\tools\omg.cmd" team x).
+  return cliRuleOnce();
 }
 
 const blockedCommand = (command, config) => reason(command, config) !== null;
