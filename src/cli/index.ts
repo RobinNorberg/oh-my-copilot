@@ -1834,8 +1834,10 @@ export function buildProgram(): Command {
 // hooks/bridge.ts used to reach this bundle through the session entry, which upstream #5055 now
 // keeps external, so without this the flag fell through to the default launch command. Importing
 // the module runs its main() through its own entry guard; commander must not parse the hook flag.
-// Hook callers set OMC_CLI_SKIP_PARSE, so hook mode does not depend on it.
-const hookMode = process.argv.slice(2).some((arg) => arg.startsWith('--hook='));
+// Hook callers set OMC_CLI_SKIP_PARSE, so hook mode does not depend on it. Only the first argument
+// counts, and only a plain hook name: a `--hook=` word later in a normal command (a prompt text, an
+// option value) is the user's text and goes to commander.
+const hookMode = /^--hook=[a-z-]+$/.test(process.argv[2] ?? '');
 if (hookMode) {
   void import('../hooks/bridge.js');
 } else if (!process.env.OMC_CLI_SKIP_PARSE) {
