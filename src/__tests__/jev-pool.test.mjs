@@ -359,6 +359,10 @@ describe('PreToolUse refusal with OMC_JEV_POOL=1', () => {
 
 const start = (cwd, sessionId = 'session-a') => ({ hook_event_name: 'SubagentStart', session_id: sessionId, cwd });
 const stop = (cwd, sessionId = 'session-a') => ({ hook_event_name: 'SubagentStop', session_id: sessionId, cwd });
+// fork: an event without agent_id (Copilot sends none) gets a random synthetic
+// `copilot-agent-*` id from the tracker, so the output comparisons below pass an
+// explicit id, as Claude Code does.
+const withAgent = (event) => ({ ...event, agent_id: 'agent-a' });
 const failure = (cwd, sessionId, toolUseId) => ({ hook_event_name: 'PostToolUseFailure', session_id: sessionId, tool_use_id: toolUseId, cwd });
 
 describe('event handling with OMC_JEV_POOL=1', () => {
@@ -398,7 +402,7 @@ describe('event handling with OMC_JEV_POOL=1', () => {
     for (const action of ['start', 'stop']) {
       const cwdOff = projectDir();
       const cwdOn = projectDir();
-      const input = (cwd) => (action === 'start' ? start(cwd) : stop(cwd));
+      const input = (cwd) => withAgent(action === 'start' ? start(cwd) : stop(cwd));
       const off = runHook('subagent-tracker.mjs', input(cwdOff), { OMC_JEV_LOG_DIR: logDir }, cwdOff, [action]);
       const on = runHook('subagent-tracker.mjs', input(cwdOn), { OMC_JEV_POOL: '1', OMC_JEV_LOG_DIR: logDir }, cwdOn, [action]);
       expect(on.status).toBe(off.status);
@@ -426,8 +430,8 @@ describe('event handling with OMC_JEV_POOL=1', () => {
     writeFileSync(join(tools, 'register.mjs'), "import { register } from 'node:module';\nregister('./hang-hooks.mjs', import.meta.url);\n");
     const nodeArgs = ['--import', join(tools, 'register.mjs')];
     const runs = [
-      ['subagent-tracker.mjs', (cwd) => start(cwd), ['start']],
-      ['subagent-tracker.mjs', (cwd) => stop(cwd), ['stop']],
+      ['subagent-tracker.mjs', (cwd) => withAgent(start(cwd)), ['start']],
+      ['subagent-tracker.mjs', (cwd) => withAgent(stop(cwd)), ['stop']],
       ['post-tool-use-failure.mjs', (cwd) => failure(cwd, 'session-hang', 'tool-hang'), []],
     ];
     for (const [script, makeInput, args] of runs) {

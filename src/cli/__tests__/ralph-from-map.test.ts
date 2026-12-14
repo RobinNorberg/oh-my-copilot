@@ -26,7 +26,6 @@ vi.mock('child_process', async (importOriginal) => {
 
 const sessionId = 'ae115e2f-8ac6-4e7b-b5ab-903c2ef0d785';
 const mapRef = 'o/r#46';
-const skillFile = '.claude/skills/ralph/SKILL.md';
 const bundledSkill = readFileSync(new URL('../../../skills/ralph/SKILL.md', import.meta.url));
 const criteria = '## Acceptance criteria\n\n- [ ] Verify the result';
 
@@ -71,12 +70,23 @@ function stubMap(
   });
 }
 
-describe('omg ralph from-map command', () => {
+// fork: the launch follows the host (src/utils/host-signal.ts): a Copilot host
+// (also the default without a signal) spawns `copilot` and materializes the
+// skill under .copilot/, Claude Code spawns `claude` with its own argv and
+// .claude/. Each run pins its host so the developer's shell does not decide.
+describe.each([
+  { host: 'copilot', hostDir: '.copilot' },
+  { host: 'claude', hostDir: '.claude' },
+] as const)('omg ralph from-map command ($host host)', ({ host, hostDir }) => {
+  const skillFile = `${hostDir}/skills/ralph/SKILL.md`;
   let dir: string;
   let skillAtSpawn: Buffer | undefined;
 
   beforeEach(() => {
     dir = realpathSync(mkdtempSync(join(tmpdir(), 'omc-ralph-from-map-')));
+    vi.stubEnv('COPILOT_CLI', host === 'copilot' ? '1' : undefined);
+    vi.stubEnv('COPILOT_AGENT_SESSION_ID', undefined);
+    vi.stubEnv('CLAUDE_CODE_ENTRYPOINT', host === 'claude' ? 'cli' : undefined);
     vi.stubEnv('COPILOT_HOME', join(dir, 'claude-config'));
     vi.stubEnv('OMC_STATE_DIR', undefined);
     vi.stubEnv('OMC_SESSION_ID', undefined);
@@ -143,11 +153,17 @@ describe('omg ralph from-map command', () => {
   function expectLaunchedStories(tickets: number[]) {
     expect(spawnMock).toHaveBeenCalledTimes(1);
     const [command, args, context] = spawnMock.mock.calls[0];
-    expect(command).toBe('claude');
+    expect(command).toBe(host);
     expect(context?.cwd).toBe(dir);
     expect(args[1]).toMatch(/^\/ralph --no-deslop /);
-    expect(args[args.indexOf('--setting-sources') + 1]).toBe('project,local');
-    expect(args[args.indexOf('--session-id') + 1]).toBe(sessionId);
+    if (host === 'claude') {
+      expect(args[args.indexOf('--setting-sources') + 1]).toBe('project,local');
+      expect(args[args.indexOf('--session-id') + 1]).toBe(sessionId);
+    } else {
+      // Copilot cannot pin a session id at launch; the ralph verify rule rides as an --allow-tool flag.
+      expect(args).not.toContain('--session-id');
+      expect(args).toContain('--allow-tool=shell(omg ralph verify)');
+    }
     expect([...args[1].matchAll(/\(from #(\d+)\)/g)].map((match) => Number(match[1]))).toEqual(tickets);
     const sessionDir = join(dir, '.omg', 'state', 'sessions', sessionId);
     const prd = JSON.parse(readFileSync(join(sessionDir, 'prd.json'), 'utf8'));
@@ -274,12 +290,12 @@ describe('omg ralph from-map command', () => {
   it('refuses to spawn if the project skill cannot be written', async () => {
     stubMap([research(70), research(71), research(72)], { failedClaim: 71 });
     // A file in place of the directory blocks the copy even with elevated permissions.
-    writeFileSync(join(dir, '.claude'), 'occupied');
+    writeFileSync(join(dir, hostDir), 'occupied');
     const result = await launch();
     expect(result.status).toBe(1);
     expect(result.output).toContain('could not materialize the ralph skill');
     expect(result.output).toContain('Clear the assignments for #70, #72 before retrying.');
     expectNoLaunch();
-    expect(readFileSync(join(dir, '.claude'), 'utf8')).toBe('occupied');
+    expect(readFileSync(join(dir, hostDir), 'utf8')).toBe('occupied');
   });
 });

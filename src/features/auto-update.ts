@@ -1109,7 +1109,10 @@ function resolveOmcBinaryPath(): string {
         stdio: 'pipe',
         timeout: 5000,
       }), candidate);
-    } catch {
+    } catch (error) {
+      // A lookup that timed out gave no answer about this name: report its error
+      // (as upstream does) instead of hiding it behind the generic message below.
+      if ((error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') throw error;
       // Not linked under this name; fall through to the next candidate.
     }
   }

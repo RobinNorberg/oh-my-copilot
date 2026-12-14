@@ -325,7 +325,10 @@ describe('keyword detector rewritten patterns match the earlier ones', () => {
 
 describe.each([
   ['plugin', join(root, 'scripts', 'lib', 'workflow-profile-runtime.mjs')],
-  ['standalone template', join(root, 'templates', 'hooks', 'lib', 'workflow-profile-runtime.mjs')],
+  // fork: the template library imports atomic-write.mjs (isStateFileLockingSupported), which loads
+  // state-lock.mjs; the repo copy of that is the unprovisioned stub, so read the provisioned copy
+  // that the installed layout above (WORK_ROOT/hooks) has.
+  ['standalone template', join(WORK_ROOT, 'hooks', 'lib', 'workflow-profile-runtime.mjs')],
 ])('%s workflow invocation parser', (_name, libraryPath) => {
   it('reads the workflow name and task as before', async () => {
     const { parseWorkflowInvocation } = await import(pathToFileURL(libraryPath).href) as {
