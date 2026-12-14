@@ -27978,7 +27978,8 @@ function resolveOmcBinaryPath() {
         stdio: "pipe",
         timeout: 5e3
       }), candidate);
-    } catch {
+    } catch (error62) {
+      if (error62?.code === "ETIMEDOUT") throw error62;
     }
   }
   throw new Error(`Unable to resolve ${OMC_BINARY_CANDIDATES.join(" or ")} binary path`);
@@ -154678,7 +154679,7 @@ var init_fence = __esm({
         return this.acquireSync();
       }
       /**
-       * Synchronous form of acquire() for offline maintenance such as `omc graph gc`: the protocol is the same
+       * Synchronous form of acquire() for offline maintenance such as `omg graph gc`: the protocol is the same
        * and all of its work is synchronous.
        */
       acquireSync() {
@@ -187003,7 +187004,7 @@ var MAX_WORKER_COUNT = 20;
 var VALID_TEAM_CLI_AGENT_TYPES = /* @__PURE__ */ new Set(["claude", "copilot", "codex", "gemini", "grok", "cursor", "antigravity"]);
 var defaultTeamCliAgentType = () => getHostCliType();
 var PROVIDER_ERROR_HINTS = {
-  grok_not_signed_in: "The grok CLI is not signed in for the worker shell. Run `grok login` (or set XAI_API_KEY in your login shell), then run omc team again.",
+  grok_not_signed_in: "The grok CLI is not signed in for the worker shell. Run `grok login` (or set XAI_API_KEY in your login shell), then run omg team again.",
   grok_model_unavailable: "The grok CLI rejected the worker model. List valid ids with `grok models`, then fix the grok model (team.roleRouting, externalModels.defaults.grokModel, OMC_EXTERNAL_MODELS_DEFAULT_GROK_MODEL, or OMC_GROK_DEFAULT_MODEL)."
 };
 function printProviderErrorHints(codes) {
@@ -187707,7 +187708,7 @@ async function handleTeamStart(parsed2, cwd) {
     printProviderErrorHints(startupFailures.map((failure5) => failure5.providerError));
     if (startupFailures.some((failure5) => /(?:claude_bypass_permissions_consent_required|claude_onboarding_required)$/.test(failure5.reason))) {
       console.error(
-        'Claude Code has first-run screens that omc team does not answer for you. Run `claude --dangerously-skip-permissions` once in a terminal with the same COPILOT_HOME, finish Claude Code\'s first-run setup, choose "Yes, I accept" on the Bypass Permissions warning, exit Claude Code, then run omc team again.'
+        'Claude Code has first-run screens that omg team does not answer for you. Run `claude --dangerously-skip-permissions` once in a terminal with the same COPILOT_HOME, finish Claude Code\'s first-run setup, choose "Yes, I accept" on the Bypass Permissions warning, exit Claude Code, then run omg team again.'
       );
     }
     return;
@@ -193176,7 +193177,7 @@ function runGc(options) {
 }
 
 // src/graph/runtime/run-gc-cli.ts
-var COMMAND_NAME = "omc graph gc";
+var COMMAND_NAME = "omg graph gc";
 var ACTION_LABEL = {
   keep: "KEEP",
   "would-delete": "WOULD-DELETE",
@@ -193188,7 +193189,7 @@ var ACTION_LABEL = {
 };
 function formatText(result) {
   const lines4 = [
-    `omc graph gc: root=${result.root} retention_days=${result.retention_days} switch=${result.switch ? "on" : "off"} repair_torn_wal=${result.repair_torn_wal ? "on" : "off"}`
+    `omg graph gc: root=${result.root} retention_days=${result.retention_days} switch=${result.switch ? "on" : "off"} repair_torn_wal=${result.repair_torn_wal ? "on" : "off"}`
   ];
   if (!result.switch) lines4.push(`switch ${GC_SWITCH_ENV} is not "1": nothing is deleted or repaired`);
   for (const run3 of result.runs) {
@@ -193258,7 +193259,7 @@ var RUN_STATUS_EXIT_CODES = {
   usage: 2,
   unreadable: 4
 };
-var COMMAND_NAME2 = "omc graph status";
+var COMMAND_NAME2 = "omg graph status";
 var NOFOLLOW2 = import_node_fs65.constants.O_NOFOLLOW ?? 0;
 var NONBLOCK2 = import_node_fs65.constants.O_NONBLOCK ?? 0;
 var UnreadableError = class extends Error {
@@ -193268,7 +193269,7 @@ function usage(message4) {
     exitCode: RUN_STATUS_EXIT_CODES.usage,
     stdout: "",
     stderr: `${COMMAND_NAME2}: ${message4}
-usage: omc graph status <run_id> [--runs-root DIR]
+usage: omg graph status <run_id> [--runs-root DIR]
 `
   };
 }
@@ -200369,7 +200370,7 @@ program2.addCommand(progressCommand());
 function buildProgram() {
   return program2;
 }
-var hookMode = process.argv.slice(2).some((arg) => arg.startsWith("--hook="));
+var hookMode = /^--hook=[a-z-]+$/.test(process.argv[2] ?? "");
 if (hookMode) {
   void Promise.resolve().then(() => (init_bridge(), bridge_exports));
 } else if (!process.env.OMC_CLI_SKIP_PARSE) {

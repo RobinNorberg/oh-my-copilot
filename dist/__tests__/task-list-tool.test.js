@@ -107,7 +107,7 @@ describe('task_list in the in-process MCP server', () => {
         expect(withIt.filter((n) => n !== 'mcp__t__task_list')).toEqual(without);
     }, 30_000);
 });
-// The exported aggregate allCustomTools (src/tools/index.ts, re-exported by the package) is what `omc capabilities` builds its tool
+// The exported aggregate allCustomTools (src/tools/index.ts, re-exported by the package) is what `omg capabilities` builds its tool
 // surface from; it has its own opt-in switch next to the two MCP registries.
 describe('task_list in the public tool aggregate (allCustomTools) and the capability surface', () => {
     async function loadAggregate(taskList) {

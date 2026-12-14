@@ -734,7 +734,7 @@ describe('the label, the heading and the mark that the key equals, in the doctor
         expect(errors).toEqual([WITHHELD]);
     });
 });
-/** The lines `omc doctor jev` prints with `env`, colour codes removed: what the reader sees. The probe answers 200 with `body`. */
+/** The lines `omg doctor jev` prints with `env`, colour codes removed: what the reader sees. The probe answers 200 with `body`. */
 async function seenLines(env, body = null) {
     const logSpy = vi.spyOn(console, 'log').mockImplementation(() => { });
     const { fetchFn } = fakeFetch(() => new Response(body, { status: 200 }));
@@ -813,7 +813,7 @@ function stringsOf(value) {
         return Object.values(value).flatMap(stringsOf);
     return [];
 }
-/** What `omc doctor jev` prints with the enabled Jev variables and the key `key`: the text, or the JSON when `json` is set. */
+/** What `omg doctor jev` prints with the enabled Jev variables and the key `key`: the text, or the JSON when `json` is set. */
 async function printedFor(key, json) {
     const printed = [];
     vi.spyOn(console, 'log').mockImplementation((line) => {
@@ -859,7 +859,7 @@ describe('a key equal to a JSON property name of the doctor', () => {
         expect(JSON.parse(await printedFor('unrelated-key-0987', true))).toMatchObject({ checks: expect.any(Array) });
     });
 });
-describe('omc doctor jev (Commander)', () => {
+describe('omg doctor jev (Commander)', () => {
     const originalSkipParse = process.env.OMC_CLI_SKIP_PARSE;
     afterEach(() => {
         vi.unstubAllEnvs();

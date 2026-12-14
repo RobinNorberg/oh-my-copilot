@@ -1,5 +1,5 @@
 /**
- * Ownership of a run directory for `omc graph gc`: the single-writer fence the runtime uses, and the one way gc and
+ * Ownership of a run directory for `omg graph gc`: the single-writer fence the runtime uses, and the one way gc and
  * repair touch the files of a run under ownership (through the open run directory, whose identity is the scanned
  * one). The rules and the safety notes are in run-gc.ts.
  */

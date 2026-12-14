@@ -1672,7 +1672,7 @@ describe('auto-update reconciliation', () => {
         });
     });
     describe('npm install timeout on POSIX', () => {
-        const OMC_PATH = '/usr/local/bin/omc';
+        const OMC_PATH = '/usr/local/bin/omg';
         const CLAUDE_CODE_PACKAGE_JSON = '/usr/lib/node_modules/@anthropic-ai/claude-code/package.json';
         const SH_TIMEOUT_MESSAGE = 'spawnSync /bin/sh ETIMEDOUT';
         const MANUAL_STEPS = ' Please run manually:\n'
@@ -1720,7 +1720,7 @@ describe('auto-update reconciliation', () => {
                     claudeCodeInstalled = false;
                     return '';
                 }
-                if (command.startsWith('which omc')) {
+                if (command.startsWith('which omg')) {
                     return `${OMC_PATH}\n`;
                 }
                 throw new Error(`Unexpected execSync command: ${command}`);
@@ -1785,7 +1785,7 @@ describe('auto-update reconciliation', () => {
         it.each([
             { step: 'npm install fails', failingCommand: 'npm install', error: new Error('Command failed: npm install -g oh-my-copilot@latest') },
             { step: 'a signal from outside stops npm install', failingCommand: 'npm install', error: Object.assign(new Error('Command failed: npm install -g oh-my-copilot@latest'), { signal: 'SIGTERM', status: null }) },
-            { step: 'which omc times out after npm install finished', failingCommand: 'which omc', error: timedOut(SH_TIMEOUT_MESSAGE) },
+            { step: 'which omg times out after npm install finished', failingCommand: 'which omg', error: timedOut(SH_TIMEOUT_MESSAGE) },
         ])('keeps the npm failure text when $step', async ({ failingCommand, error }) => {
             arrangeUpdate({ installMs: 0 });
             const execSyncImpl = mockedExecSync.getMockImplementation();

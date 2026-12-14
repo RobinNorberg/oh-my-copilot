@@ -21,7 +21,27 @@ describe.runIf(tmuxInstalled)('panel quota adapter: a tmux server that restarted
             rmSync(dir, { recursive: true, force: true });
     });
     function startServer(socket, command) {
-        expect(tmux(socket, 'new-session', '-d', '-s', 'omc-team-restart', command).status).toBe(0);
+        const started = tmux(socket, 'new-session', '-d', '-s', 'omc-team-restart', command);
+        expect(started.status, started.stderr).toBe(0);
+    }
+    // `kill-server` returns once the server took the command, not once it is gone. A
+    // new-session in that window reaches the dying server and fails (exit 1 on a
+    // loaded CI runner). Wait until the listed server process has exited.
+    function killServerAndWait(socket, serverPid) {
+        tmux(socket, 'kill-server');
+        const deadline = Date.now() + 10_000;
+        const tick = new Int32Array(new SharedArrayBuffer(4));
+        for (;;) {
+            try {
+                process.kill(serverPid, 0);
+            }
+            catch {
+                return;
+            }
+            if (Date.now() > deadline)
+                throw new Error(`tmux server ${serverPid} still running 10 s after kill-server`);
+            Atomics.wait(tick, 0, 0, 25);
+        }
     }
     it('refuses capture, the provider check and the keys for the pane of the earlier server run, and types nothing into the new one', () => {
         const dir = mkdtempSync(join('/tmp', 'pq-'));
@@ -34,7 +54,7 @@ describe.runIf(tmuxInstalled)('panel quota adapter: a tmux server that restarted
         expect(panelQuotaTmux.capture(listed, 5), 'the listed server answers').not.toBeNull();
         expect(panelQuotaTmux.providerRunning(listed)).toBe(true);
         // The server restarts at the same endpoint; the new server gives the same pane id to another worker.
-        tmux(socket, 'kill-server');
+        killServerAndWait(socket, Number(server.split(':')[0]));
         startServer(socket, 'cat');
         expect(tmux(socket, 'list-panes', '-a', '-F', '#{pane_id}').stdout.trim(), 'the id is reused').toBe(id);
         expect(panelQuotaTmux.capture(listed, 5)).toBeNull();

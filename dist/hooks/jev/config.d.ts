@@ -112,7 +112,7 @@ export interface JevConfig {
 export type JevCoreConfig = Pick<JevConfig, 'apiKey' | 'masterOff' | 'points' | 'allPoints' | 'activatedPoints' | 'offPoints' | 'shadowPoints' | 'activateAll' | 'profile' | 'profileKnown' | 'endpoint'>;
 export declare function parseJevCore(env?: NodeJS.ProcessEnv): JevCoreConfig;
 /**
- * The whole configuration of the hooks and of `omc jev status`; the log directory defaults to the project's state.
+ * The whole configuration of the hooks and of `omg jev status`; the log directory defaults to the project's state.
  * `warn` receives the notice that the legacy and the centralized state directory both exist (getOmcRoot). Hooks keep the
  * default; the Jev commands pass a sink that checks the notice against the API key.
  */

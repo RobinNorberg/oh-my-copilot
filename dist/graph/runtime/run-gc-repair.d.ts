@@ -1,5 +1,5 @@
 /**
- * Repair of a torn last journal line for `omc graph gc`: the line is copied aside and the journal truncated, only
+ * Repair of a torn last journal line for `omg graph gc`: the line is copied aside and the journal truncated, only
  * while this process owns the run. The rules and the safety notes are in run-gc.ts.
  */
 import { type FileIdentity, type OperationsFor } from "./run-gc-read.js";

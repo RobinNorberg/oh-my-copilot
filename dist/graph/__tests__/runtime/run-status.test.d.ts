@@ -1,5 +1,5 @@
 /**
- * Tests for `omc graph status <run_id>` (read-only derived state of one graph run).
+ * Tests for `omg graph status <run_id>` (read-only derived state of one graph run).
  *
  * The runs are real: a two-step chain of command nodes is run through runGraph, and
  * the interrupted run is stopped by aborting the runner signal right after step 1

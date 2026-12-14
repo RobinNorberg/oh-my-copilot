@@ -152,10 +152,10 @@ describe('readJevStateForHud', () => {
     });
 });
 describe('shared Jev state', () => {
-    it('names the same points as omc jev status', () => {
+    it('names the same points as omg jev status', () => {
         expect([...jevPointNames()].sort()).toEqual([...JEV_POINT_NAMES].sort());
     });
-    it.each(['off', 'intent', 'all', 'all:active', 'intent:active,model-routing,delegation'])('gives the HUD the same point states as omc jev status for OMC_JEV=%s', (omcJev) => {
+    it.each(['off', 'intent', 'all', 'all:active', 'intent:active,model-routing,delegation'])('gives the HUD the same point states as omg jev status for OMC_JEV=%s', (omcJev) => {
         const env = envFor({ TYPESAFE_API_KEY: KEY, OMC_JEV: omcJev });
         const status = collectJevStatus(env, NOW);
         const live = readJevLiveState(env, parseJevConfig(env), JEV_POINT_NAMES, NOW);

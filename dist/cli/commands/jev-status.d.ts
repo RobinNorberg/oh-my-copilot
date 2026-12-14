@@ -1,5 +1,5 @@
 /**
- * `omc jev status` - the state of the Jev judgment points on this machine.
+ * `omg jev status` - the state of the Jev judgment points on this machine.
  *
  * Reads the Jev environment (jevEnvironment: the process environment, then the env block of settings.json),
  * the judgment-point registry (scripts/lib/jev-points.mjs), the breaker and request-count files of
@@ -126,7 +126,7 @@ export declare function collectJevStatus(env?: NodeJS.ProcessEnv, now?: number, 
 export declare const EMPTY_KEY_TEXT = "TYPESAFE_API_KEY is set but empty: the empty value hides any key of the settings";
 /** The status as text. `apiKey` is the key the status was read with; each line is checked against it as printed. */
 export declare function renderJevStatus(status: JevStatus, apiKey?: string | null): string;
-/** `omc jev status`: prints the state; exit code 1 only when the state cannot be read at all. */
+/** `omg jev status`: prints the state; exit code 1 only when the state cannot be read at all. */
 export declare function jevStatusCommand(options: {
     json?: boolean;
 }): Promise<number>;

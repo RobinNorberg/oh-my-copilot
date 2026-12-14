@@ -1,5 +1,5 @@
 /**
- * Removal of a run for `omc graph gc`: ownership first, a second decision under the lock, an atomic move out of the
+ * Removal of a run for `omg graph gc`: ownership first, a second decision under the lock, an atomic move out of the
  * runs namespace, then a deletion of the moved tree that never follows a link. The rules and the safety notes are in
  * run-gc.ts.
  */

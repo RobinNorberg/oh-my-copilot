@@ -1186,7 +1186,7 @@ describe('a key equal to a JSON property name of the status', () => {
         expect(shownJson({ items: [{ endpoint: 'x' }] }, 'unrelated-key-0987')).toBe(JSON.stringify({ items: [{ endpoint: 'x' }] }, null, 2));
     });
 });
-describe('omc jev status (Commander)', () => {
+describe('omg jev status (Commander)', () => {
     const originalSkipParse = process.env.OMC_CLI_SKIP_PARSE;
     afterEach(() => {
         if (originalSkipParse === undefined)

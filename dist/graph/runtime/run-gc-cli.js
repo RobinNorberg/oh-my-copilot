@@ -1,10 +1,10 @@
 /**
- * The command line of `omc graph gc`: the text report and the exit codes. The rules and the safety notes are in
+ * The command line of `omg graph gc`: the text report and the exit codes. The rules and the safety notes are in
  * run-gc.ts.
  */
 import { runGc } from "./run-gc-pass.js";
 import { ConfigError, DEFAULT_GC_RUNS_ROOT, GC_REPAIR_ENV, GC_RETENTION_ENV, GC_RUNS_ROOT_ENV, GC_SWITCH_ENV, isSwitchOn, parseRetentionDays, } from "./run-gc-scan.js";
-const COMMAND_NAME = "omc graph gc";
+const COMMAND_NAME = "omg graph gc";
 const ACTION_LABEL = {
     keep: "KEEP",
     "would-delete": "WOULD-DELETE",
@@ -16,7 +16,7 @@ const ACTION_LABEL = {
 };
 export function formatText(result) {
     const lines = [
-        `omc graph gc: root=${result.root} retention_days=${result.retention_days} switch=${result.switch ? "on" : "off"} repair_torn_wal=${result.repair_torn_wal ? "on" : "off"}`,
+        `omg graph gc: root=${result.root} retention_days=${result.retention_days} switch=${result.switch ? "on" : "off"} repair_torn_wal=${result.repair_torn_wal ? "on" : "off"}`,
     ];
     if (!result.switch)
         lines.push(`switch ${GC_SWITCH_ENV} is not "1": nothing is deleted or repaired`);
@@ -36,7 +36,7 @@ export function formatText(result) {
     return lines.join("\n");
 }
 /**
- * CLI body of `omc graph gc`. Exit codes: 0 ok, 1 a removal or repair failed,
+ * CLI body of `omg graph gc`. Exit codes: 0 ok, 1 a removal or repair failed,
  * 2 usage or configuration error. `deps.remove` replaces the removal step (tests only).
  */
 export function runGraphGc(args, env, out, err, deps = {}) {

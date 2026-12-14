@@ -840,7 +840,7 @@ $ ultrawork search the codebase`,
             ['use gemini to review the auth flow', 'gemini'],
             ['delegate to cursor the auth flow review', 'cursor'],
             ['ask agy to review the auth flow', 'antigravity'],
-        ])('hints an omc team command the team CLI accepts for "%s"', async (prompt, agentType) => {
+        ])('hints an omg team command the team CLI accepts for "%s"', async (prompt, agentType) => {
             const tempDir = mkdtempSync(join(tmpdir(), 'bridge-routing-team-hint-'));
             try {
                 execFileSync('git', ['init'], { cwd: tempDir, stdio: 'pipe' });

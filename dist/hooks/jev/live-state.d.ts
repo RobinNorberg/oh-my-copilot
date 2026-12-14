@@ -1,5 +1,5 @@
 /**
- * The state of the Jev judgment points and of the breaker, as `omc jev status` and the HUD read it. Reading it sends no
+ * The state of the Jev judgment points and of the breaker, as `omg jev status` and the HUD read it. Reading it sends no
  * request, starts no process and parses no log: it reads the environment, the env block of the Claude Code settings
  * file and the breaker file.
  */

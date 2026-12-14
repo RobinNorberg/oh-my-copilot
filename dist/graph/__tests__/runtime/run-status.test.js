@@ -1,5 +1,5 @@
 /**
- * Tests for `omc graph status <run_id>` (read-only derived state of one graph run).
+ * Tests for `omg graph status <run_id>` (read-only derived state of one graph run).
  *
  * The runs are real: a two-step chain of command nodes is run through runGraph, and
  * the interrupted run is stopped by aborting the runner signal right after step 1
@@ -144,7 +144,7 @@ async function runLoop(runsRoot, runId, works) {
     };
     await runGraph(sealed, { runsRoot, executors: [executor], prompter: { prompt: async () => "approved" } });
 }
-/** Runs `omc graph status` in-process and captures stdout, stderr and the exit code. */
+/** Runs `omg graph status` in-process and captures stdout, stderr and the exit code. */
 async function statusCli(args) {
     let out = "";
     let err = "";
@@ -184,7 +184,7 @@ function nodeOf(report, id) {
     return node;
 }
 // runGraph refuses platforms without the contained directory-FD primitive (win32, see runner.ts).
-describe.runIf(process.platform !== "win32")("omc graph status", () => {
+describe.runIf(process.platform !== "win32")("omg graph status", () => {
     it("reports succeeded, failed, in_progress and a missing run", async () => {
         const runs = makeRunsRoot();
         await runChain(runs, "st-ok", NODE_OK);
@@ -328,7 +328,7 @@ describe.runIf(process.platform !== "win32")("omc graph status", () => {
         expect(nodeOf(result.json, "step-2").state).toBe("ready");
         expect(result.json?.committed_transitions).toBe(1);
     });
-    it("uses the same run id limit as omc graph gc: 128 characters pass, 129 are a usage error", async () => {
+    it("uses the same run id limit as omg graph gc: 128 characters pass, 129 are a usage error", async () => {
         const runs = makeRunsRoot();
         const accepted = await statusCli(["a".repeat(128), "--runs-root", runs]);
         expect(accepted.json?.state, JSON.stringify(accepted)).toBe("missing");
@@ -345,7 +345,7 @@ describe.runIf(process.platform !== "win32")("omc graph status", () => {
         expect(result.code).toBe(2);
         expect(result.json?.state).toBe("missing");
     });
-    it("without --runs-root it reads the default .omg/graph-runs, the same literal omc graph run uses", async () => {
+    it("without --runs-root it reads the default .omg/graph-runs, the same literal omg graph run uses", async () => {
         const result = await statusCli(["st-no-such-run"]);
         expect(result.code).toBe(2);
         expect(result.json?.state).toBe("missing");

@@ -1,8 +1,8 @@
 /**
- * Retention and torn-journal repair for graph run directories, for `omc graph gc`.
+ * Retention and torn-journal repair for graph run directories, for `omg graph gc`.
  *
  * Removes old run directories under the graph runs root (default `.omg/graph-runs`,
- * the runs root of `omc graph run`). On request it also moves a torn last journal
+ * the runs root of `omg graph run`). On request it also moves a torn last journal
  * line aside. The command is offline housekeeping: it changes nothing in the
  * runtime and is not wired into any hook. Run it by hand or from a schedule.
  *
@@ -21,7 +21,7 @@
  *   repair torn WAL  --repair-torn-wal            | OMC_GRAPH_REPAIR_TORN_WAL="1"  | off
  *
  * Run state, derived from the files on disk (the runtime stores no status field). It is derived the way the runtime
- * derives it, by the function `omc graph status` uses (classifyRunFiles in run-state.ts): the journal is replayed with
+ * derives it, by the function `omg graph status` uses (classifyRunFiles in run-state.ts): the journal is replayed with
  * the runtime's replay fold (descriptor binding, epochs, envelope and request fingerprints, scheduler transitions) and
  * projection.json is only a status cache, never trusted for the verdict. Under ownership the replay is bounded by the
  * epoch the lock gave, which is the bound a resume applies.

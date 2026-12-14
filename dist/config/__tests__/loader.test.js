@@ -746,9 +746,9 @@ describe("team.roleRouting (Option E)", () => {
     it.each(["none", "minimal", "low", "medium", "high", "xhigh", "max"])("accepts grok reasoningEffort %s", (effort) => {
         const tempDir = mkdtempSync(join(tmpdir(), `omc-team-grok-reasoning-effort-${effort}-`));
         try {
-            const claudeDir = join(tempDir, ".claude");
-            require("node:fs").mkdirSync(claudeDir, { recursive: true });
-            writeFileSync(join(claudeDir, "omc.jsonc"), JSON.stringify({
+            const copilotDir = join(tempDir, ".copilot");
+            require("node:fs").mkdirSync(copilotDir, { recursive: true });
+            writeFileSync(join(copilotDir, "omg.jsonc"), JSON.stringify({
                 team: {
                     roleRouting: {
                         executor: { provider: "grok", reasoningEffort: effort },
@@ -759,15 +759,17 @@ describe("team.roleRouting (Option E)", () => {
             expect(loadConfig().team?.roleRouting?.executor?.reasoningEffort).toBe(effort);
         }
         finally {
+            // Restore cwd before rmSync: Windows cannot delete the process cwd.
+            process.chdir(originalCwd);
             rmSync(tempDir, { recursive: true, force: true });
         }
     });
     it("rejects invalid reasoningEffort for grok provider", () => {
         const tempDir = mkdtempSync(join(tmpdir(), "omc-team-bad-reasoning-effort-grok-"));
         try {
-            const claudeDir = join(tempDir, ".claude");
-            require("node:fs").mkdirSync(claudeDir, { recursive: true });
-            writeFileSync(join(claudeDir, "omc.jsonc"), JSON.stringify({
+            const copilotDir = join(tempDir, ".copilot");
+            require("node:fs").mkdirSync(copilotDir, { recursive: true });
+            writeFileSync(join(copilotDir, "omg.jsonc"), JSON.stringify({
                 team: {
                     roleRouting: {
                         executor: { provider: "grok", reasoningEffort: "ultra" },
@@ -778,6 +780,8 @@ describe("team.roleRouting (Option E)", () => {
             expect(() => loadConfig()).toThrow(/team\.roleRouting\.executor\.reasoningEffort.*ultra.*grok/);
         }
         finally {
+            // Restore cwd before rmSync: Windows cannot delete the process cwd.
+            process.chdir(originalCwd);
             rmSync(tempDir, { recursive: true, force: true });
         }
     });

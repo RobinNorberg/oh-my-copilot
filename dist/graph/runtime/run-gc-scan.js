@@ -1,5 +1,5 @@
 /**
- * The configuration of `omc graph gc` (switch, runs root, retention) and the scan that decides what happens to each
+ * The configuration of `omg graph gc` (switch, runs root, retention) and the scan that decides what happens to each
  * run. The scan modifies nothing; its verdict is a hint that removal decides again under ownership. The rules and the
  * safety notes are in run-gc.ts.
  */

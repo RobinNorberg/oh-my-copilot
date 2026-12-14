@@ -1,5 +1,5 @@
 /**
- * One pass of `omc graph gc`: scan, then repair or remove each run. The rules and the safety notes are in run-gc.ts.
+ * One pass of `omg graph gc`: scan, then repair or remove each run. The rules and the safety notes are in run-gc.ts.
  */
 import { type ScannedRun } from "./run-gc-remove.js";
 export interface GcResult {

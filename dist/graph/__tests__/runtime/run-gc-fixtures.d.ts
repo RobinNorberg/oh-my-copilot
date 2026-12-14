@@ -1,5 +1,5 @@
 /**
- * Helpers of the `omc graph gc` tests: temporary runs roots, runs in each state, the CLI driver and the stand-ins for
+ * Helpers of the `omg graph gc` tests: temporary runs roots, runs in each state, the CLI driver and the stand-ins for
  * the directory-relative operations of other platforms. Every test builds its own runs root in a temporary directory
  * (`withBase`), and the files that use it remove those directories after each test (`removeTempBases`).
  */
@@ -17,7 +17,7 @@ export declare function removeTempBases(): void;
 export declare const REPO_ROOT: string;
 export declare const CLI_ENTRY: string;
 export declare function makeFifo(path: string): void;
-/** Runs `omc graph gc <args>` in-process and captures stdout, stderr and the exit code. */
+/** Runs `omg graph gc <args>` in-process and captures stdout, stderr and the exit code. */
 export declare function runCli(args: string[], env?: Record<string, string | undefined>): Promise<{
     code: number;
     out: string;

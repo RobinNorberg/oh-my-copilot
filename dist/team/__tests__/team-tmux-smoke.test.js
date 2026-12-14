@@ -397,7 +397,7 @@ describe.skipIf(!SMOKE_ENABLED)('team tmux smoke: fake claude worker lifecycle',
         });
         expect(shutdown).toEqual({ outcome: 'preserved', reason: 'provider_cleanup_unverified', workers: ['worker-1'] });
     }, 480_000);
-    // Runs a team under its own runtime-cli owner, as `omc team` starts it, so
+    // Runs a team under its own runtime-cli owner, as `omg team` starts it, so
     // recovery intents reach the owner loop that serves real teams. The body
     // starts once task 1 is completed and the first provider is SIGKILLed.
     async function withKilledWorkerTeam(body) {

@@ -59,8 +59,12 @@ describe('cli-detection', () => {
             .mockReturnValueOnce(spawnResult({ status: 1 }))
             .mockReturnValueOnce(spawnResult({ status: 0, stdout: './claude' }));
         expect(probeTeamCli('claude')).toEqual({ found: true, path: cliPath, error: 'version probe failed' });
-        expect(probeTeamCli('claude')).toEqual({ found: false, error: "Resolved CLI binary 'claude' to relative path" });
-        const lookup = windows ? ['where', ['$PATH:claude']] : ['which', ['claude']];
+        // fork: src/platform/executable-resolution.ts drops every finder line that is not an absolute
+        // path, so a relative hit is no hit at all and is refused as not found; upstream lets it
+        // through to the "to relative path" refusal in resolveCliBinaryPath.
+        expect(probeTeamCli('claude')).toEqual({ found: false, error: "CLI binary 'claude' not found in PATH" });
+        // fork: where.exe searches PATH from a neutral cwd (neutralFinderCwd) instead of the $PATH: form.
+        const lookup = windows ? ['where.exe', ['claude']] : ['which', ['claude']];
         expect(mockSpawnSync.mock.calls.map(([command, args]) => [command, args])).toEqual([
             lookup, [cliPath, ['--version']], lookup,
         ]);

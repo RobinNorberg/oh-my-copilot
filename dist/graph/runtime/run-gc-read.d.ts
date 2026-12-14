@@ -1,5 +1,5 @@
 /**
- * What `omc graph gc` and `omc graph status` read from one run directory: the lease in owner.lock, the files of the
+ * What `omg graph gc` and `omg graph status` read from one run directory: the lease in owner.lock, the files of the
  * run (by name for the scan, relative to the open directory under ownership), and the verdict on a run. Reads only;
  * nothing here changes a run. The rules and the safety notes are in run-gc.ts.
  */

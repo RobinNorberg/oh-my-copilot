@@ -1,5 +1,5 @@
 /**
- * `omc setup --skip-hooks` → `install({ skipHooks: true })`.
+ * `omg setup --skip-hooks` → `install({ skipHooks: true })`.
  *
  * Calls the real `install()` against a throwaway home (Claude config dir, home,
  * Codex and OMC roots all point into a temp dir) and checks

@@ -1,5 +1,5 @@
 /**
- * Tests for `omc graph gc`: a name that is swapped under a step, and the platforms with and without directory-relative operations.
+ * Tests for `omg graph gc`: a name that is swapped under a step, and the platforms with and without directory-relative operations.
  *
  * Every test builds its own runs root in a temporary directory; nothing outside it is touched. The helpers are in
  * run-gc-fixtures.ts.
@@ -12,7 +12,7 @@ import { KINDS_WITH_OPERATIONS, NOW, OLD, SCENARIOS, ageTree, decisionOf, gc, jo
 afterEach(() => {
     removeTempBases();
 });
-describe("omc graph gc: a name swapped under the repair", () => {
+describe("omg graph gc: a name swapped under the repair", () => {
     // Class: after ownership is taken, every file of the run is reached through the open, identity-checked directory, never
     // by the name. The name is swapped at each step of the repair; what took the name (a link to a directory outside the
     // runs root, or another real run directory) must never be read, copied or truncated.

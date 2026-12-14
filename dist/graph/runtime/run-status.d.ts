@@ -1,9 +1,9 @@
 /**
- * Read-only status of one graph run, for `omc graph status <run_id>`.
+ * Read-only status of one graph run, for `omg graph status <run_id>`.
  *
  * Reads only `<runs-root>/<run_id>/descriptor.json`, `projection.json` and `journal.jsonl`. The run state is derived,
  * because the graph runtime writes no terminal record to disk, and it is derived the way the runtime derives it: the
- * journal is replayed (classifyRunFiles in run-state.ts, the same function `omc graph gc` uses, built on the
+ * journal is replayed (classifyRunFiles in run-state.ts, the same function `omg graph gc` uses, built on the
  * runtime's replay fold) and `projection.json` is a status cache that is never trusted for the verdict. The states:
  *   succeeded    the scheduler success predicate holds after the replay;
  *   failed       no activation can be started, resolved or approved and the run did not succeed (the runtime ends
