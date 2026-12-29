@@ -222,17 +222,17 @@ describe('model profile entries are reversible', () => {
 });
 describe('tier aliases against the plan catalogue', () => {
     it('resolves each tier to the first model the plan offers', () => {
-        const pro = new Set(['claude-sonnet-5.5', 'mai-code-2', 'mai-code-2-flash', 'claude-haiku-5.5']);
+        const pro = new Set(['claude-sonnet-5.6', 'mai-code-2', 'mai-code-2-flash', 'claude-haiku-5.5']);
         const plan = resolveAgentModelPlan({ architect: { model: 'opus' } }, 'economy', pro);
-        expect(plan.overrides.architect).toBe('claude-sonnet-5.5');
+        expect(plan.overrides.architect).toBe('claude-sonnet-5.6');
         expect(plan.overrides.critic).toBe('mai-code-2');
         expect(plan.overrides.explore).toBe('mai-code-2-flash');
         expect(plan.unavailableTiers).toEqual({});
     });
     it('writes no override for a tier the plan cannot use and reports it', () => {
-        const pro = new Set(['claude-sonnet-5.5', 'mai-code-2']);
+        const pro = new Set(['claude-sonnet-5.6', 'mai-code-2']);
         const plan = resolveAgentModelPlan({ planner: { model: 'fable' }, executor: { model: 'opus' } }, undefined, pro);
-        expect(plan.overrides).toEqual({ executor: 'claude-sonnet-5.5' });
+        expect(plan.overrides).toEqual({ executor: 'claude-sonnet-5.6' });
         expect(plan.skipped).toEqual([]);
         expect(plan.unavailableTiers).toEqual({ fable: ['planner'] });
     });

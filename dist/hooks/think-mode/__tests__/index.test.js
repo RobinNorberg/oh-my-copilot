@@ -162,20 +162,20 @@ World`);
     });
     describe('switcher - getHighVariant', () => {
         describe('Claude models', () => {
-            it('should return high variant for claude-sonnet-5', () => {
-                expect(getHighVariant('claude-sonnet-5')).toBe('claude-sonnet-5-high');
+            it('should return high variant for claude-sonnet-5-6', () => {
+                expect(getHighVariant('claude-sonnet-5-6')).toBe('claude-sonnet-5-6-high');
             });
-            it('should return high variant for claude-opus-4-8', () => {
-                expect(getHighVariant('claude-opus-4-8')).toBe('claude-opus-4-8-high');
+            it('should return high variant for claude-opus-5-6', () => {
+                expect(getHighVariant('claude-opus-5-6')).toBe('claude-opus-5-6-high');
             });
             it('should return high variant for claude-3-5-sonnet', () => {
-                expect(getHighVariant('claude-3-5-sonnet')).toBe('claude-sonnet-5-high');
+                expect(getHighVariant('claude-3-5-sonnet')).toBe('claude-sonnet-5-6-high');
             });
             it('should return high variant for claude-3-opus', () => {
-                expect(getHighVariant('claude-3-opus')).toBe('claude-opus-4-8-high');
+                expect(getHighVariant('claude-3-opus')).toBe('claude-opus-5-6-high');
             });
             it('should handle version with dot notation', () => {
-                expect(getHighVariant('claude-sonnet-4.5')).toBe('claude-sonnet-5-high');
+                expect(getHighVariant('claude-sonnet-4.5')).toBe('claude-sonnet-5-6-high');
             });
         });
         describe('GPT models', () => {
@@ -213,7 +213,7 @@ World`);
         });
         describe('Prefixed models', () => {
             it('should preserve prefix in high variant', () => {
-                expect(getHighVariant('vertex_ai/claude-sonnet-4-5')).toBe('vertex_ai/claude-sonnet-5-high');
+                expect(getHighVariant('vertex_ai/claude-sonnet-4-5')).toBe('vertex_ai/claude-sonnet-5-6-high');
             });
             it('should handle openai/ prefix', () => {
                 expect(getHighVariant('openai/gpt-4')).toBe('openai/gpt-4-high');
@@ -452,7 +452,7 @@ World`);
                 };
                 const state = hook.processChatParams('test-session', input);
                 expect(state.modelSwitched).toBe(true);
-                expect(input.message.model?.modelId).toBe('claude-sonnet-5-high');
+                expect(input.message.model?.modelId).toBe('claude-sonnet-5-6-high');
             });
             it('should not switch already high variant', () => {
                 const hook = createThinkModeHook();

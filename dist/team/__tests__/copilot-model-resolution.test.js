@@ -7,6 +7,7 @@ const base = { teamName: 't', workerName: 'w', cwd: '/tmp' };
 const modelArg = (args) => (args.includes('--model') ? args[args.indexOf('--model') + 1] : undefined);
 describe('resolveCopilotModel against the plan catalogue', () => {
     it('without a catalogue keeps the first confirmed model of the tier (unverified)', () => {
+        // claude-opus-5.6 is unconfirmed, so opus names 5.5.
         expect(resolveCopilotModel('opus')).toEqual({ model: 'claude-opus-5.5', tier: 'opus', status: 'unverified' });
         // Both fable ids are unconfirmed: no model, the session default applies.
         expect(resolveCopilotModel('Fable', null)).toEqual({ model: undefined, tier: 'fable', status: 'unavailable' });
@@ -23,13 +24,17 @@ describe('resolveCopilotModel against the plan catalogue', () => {
         }
     });
     it('takes the first tier model the catalogue offers', () => {
-        const all = new Set(['claude-opus-5.5', 'gpt-6.1-sol', 'claude-sonnet-5.5', 'mai-code-2', 'mai-code-2-flash']);
-        expect(resolveCopilotModel('opus', all)).toEqual({ model: 'claude-opus-5.5', tier: 'opus', status: 'available' });
+        const all = new Set(['claude-opus-5.5', 'claude-opus-5.6', 'gpt-6.1-sol', 'claude-sonnet-5.6', 'mai-code-2', 'mai-code-2-flash']);
+        expect(resolveCopilotModel('opus', all)).toEqual({ model: 'claude-opus-5.6', tier: 'opus', status: 'available' });
         expect(resolveCopilotModel('sonnet', all).model).toBe('mai-code-2');
     });
+    it('opus falls back to 5.5 on a plan without 5.6', () => {
+        const plan = new Set(['claude-opus-5.5', 'gpt-6.1-sol', 'claude-sonnet-5.6', 'mai-code-2']);
+        expect(resolveCopilotModel('opus', plan)).toEqual({ model: 'claude-opus-5.5', tier: 'opus', status: 'available' });
+    });
     it('skips tier models the plan does not offer', () => {
-        const pro = new Set(['claude-sonnet-5.5', 'mai-code-2', 'claude-haiku-5.5', 'gpt-6-luna']);
-        expect(resolveCopilotModel('opus', pro)).toEqual({ model: 'claude-sonnet-5.5', tier: 'opus', status: 'available' });
+        const pro = new Set(['claude-sonnet-5.6', 'claude-sonnet-5.5', 'mai-code-2', 'claude-haiku-5.5', 'gpt-6-luna']);
+        expect(resolveCopilotModel('opus', pro)).toEqual({ model: 'claude-sonnet-5.6', tier: 'opus', status: 'available' });
         expect(resolveCopilotModel('haiku', pro).model).toBe('claude-haiku-5.5');
         expect(resolveCopilotModel('haiku', new Set(['gpt-6-luna'])).model).toBe('gpt-6-luna');
     });

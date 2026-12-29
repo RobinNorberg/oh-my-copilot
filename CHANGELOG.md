@@ -2,6 +2,13 @@
 
 All notable changes to oh-my-copilot will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Claude Opus 5.6 and Sonnet 5.6 in the Copilot tiers.** `opus` is now `claude-opus-5.6`, `claude-opus-5.5`, `gpt-6.1-sol`, `claude-sonnet-5.6`, `mai-code-2`, and `sonnet` is `mai-code-2`, `claude-sonnet-5.6`, `mai-code-2-flash`; `haiku` and `fable` are unchanged. The 5.5 ids stay in `knownModels`, so configs that name them still work. `claude-sonnet-5.6` was in a live `listModels()` on 2026-12-29; `claude-opus-5.6` follows the naming pattern but was not (that Copilot Pro account lists no Opus), so it is in `unconfirmedModels`: when the plan's catalogue cannot be read, `opus` still names `claude-opus-5.5`. The Copilot context limits know both models (the Opus 5.6 limits are assumed equal to Opus 5.5). The generated `copilot/agents/*.md` carry the new `models:` lists.
+- **The built-in Claude Code tier defaults are `claude-opus-5-6` (HIGH, was `claude-opus-4-8`) and `claude-sonnet-5-6` (MEDIUM, was `claude-sonnet-5`).** They apply only where no `OMC_MODEL_*`, provider or `ANTHROPIC_DEFAULT_*` variable and no config value sets the tier.
+
 # oh-my-copilot v5.34.0
 
 ## [5.34.0] - 2026-12-14

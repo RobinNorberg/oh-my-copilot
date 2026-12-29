@@ -1,7 +1,7 @@
 ---
 name: qa-tester
 description: Interactive CLI testing specialist using tmux for session management
-models: ["mai-code-2","claude-sonnet-5.5","mai-code-2-flash"]
+models: ["mai-code-2","claude-sonnet-5.6","mai-code-2-flash"]
 include-custom-instructions: true
 ---
 

@@ -447,6 +447,18 @@ describe('resolveCopilotTranscriptContext (Copilot CLI events.jsonl)', () => {
         ]);
         expect(resolveCopilotTranscriptContext(transcript).percent).toBe(50);
     });
+    it.each([
+        ['claude-sonnet-5.6', null, 100000],
+        ['claude-sonnet-5.6', 'long_context', 468000],
+        ['claude-opus-5.6', null, 100000],
+        ['claude-opus-5.6', 'long_context', 500000],
+    ])('knows the %s limit (context tier %s)', (newModel, contextTier, currentTokens) => {
+        const transcript = writeEvents([
+            { type: 'session.model_change', data: { contextTier, newModel } },
+            { type: 'session.compaction_start', data: { currentTokens } },
+        ]);
+        expect(resolveCopilotTranscriptContext(transcript).percent).toBe(50);
+    });
     it('reports compacted with a null percent after a newer compaction_complete', () => {
         const transcript = writeEvents([shutdown, { type: 'session.compaction_complete', data: { success: true, preCompactionTokens: 136000, postCompactionTokens: 768 } }]);
         expect(resolveCopilotTranscriptContext(transcript)).toMatchObject({ percent: null, compacted: true });

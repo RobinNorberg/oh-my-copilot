@@ -56,8 +56,8 @@ function isTruthyProviderFlag(value: string | undefined): boolean {
  */
 export const COPILOT_FAMILY_DEFAULTS: Record<ClaudeModelFamily, string> = {
   HAIKU: 'claude-haiku-4-5',
-  SONNET: 'claude-sonnet-5',
-  OPUS: 'claude-opus-4-8',
+  SONNET: 'claude-sonnet-5-6',
+  OPUS: 'claude-opus-5-6',
   FABLE: 'claude-fable-5',
 };
 

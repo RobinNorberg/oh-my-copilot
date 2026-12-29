@@ -49,8 +49,8 @@ function isTruthyProviderFlag(value) {
  */
 export const COPILOT_FAMILY_DEFAULTS = {
     HAIKU: 'claude-haiku-4-5',
-    SONNET: 'claude-sonnet-5',
-    OPUS: 'claude-opus-4-8',
+    SONNET: 'claude-sonnet-5-6',
+    OPUS: 'claude-opus-5-6',
     FABLE: 'claude-fable-5',
 };
 /** Canonical tier->model mapping used as built-in defaults */

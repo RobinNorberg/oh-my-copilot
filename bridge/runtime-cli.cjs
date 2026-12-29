@@ -2326,8 +2326,8 @@ var init_models = __esm({
     };
     COPILOT_FAMILY_DEFAULTS = {
       HAIKU: "claude-haiku-4-5",
-      SONNET: "claude-sonnet-5",
-      OPUS: "claude-opus-4-8",
+      SONNET: "claude-sonnet-5-6",
+      OPUS: "claude-opus-5-6",
       FABLE: "claude-fable-5"
     };
     BUILTIN_TIER_MODEL_DEFAULTS = {
@@ -7096,6 +7096,8 @@ var init_copilot_models = __esm({
   "src/config/copilot-models.json"() {
     copilot_models_default = {
       knownModels: [
+        "claude-sonnet-5.6",
+        "claude-opus-5.6",
         "claude-sonnet-5.5",
         "claude-opus-5.5",
         "claude-haiku-5.5",
@@ -7118,10 +7120,10 @@ var init_copilot_models = __esm({
         "grok-4.6",
         "kimi-k3"
       ],
-      unconfirmedModels: ["claude-fable-5.2", "gpt-6.2-astra"],
+      unconfirmedModels: ["claude-opus-5.6", "claude-fable-5.2", "gpt-6.2-astra"],
       tiers: {
-        opus: ["claude-opus-5.5", "gpt-6.1-sol", "claude-sonnet-5.5", "mai-code-2"],
-        sonnet: ["mai-code-2", "claude-sonnet-5.5", "mai-code-2-flash"],
+        opus: ["claude-opus-5.6", "claude-opus-5.5", "gpt-6.1-sol", "claude-sonnet-5.6", "mai-code-2"],
+        sonnet: ["mai-code-2", "claude-sonnet-5.6", "mai-code-2-flash"],
         haiku: ["mai-code-2-flash", "claude-haiku-5.5", "gpt-6-luna"],
         fable: ["claude-fable-5.2", "gpt-6.2-astra"]
       }

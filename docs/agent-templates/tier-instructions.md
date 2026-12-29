@@ -21,7 +21,7 @@ This document defines the behavioral differences between agent tiers (LOW/MEDIUM
 ```
 
 ## MEDIUM Tier (Sonnet)
-**Model**: claude-sonnet-4-5
+**Model**: claude-sonnet-5-6
 **Focus**: Balance between thoroughness and efficiency
 
 ```markdown
@@ -40,7 +40,7 @@ This document defines the behavioral differences between agent tiers (LOW/MEDIUM
 ```
 
 ## HIGH Tier (Opus)
-**Model**: claude-opus-4-8
+**Model**: claude-opus-5-6
 **Focus**: Correctness and quality for complex tasks
 
 ```markdown
