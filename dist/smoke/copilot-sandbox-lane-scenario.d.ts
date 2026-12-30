@@ -95,4 +95,3 @@ export declare function sandboxLanes(input: Pick<SandboxLaneScenarioInput, 'env'
 export declare function runSandboxLaneScenario(input: SandboxLaneScenarioInput): Promise<Omit<ScenarioRun, 'logText'> & {
     wedged: boolean;
 }>;
-//# sourceMappingURL=copilot-sandbox-lane-scenario.d.ts.map

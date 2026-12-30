@@ -233,4 +233,3 @@ export function vitestSummaryShapeOk(v) {
         && strs(s.failed) && strs(s.brokenFiles) && (s.failedFiles === undefined || count(s.failedFiles))
         && Object.keys(s).every((k) => k === 'passed' || k === 'failed' || k === 'brokenFiles' || k === 'failedFiles');
 }
-//# sourceMappingURL=test-delta.js.map

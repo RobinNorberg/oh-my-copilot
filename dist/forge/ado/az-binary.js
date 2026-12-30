@@ -129,4 +129,3 @@ export function resolveAzEntry(deps) {
     }
     return { command: python, prefix: AZ_PYTHON_PREFIX, env: { AZ_INSTALLER: 'MSI' } };
 }
-//# sourceMappingURL=az-binary.js.map

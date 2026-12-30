@@ -175,4 +175,3 @@ export declare function runPrepare(opts: PrepareOptions): PrepareResult;
  * carries `notStarted` stops prepare at PREPARE_SANDBOX_STEP.
  */
 export declare function runPrepareAsync(opts: PrepareOptions, runCheck: (check: PrepareCheckRun) => Promise<PrepareCheckResult>): Promise<PrepareResult>;
-//# sourceMappingURL=prepare.d.ts.map

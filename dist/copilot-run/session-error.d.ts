@@ -52,4 +52,3 @@ export declare function sessionErrorOf(data: Record<string, unknown>, resetDate?
 export declare function quotaResetDate(data: Record<string, unknown>): string | undefined;
 /** One line for a lane error or a park: `Copilot quota exhausted (HTTP 402 quota_exceeded): <message>`. */
 export declare function describeSessionError(e: CopilotRunSessionError): string;
-//# sourceMappingURL=session-error.d.ts.map

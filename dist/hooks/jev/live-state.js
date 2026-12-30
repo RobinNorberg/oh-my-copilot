@@ -68,4 +68,3 @@ export function jevEnvironment(processEnv, settingsPath = join(getCopilotConfigD
     }
     return { env: jevEnvironmentFromSettings(processEnv, settings), settingsFile: { path: settingsPath, state } };
 }
-//# sourceMappingURL=live-state.js.map

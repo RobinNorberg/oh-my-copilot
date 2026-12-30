@@ -1,11 +1,11 @@
 /**
- * budget-guard.mjs and verify-deliverables.mjs join the stdin session id into
+ * budget-guard.mjs joins the stdin session id into
  * a `state/sessions/<id>/` path. Only an id on the validateSessionId()
  * allowlist may reach that path; anything else behaves as with no session id
  * (legacy state only).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -69,50 +69,5 @@ describe('budget-guard.mjs session id allowlist', () => {
     const result = runGuard(projectDir, '../../../escaped');
     expect(result.status).toBe(0);
     expect(result.stderr).not.toContain('Run budget exhausted');
-  });
-});
-
-describe('verify-deliverables.mjs session id allowlist', () => {
-  const SCRIPT = join(process.cwd(), 'scripts', 'verify-deliverables.mjs');
-
-  it('never probes a path built from a traversal session id', () => {
-    const projectDir = makeTempDir('verify-deliverables-sid-');
-    const omcRoot = join(projectDir, '.omg');
-    mkdirSync(join(omcRoot, 'state'), { recursive: true });
-    writeFileSync(join(omcRoot, 'deliverables.json'), JSON.stringify({ 'team-plan': { files: ['DESIGN.md'], minSize: 10 } }));
-    writeFileSync(join(omcRoot, 'state', 'team-state.json'), JSON.stringify({ current_phase: 'team-plan' }));
-
-    // Record every path the hook probes or reads.
-    const probeLog = join(projectDir, 'probes.log');
-    const preload = join(projectDir, 'probe.cjs');
-    writeFileSync(preload, `
-const fs = require('fs');
-const { syncBuiltinESMExports } = require('module');
-const log = ${JSON.stringify(probeLog)};
-const appendFileSync = fs.appendFileSync;
-for (const name of ['existsSync', 'readFileSync']) {
-  const original = fs[name];
-  fs[name] = function (path, ...rest) {
-    if (typeof path === 'string' && path !== log) appendFileSync(log, path + '\\n');
-    return original.call(this, path, ...rest);
-  };
-}
-syncBuiltinESMExports();
-`);
-
-    const result = spawnSync(NODE, ['--require', preload, SCRIPT], {
-      cwd: projectDir,
-      encoding: 'utf-8',
-      input: JSON.stringify({ hook_event_name: 'SubagentStop', cwd: projectDir, session_id: '../../../escaped' }),
-      env: hookEnv(),
-      timeout: 15000,
-    });
-
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout.trim())).toEqual({ continue: true, suppressOutput: true });
-    const probes = existsSync(probeLog) ? readFileSync(probeLog, 'utf-8').split('\n').filter(Boolean) : [];
-    // The legacy team state was read, so the hook got as far as stage detection.
-    expect(probes).toContain(join(omcRoot, 'state', 'team-state.json'));
-    expect(probes.filter((p) => p.includes('escaped'))).toEqual([]);
   });
 });

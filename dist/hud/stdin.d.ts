@@ -86,4 +86,3 @@ export declare function getCopilotTokenUsage(stdin: StatuslineStdin): {
     } | null;
     sessionTotal: number | null;
 };
-//# sourceMappingURL=stdin.d.ts.map

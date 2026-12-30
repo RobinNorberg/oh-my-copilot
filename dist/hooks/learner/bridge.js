@@ -468,4 +468,3 @@ export function matchSkillsForInjection(prompt, projectRoot, sessionId, options 
     matches.sort((a, b) => b.score - a.score);
     return matches.slice(0, maxResults);
 }
-//# sourceMappingURL=bridge.js.map

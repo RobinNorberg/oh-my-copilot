@@ -154,4 +154,3 @@ export type SuiteShell = {
  * bash found is a problem. Elsewhere, and with a non-WSL bash first, no change.
  */
 export declare function suiteShellFor(platform: string, env: Record<string, string | undefined>, exists: (path: string) => boolean, gitExecPath: string | null): SuiteShell;
-//# sourceMappingURL=checks.d.ts.map

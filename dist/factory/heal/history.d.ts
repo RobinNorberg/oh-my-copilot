@@ -47,4 +47,3 @@ export interface ShaRange {
 export declare const MAX_RANGE_FILES = 50;
 /** The range lastGreen..firstRed from local git; undefined when either commit is not fetched. */
 export declare function shaRange(exec: Exec, root: string, green: string, red: string): ShaRange | undefined;
-//# sourceMappingURL=history.d.ts.map

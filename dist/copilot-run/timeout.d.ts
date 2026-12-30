@@ -4,4 +4,3 @@ export declare const errText: (err: unknown) => string;
 export declare class TimeoutError extends Error {
 }
 export declare function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T>;
-//# sourceMappingURL=timeout.d.ts.map

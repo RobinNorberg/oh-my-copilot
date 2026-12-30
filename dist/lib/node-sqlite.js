@@ -50,4 +50,3 @@ export function sqliteErrorCode(error) {
     }
     return typeof code === 'string' ? code : undefined;
 }
-//# sourceMappingURL=node-sqlite.js.map

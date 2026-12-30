@@ -39,4 +39,3 @@ export const WORD_COUNT_THRESHOLDS = {
 };
 /** Default model for AI-based complexity assessment when heuristics fail */
 export const DEFAULT_COMPLEXITY_MODEL = 'haiku';
-//# sourceMappingURL=patterns.js.map

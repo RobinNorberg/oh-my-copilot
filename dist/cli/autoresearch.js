@@ -39,4 +39,3 @@ export function parseAutoresearchArgs(args) {
 export async function autoresearchCommand(args) {
     console.log(renderDeprecationMessage(args));
 }
-//# sourceMappingURL=autoresearch.js.map

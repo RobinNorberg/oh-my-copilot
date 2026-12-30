@@ -40,10 +40,11 @@ export * from './hooks/index.js';
 // Team recovery and worker checkpoint public clients.
 export { recoverDeadWorkerV2, readRecoverDeadWorkerV2Outcome, readRecoverDeadWorkerV2Result, teamPublishTaskRecoveryCheckpoint, } from './team/index.js';
 // Features module exports (boulder-state, context-injector)
-export { BOULDER_DIR, BOULDER_FILE, BOULDER_STATE_PATH, NOTEPAD_DIR, NOTEPAD_BASE_PATH, PLANNER_PLANS_DIR, PLAN_EXTENSION, getBoulderFilePath, readBoulderState, writeBoulderState, appendSessionId, clearBoulderState, findPlannerPlans, getPlanProgress, getPlanName, createBoulderState, getPlanSummaries, hasBoulder, getActivePlanPath, 
+export { BOULDER_DIR, BOULDER_FILE, BOULDER_STATE_PATH, NOTEPAD_DIR, NOTEPAD_BASE_PATH, PLANNER_PLANS_DIR, PLAN_EXTENSION, getBoulderFilePath, readBoulderState, writeBoulderState, appendSessionId, clearBoulderState, findPlannerPlans, getPlanProgress, getPlanName, createBoulderState, getPlanSummaries, hasBoulder, getActivePlanPath, } from './features/boulder-state/index.js';
+export { 
 // Context Injector
-ContextCollector, contextCollector, injectPendingContext, injectContextIntoText, createContextInjectorHook } from './features/index.js';
-export { searchSessionHistory, parseSinceSpec } from './features/index.js';
+ContextCollector, contextCollector, injectPendingContext, injectContextIntoText, createContextInjectorHook } from './features/context-injector/index.js';
+export { searchSessionHistory, parseSinceSpec } from './features/session-history-search/index.js';
 // Agent module exports (modular agent system)
 export { isGptModel, isClaudeModel, getDefaultModelForCategory, 
 // Utilities
@@ -197,4 +198,3 @@ export function getOmcSystemPrompt(options) {
     }
     return prompt;
 }
-//# sourceMappingURL=index.js.map

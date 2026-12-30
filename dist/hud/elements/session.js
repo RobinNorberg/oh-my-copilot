@@ -42,4 +42,3 @@ export function renderSession(session, displayMode, sessionId) {
     // Default to duration mode
     return `session:${colorize(`${session.durationMinutes}m`)}`;
 }
-//# sourceMappingURL=session.js.map

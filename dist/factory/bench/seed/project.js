@@ -372,4 +372,3 @@ it('classes freight', () => {
 });
 `,
 };
-//# sourceMappingURL=project.js.map

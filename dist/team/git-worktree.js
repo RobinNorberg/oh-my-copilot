@@ -1676,4 +1676,3 @@ export function cleanupTeamWorktrees(teamName, repoRoot) {
     }
     return { removed, preserved, retained };
 }
-//# sourceMappingURL=git-worktree.js.map

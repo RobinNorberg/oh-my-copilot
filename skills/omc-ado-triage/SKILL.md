@@ -228,15 +228,15 @@ After presenting the summary, ask the user (via AskUserQuestion):
 **Question:** "Would you like me to take action on any of these items?"
 
 **Options:**
-1. Fix failing pipeline — delegate to `build-fixer` agent
+1. Fix failing pipeline — delegate to the `debugger` agent
 2. Address PR feedback — open the PR diff and summarize changes needed
 3. Triage work items — walk through untriaged items one by one
 4. Show details for a specific item — enter work item ID or PR ID
 5. No action needed — exit triage
 
-If the user selects option 1, delegate to the build-fixer skill:
+If the user selects option 1, delegate to the debugger agent:
 ```
-Skill("oh-my-copilot:build-fix")
+Task(subagent_type="oh-my-copilot:debugger", ...)
 ```
 
 If the user selects option 4, use `mcp__azure-devops__wit_get_work_item` (or `az boards work-item show --id {id}`) to fetch and display full details.

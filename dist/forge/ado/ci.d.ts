@@ -10,4 +10,3 @@ import { type AdoContext } from './invoke.js';
 export declare function adoCi(ctx: AdoContext, pipeline: {
     definitionId: number;
 }): ForgeCi;
-//# sourceMappingURL=ci.d.ts.map

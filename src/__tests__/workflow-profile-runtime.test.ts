@@ -1,16 +1,17 @@
 /**
  * Focused unit test for scripts/lib/workflow-profile-runtime.mjs (and its
- * templates/hooks/lib copy): selectWorkflowProfile()'s project config file
+ * installed copy under hooks/lib): selectWorkflowProfile()'s project config file
  * resolution must prefer the canonical .copilot/omg.jsonc over the legacy
  * .copilot/omc.jsonc name (mirrors src/config/project-config-path.ts).
  */
 
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { execFileSync } from 'child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { pathToFileURL } from 'url';
+import { copyHookLibDir } from './helpers/hook-lib.js';
 
 const REPO_ROOT = join(__dirname, '..', '..');
 const SCRIPT_MODULE_PATH = join(REPO_ROOT, 'scripts', 'lib', 'workflow-profile-runtime.mjs');
@@ -21,29 +22,20 @@ function workflowConfig(stages: string[]): string {
   return JSON.stringify({ autopilot: { workflows: { [WORKFLOW_NAME]: { version: 1, stages } } } });
 }
 
-// Stage the template lib the way the standalone installer does: the
-// templates/hooks/lib files, with config-dir and state-lock provisioned from
-// scripts/lib (templates/hooks/lib/state-lock.mjs is an unprovisioned stub
-// that throws until the installer copies the real one over it).
+// Stage the hook lib the way the standalone installer does.
 let templateModulePath: string;
 
 beforeAll(() => {
   const stageRoot = mkdtempSync(join(tmpdir(), 'workflow-profile-runtime-template-'));
   const libDir = join(stageRoot, 'lib');
   mkdirSync(libDir, { recursive: true });
-  const templateLibDir = join(REPO_ROOT, 'templates', 'hooks', 'lib');
-  for (const file of readdirSync(templateLibDir)) {
-    copyFileSync(join(templateLibDir, file), join(libDir, file));
-  }
-  for (const file of ['config-dir.mjs', 'state-lock.mjs', 'node-sqlite.mjs', 'regular-file.mjs']) {
-    copyFileSync(join(REPO_ROOT, 'scripts', 'lib', file), join(libDir, file));
-  }
+  copyHookLibDir(libDir);
   templateModulePath = join(libDir, 'workflow-profile-runtime.mjs');
 });
 
 describe.each([
   ['scripts/lib/workflow-profile-runtime.mjs', () => SCRIPT_MODULE_PATH],
-  ['templates/hooks/lib/workflow-profile-runtime.mjs (installed layout)', () => templateModulePath],
+  ['hooks/lib/workflow-profile-runtime.mjs (installed layout)', () => templateModulePath],
 ])('%s selectWorkflowProfile project config precedence', (_name, modulePath) => {
   let project: string;
   let originalAppData: string | undefined;

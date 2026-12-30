@@ -106,4 +106,3 @@ export interface ClassifyRunInput {
 }
 /** `ci`: the forge whose rerun intent is recorded (default GitHub). */
 export declare function classifyRun(input: ClassifyRunInput, ci?: Pick<ForgeCi, 'rerunIntent'>): HealClassification;
-//# sourceMappingURL=classify.d.ts.map

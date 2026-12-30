@@ -704,4 +704,3 @@ export declare function chooseModel(listed: string[], requested?: string): {
     label: string;
     note: string;
 };
-//# sourceMappingURL=copilot-sdk-scenarios.d.ts.map

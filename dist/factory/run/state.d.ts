@@ -808,4 +808,3 @@ export declare function lockBusyMessage(lock: string, nowMs?: number): string;
  * taken over, and `tookOver` names it.
  */
 export declare function claimOwner(path: string, now: string, deps: OwnerDeps, busy: (prior: FactoryOwner) => string, fields?: Pick<FactoryOwner, 'run' | 'root'>): HeldOwner;
-//# sourceMappingURL=state.d.ts.map

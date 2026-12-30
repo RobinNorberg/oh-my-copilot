@@ -164,4 +164,3 @@ export function buildCopilotGoalInstruction(goal, plan) {
         `Goal record objective: ${objective}`,
     ].join('\n');
 }
-//# sourceMappingURL=goal-record.js.map

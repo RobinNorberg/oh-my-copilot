@@ -117,4 +117,3 @@ export declare const SDK_AGENT_FANOUT_TOOLS: readonly string[];
  * SDK's MCP tool name. `shell(<prefix>)` entries stay with the handler.
  */
 export declare function buildSdkExcludedTools(mcpServer: string, denyTools?: readonly string[]): string[];
-//# sourceMappingURL=sdk-policy.d.ts.map

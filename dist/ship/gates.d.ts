@@ -341,4 +341,3 @@ export interface WatchResult {
  * across invocations (the budget lives in the ship state).
  */
 export declare function watchGates(opts: WatchOptions): Promise<WatchResult>;
-//# sourceMappingURL=gates.d.ts.map

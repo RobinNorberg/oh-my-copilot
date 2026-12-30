@@ -86,28 +86,10 @@ describe('issue #4154 - Windows claude invocation fixes', () => {
     expect(code).not.toMatch(/shell:/);
   });
 
-  it('runAutoresearchSetupSession keeps the prompt on stdin on Windows for both hosts', () => {
-    const source = readSource('../../src/cli/autoresearch-setup-session.ts');
-    expect(source).toContain('export function runAutoresearchSetupSession(');
-    const functionCode = sliceFunction(source, 'export function runAutoresearchSetupSession(', '\nexport ', 2200);
-    const winBranch = functionCode.slice(
-      functionCode.indexOf("if (process.platform === 'win32')"),
-      functionCode.indexOf('return spawnSync(hostBinary'),
-    );
-
-    expect(winBranch).toContain("buildHostBinarySpawn(hostBinary, hostBinary === 'claude' ? ['-p'] : [])");
-    expect(winBranch).toContain('input: prompt');
-    expect(winBranch).toContain('windowsVerbatimArguments: launch.windowsVerbatimArguments');
-    // The prompt never rides the Windows command line.
-    expect(winBranch).not.toContain("'-p', prompt");
-    expect(winBranch).not.toMatch(/shell:/);
-  });
-
   it('verifies no problematic shell:true pattern with args in claude launches', async () => {
     const filesToCheck = [
       { path: '../../src/cli/launch.ts', name: 'launch.ts' },
       { path: '../../src/cli/tmux-utils.ts', name: 'tmux-utils.ts' },
-      { path: '../../src/cli/autoresearch-setup-session.ts', name: 'autoresearch-setup-session.ts' },
     ];
 
     for (const file of filesToCheck) {

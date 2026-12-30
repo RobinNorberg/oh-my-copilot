@@ -778,4 +778,3 @@ it('ignores dist/', () => {
         ],
     },
 ];
-//# sourceMappingURL=issues.js.map

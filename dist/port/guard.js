@@ -102,4 +102,3 @@ export function hardenedScriptEnv(hooksDir) {
         GIT_CONFIG_KEY_1: 'core.fsmonitor', GIT_CONFIG_VALUE_1: 'false',
     };
 }
-//# sourceMappingURL=guard.js.map

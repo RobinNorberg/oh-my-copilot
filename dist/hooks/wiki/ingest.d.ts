@@ -17,4 +17,3 @@ import { type WikiIngestInput, type WikiIngestResult } from './types.js';
  * @returns Result with created/updated page lists
  */
 export declare function ingestKnowledge(root: string, input: WikiIngestInput): WikiIngestResult;
-//# sourceMappingURL=ingest.d.ts.map

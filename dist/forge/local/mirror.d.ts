@@ -54,4 +54,3 @@ export declare const lastStateChangeArgs: (commit: string, path: string) => stri
  * loose ref or packed-refs; undefined when the mirror or the branch is absent.
  */
 export declare function readMirrorRef(mirror: string, name: string): string | undefined;
-//# sourceMappingURL=mirror.d.ts.map

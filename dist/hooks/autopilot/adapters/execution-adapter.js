@@ -166,4 +166,3 @@ Signal: ${EXECUTION_COMPLETION_SIGNAL}
 `;
     },
 };
-//# sourceMappingURL=execution-adapter.js.map

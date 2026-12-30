@@ -103,4 +103,3 @@ export function mergeComment(issue, decision, resume = `omg factory run ${issue}
             '',
         ].join('\n');
 }
-//# sourceMappingURL=merge-policy.js.map

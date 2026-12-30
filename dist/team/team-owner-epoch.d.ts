@@ -52,4 +52,3 @@ export declare function publishOwnerEpoch(cwd: string, teamName: string, epoch: 
 export declare function requireOwnerProcessIdentity(record: OwnerEpochRecord, pid?: number, processStartedAt?: string | null): OwnerEpochRecord;
 export declare function checkOwnerFence(cwd: string, teamName: string, fence: OwnerFence): OwnerFenceCheck;
 export declare function requireOwnerFence(cwd: string, teamName: string, fence: OwnerFence): OwnerEpochRecord;
-//# sourceMappingURL=team-owner-epoch.d.ts.map

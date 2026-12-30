@@ -326,4 +326,3 @@ export async function runTeamScenario(input) {
         team: evidence,
     };
 }
-//# sourceMappingURL=copilot-team-scenario.js.map

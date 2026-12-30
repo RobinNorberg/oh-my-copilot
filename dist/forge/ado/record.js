@@ -111,4 +111,3 @@ export function adoFixtureShapeReport(samples, recorded) {
     }
     return lines;
 }
-//# sourceMappingURL=record.js.map

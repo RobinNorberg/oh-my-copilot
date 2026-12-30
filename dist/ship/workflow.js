@@ -83,4 +83,3 @@ export function checkNames(job) {
 export function jobCheckNames(text) {
     return new Map(parseWorkflow(text).jobs.map((j) => [j.key, checkNames(j)]));
 }
-//# sourceMappingURL=workflow.js.map

@@ -132,4 +132,3 @@ export interface ParallelSupervisorResult {
  * child code, else 0.
  */
 export declare function runParallelSupervisor(o: ParallelSupervisorOptions): Promise<ParallelSupervisorResult>;
-//# sourceMappingURL=parallel.d.ts.map

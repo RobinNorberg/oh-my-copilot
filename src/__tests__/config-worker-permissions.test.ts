@@ -3,7 +3,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  generateConfigSchema,
   loadConfig,
   validateAutopilotConfig,
   validateTeamConfig,
@@ -65,14 +64,10 @@ describe('team provider validation accepts copilot', () => {
     } as PluginConfig)).not.toThrow();
   });
 
-  it('accepts autopilot.team.agentTypes copilot and advertises it in the schema', () => {
+  it('accepts autopilot.team.agentTypes copilot', () => {
     expect(() => validateAutopilotConfig({
       autopilot: { execution: 'team', team: { agentTypes: ['copilot'] } },
     } as PluginConfig)).not.toThrow();
-    const schema = generateConfigSchema() as {
-      properties: { autopilot: { properties: { team: { properties: { agentTypes: { items: { enum: string[] } } } } } } };
-    };
-    expect(schema.properties.autopilot.properties.team.properties.agentTypes.items.enum).toContain('copilot');
   });
 });
 

@@ -38,4 +38,3 @@ export declare function detectSetupForge(exec: Exec, cwd: string, pins: ForgePin
  * trusted user config's kind is local (offline); undefined otherwise.
  */
 export declare function listenForgeRefusal(exec: Exec, cwd: string, trustedUser: unknown): string | undefined;
-//# sourceMappingURL=detect.d.ts.map

@@ -54,4 +54,3 @@ export function encodeProjectPath(projectPath) {
     const suffix = Math.abs(stringHash(projectPath)).toString(36);
     return `${sanitized.slice(0, MAX_ENCODED_LENGTH)}-${suffix}`;
 }
-//# sourceMappingURL=encode-project-path.js.map

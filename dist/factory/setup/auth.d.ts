@@ -19,4 +19,3 @@ export interface AuthReport {
 }
 export declare function checkGitHubAuth(io: SetupIo): AuthReport;
 export declare function checkAdoAuth(io: SetupIo, env: Readonly<Record<string, string | undefined>>): AuthReport;
-//# sourceMappingURL=auth.d.ts.map

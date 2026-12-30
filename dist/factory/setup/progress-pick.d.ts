@@ -35,4 +35,3 @@ export declare function pickProgress(io: SetupIo, prompter: Prompter, itemTypes:
     team: string;
     board: string;
 }): Promise<ForgeProgressConfig>;
-//# sourceMappingURL=progress-pick.d.ts.map

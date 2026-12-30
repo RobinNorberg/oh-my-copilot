@@ -320,4 +320,3 @@ export function evaluateSubagent(events, agentName) {
         evidence: excerpt(any.map((e) => `${e.type} ${JSON.stringify(e.data)}`).join('\n')) || undefined,
     };
 }
-//# sourceMappingURL=copilot-session-eval.js.map

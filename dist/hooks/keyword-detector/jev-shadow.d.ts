@@ -27,4 +27,3 @@ export declare function recordSkillTriggerShadow(prompt: string, fetchFn?: typeo
  * mode, Jev's answer is used to decide whether this is an intent request.
  */
 export declare function recordIntentShadow(prompt: string, fetchFn?: typeof fetch): Promise<ResolveResult<boolean>>;
-//# sourceMappingURL=jev-shadow.d.ts.map

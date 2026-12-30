@@ -40,4 +40,3 @@ export declare function recoverFromRestart(config: OrchestratorConfig): Promise<
     orphanedRebases: string[];
     persistedShasLoaded: number;
 }>;
-//# sourceMappingURL=merge-orchestrator.d.ts.map

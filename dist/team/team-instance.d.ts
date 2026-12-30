@@ -67,4 +67,3 @@ export declare function disposeTeamInstance(input: BoundTeamInstance, authorizat
 export declare function retryTeamInstanceDisposalUnderLock(input: BoundTeamInstance, authorization: TeamInstanceDisposalAuthorization, options?: TeamInstanceOperationOptions): Promise<TeamInstanceCleanupResult>;
 /** Explicit public retry entry point; it acquires the canonical name lock. */
 export declare function retryTeamInstanceDisposal(input: BoundTeamInstance, authorization: TeamInstanceDisposalAuthorization, options?: TeamInstanceOperationOptions): Promise<TeamInstanceCleanupResult>;
-//# sourceMappingURL=team-instance.d.ts.map

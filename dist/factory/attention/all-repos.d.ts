@@ -63,4 +63,3 @@ export declare function renderAllRepos(d: AllReposAttention, o?: {
     verbose?: boolean;
     platform?: NodeJS.Platform;
 }): string;
-//# sourceMappingURL=all-repos.d.ts.map

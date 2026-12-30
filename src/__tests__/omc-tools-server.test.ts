@@ -8,14 +8,16 @@ import {
   omcToolNames,
   getOmcToolNames,
   resolveOmcMcpServerPath,
+  _getAllToolNamesForTests,
 } from '../mcp/omc-tools-server.js';
+import { allTools as registryTools, buildListToolsResponse } from '../mcp/tool-registry.js';
 
 // The stdio server does not serve the interop tools, so they are never listed.
-const totalTools = 50;
-const withoutLsp = 38;
-const withoutAst = 48;
-const withoutPython = 49;
-const withoutSkills = 47;
+const totalTools = 56;
+const withoutLsp = 44;
+const withoutAst = 54;
+const withoutPython = 55;
+const withoutSkills = 53;
 
 describe('omc-tools-server', () => {
   describe('omcToolNames', () => {
@@ -139,6 +141,19 @@ describe('omc-tools-server', () => {
       expect(omcToolsServer.command).toBe(process.execPath);
       expect(omcToolsServer.args).toHaveLength(1);
       expect(omcToolsServer.args[0].replace(/\\/g, '/')).toMatch(/\/bridge\/mcp-server\.cjs$/);
+    });
+  });
+
+  describe('standalone registry', () => {
+    it('serves the standalone tools first, in the same order; interop tools come after them', () => {
+      const standalone = buildListToolsResponse().tools.map(t => `mcp__t__${t.name}`);
+      expect(_getAllToolNamesForTests().slice(0, standalone.length)).toEqual(standalone);
+    });
+
+    it('python_repl answers with MCP content, not a bare string', async () => {
+      const python = registryTools.find(t => t.name === 'python_repl');
+      const result = await python!.handler({});
+      expect(result.content[0].text).toContain('Validation Error');
     });
   });
 });

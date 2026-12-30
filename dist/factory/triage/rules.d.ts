@@ -48,4 +48,3 @@ export interface TriagePlanRow {
 }
 /** The proposal for one item. Pure: the printed plan and `--apply` both execute exactly this row. */
 export declare function planItem(item: ForgeItem, result: CheckResult, kind: ForgeKind, cfg: TriageConfig): TriagePlanRow;
-//# sourceMappingURL=rules.d.ts.map

@@ -121,4 +121,3 @@ export function startSdkLaunchProgress(stateRoot, workerName, write, options = {
         finish(`launch wait ended after ${seconds(now() - startedAt)}${breakdown ? ` (${breakdown})` : ''}`);
     };
 }
-//# sourceMappingURL=sdk-launch-progress.js.map

@@ -152,4 +152,3 @@ export declare function isCompactionInProgress(directory: string): boolean;
  */
 export declare function getCompactionQueueDepth(directory: string): number;
 export default processPreCompact;
-//# sourceMappingURL=index.d.ts.map

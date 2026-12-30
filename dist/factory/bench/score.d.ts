@@ -408,4 +408,3 @@ export declare function benchRegressions(baseline: BenchResults, current: BenchR
 }): BenchVerdict;
 /** The "Regressions" section of `compare --fail-on-regression`. */
 export declare function renderRegressions(v: BenchVerdict): string;
-//# sourceMappingURL=score.d.ts.map

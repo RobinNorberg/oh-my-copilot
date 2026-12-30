@@ -33,4 +33,3 @@ export declare function resolveHealConfig(trustedUser: unknown, project: unknown
     config: HealConfig;
     warnings: string[];
 };
-//# sourceMappingURL=config.d.ts.map

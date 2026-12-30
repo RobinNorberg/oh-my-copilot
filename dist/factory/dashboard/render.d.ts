@@ -19,4 +19,3 @@ export interface RenderOptions {
     refreshSeconds?: number;
 }
 export declare function renderDashboardHtml(d: DashboardDataV2, o?: RenderOptions): string;
-//# sourceMappingURL=render.d.ts.map

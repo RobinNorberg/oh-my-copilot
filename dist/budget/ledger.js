@@ -484,4 +484,3 @@ export function readCopilotSessionUsage(eventsPath, now = new Date(), opts = {})
     const tail = partial ? readTailTotals(eventsPath, size) : null;
     return toRecord(scan, partial, now, tail);
 }
-//# sourceMappingURL=ledger.js.map

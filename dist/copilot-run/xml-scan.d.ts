@@ -40,4 +40,3 @@ export interface XmlScan {
 export declare function onlyPredefinedEntities(s: string): boolean;
 /** Scan `xml` (see the module comment). */
 export declare function scanXml(xml: string): XmlScan;
-//# sourceMappingURL=xml-scan.d.ts.map

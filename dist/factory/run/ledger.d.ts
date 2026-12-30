@@ -95,4 +95,3 @@ export declare class EngineLedger {
 }
 /** True when the directory exists and holds no entry. */
 export declare function isEmptyDir(path: string): boolean;
-//# sourceMappingURL=ledger.d.ts.map

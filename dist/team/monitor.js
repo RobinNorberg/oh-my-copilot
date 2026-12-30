@@ -898,4 +898,3 @@ export async function saveTeamConfig(config, cwd, expectedRevision) {
 export async function withScalingLock(teamName, cwd, fn, timeoutMs = 10_000) {
     return withProcessIdentityFileLock(absPath(cwd, TeamPaths.scalingLock(teamName)), fn, timeoutMs);
 }
-//# sourceMappingURL=monitor.js.map

@@ -216,4 +216,3 @@ export async function disposePsmuxNamespace(socketPath, exec) {
     }
     return true;
 }
-//# sourceMappingURL=psmux-adapter.js.map

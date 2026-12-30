@@ -38,4 +38,3 @@ export function renderJev(state, now = Date.now()) {
     const breaker = `breaker open until ${clock(state.open.until, now)}`;
     return `${counts} ${state.open.scope === 'low' ? yellow(breaker) : red(breaker)}`;
 }
-//# sourceMappingURL=jev.js.map

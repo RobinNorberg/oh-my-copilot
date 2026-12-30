@@ -21,12 +21,14 @@ function shippedPaths(trackedFiles: string[]): string[] {
   const packageJson = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { files: string[] };
   const under = (path: string, entry: string) => path === entry || path.startsWith(`${entry}/`);
   // A `!` entry excludes its subtree, as npm pack does.
-  const excluded = packageJson.files.filter((entry) => entry.startsWith('!')).map((entry) => entry.slice(1));
+  const excluded = packageJson.files.filter((entry) => entry.startsWith('!')).map((entry) => entry.slice(1).replace(/\/\*\*$/, ''));
   const included = trackedFiles.filter((path) =>
     packageJson.files.some((entry) => !entry.startsWith('!') && under(path, entry))
     && !excluded.some((entry) => under(path, entry)),
   );
-  const compiled = trackedFiles.filter((path) => path.startsWith('src/')).flatMap(distOutputs);
+  const compiled = trackedFiles.filter((path) => path.startsWith('src/')).flatMap(distOutputs)
+    // package.json `files` leaves compiled tests and source maps out of the package.
+    .filter((path) => !/\/__tests__\/|\.(?:test|spec)\.|\.map$/.test(path));
   return [...new Set([...included, ...compiled])];
 }
 

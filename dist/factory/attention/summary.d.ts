@@ -45,4 +45,3 @@ export declare function summarizeAttention(d: AttentionData): AttentionSummary;
 /** Drops every cached summary (tests). */
 export declare function clearAttentionSummaryCache(): void;
 export declare function attentionSummary(root: string, o?: AttentionSummaryOptions): AttentionSummary;
-//# sourceMappingURL=summary.d.ts.map

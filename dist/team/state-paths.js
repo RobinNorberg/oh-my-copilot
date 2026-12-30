@@ -313,4 +313,3 @@ export function assertTeamStatePathSafeSync(cwd, path) {
         }
     }
 }
-//# sourceMappingURL=state-paths.js.map

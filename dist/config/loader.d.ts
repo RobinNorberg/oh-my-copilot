@@ -59,8 +59,3 @@ export declare function findContextFiles(startDir?: string): string[];
  * Load context from AGENTS.md/CLAUDE.md files
  */
 export declare function loadContextFromFiles(files: string[]): string;
-/**
- * Generate JSON Schema for configuration (for editor autocomplete)
- */
-export declare function generateConfigSchema(): object;
-//# sourceMappingURL=loader.d.ts.map

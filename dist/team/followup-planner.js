@@ -59,4 +59,3 @@ export function isApprovedExecutionFollowupShortcut(mode, text, context) {
         return isShortRalphFollowupRequest(text);
     return false;
 }
-//# sourceMappingURL=followup-planner.js.map

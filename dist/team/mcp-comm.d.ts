@@ -119,4 +119,3 @@ export interface QueueBroadcastParams {
     deps: MailboxSender;
 }
 export declare function queueBroadcastMailboxMessage(params: QueueBroadcastParams): Promise<DispatchOutcome[]>;
-//# sourceMappingURL=mcp-comm.d.ts.map

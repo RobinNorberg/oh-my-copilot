@@ -72,4 +72,3 @@ export declare function writeWorkerInbox(teamName: string, workerName: string, c
 export declare function commitInitialTeamConfigUnderLock(config: TeamConfig, cwd: string, instance: TeamInstanceBinding): Promise<void>;
 export declare function saveTeamConfig(config: TeamConfig, cwd: string, expectedRevision?: number): Promise<void>;
 export declare function withScalingLock<T>(teamName: string, cwd: string, fn: () => Promise<T>, timeoutMs?: number): Promise<T>;
-//# sourceMappingURL=monitor.d.ts.map

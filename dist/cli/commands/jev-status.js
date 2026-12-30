@@ -381,4 +381,3 @@ export async function jevStatusCommand(options) {
         return 1;
     }
 }
-//# sourceMappingURL=jev-status.js.map

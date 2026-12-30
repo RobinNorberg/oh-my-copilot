@@ -33,4 +33,3 @@ export interface LoopContinuationShadowArgs {
  * continuation decision.
  */
 export declare function applyLoopContinuationShadow(args: LoopContinuationShadowArgs): Promise<PersistentModeResult>;
-//# sourceMappingURL=jev-shadow.d.ts.map

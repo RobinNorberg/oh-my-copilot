@@ -626,4 +626,3 @@ export async function watchGates(opts) {
         await opts.sleep(Math.min(config.pollIntervalSeconds * 1000, Math.max(0, deadline - opts.now())));
     }
 }
-//# sourceMappingURL=gates.js.map

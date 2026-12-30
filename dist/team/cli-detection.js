@@ -23,4 +23,3 @@ export function probeTeamCli(agentType) {
     }
     return probeResolvedCli(resolvedPath);
 }
-//# sourceMappingURL=cli-detection.js.map

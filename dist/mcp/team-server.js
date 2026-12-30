@@ -907,4 +907,3 @@ if (process.env.OMC_TEAM_SERVER_DISABLE_AUTOSTART !== '1' && process.env.NODE_EN
         process.exit(1);
     });
 }
-//# sourceMappingURL=team-server.js.map

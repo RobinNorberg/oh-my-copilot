@@ -13,4 +13,3 @@ export const COPILOT_RUN_TOOL_NAMES = [
     'copilot_run_cancel',
     'copilot_run_cleanup',
 ];
-//# sourceMappingURL=names.js.map

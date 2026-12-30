@@ -130,4 +130,3 @@ export function planItem(item, result, kind, cfg) {
     const action = add.length > 0 || remove.length > 0 || numeric !== null ? 'change' : 'unchanged';
     return { ...base, priority: numeric, action, skipReason: null };
 }
-//# sourceMappingURL=rules.js.map

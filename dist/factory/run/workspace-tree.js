@@ -296,4 +296,3 @@ export function workspaceLinkTarget(entry, root, checkout) {
     const to = plainDirUnder(checkout, original);
     return to ? { to } : { skip: `${entry} points to ${original} of your checkout, which is not a plain dir in the gate checkout` };
 }
-//# sourceMappingURL=workspace-tree.js.map

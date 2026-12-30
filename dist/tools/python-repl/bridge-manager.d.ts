@@ -110,4 +110,3 @@ export declare function cleanupOwnedBridgeSessions(options?: BridgeSessionCleanu
  */
 export declare function cleanupStaleBridges(): Promise<StaleBridgeCleanupResult>;
 export {};
-//# sourceMappingURL=bridge-manager.d.ts.map

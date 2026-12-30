@@ -1,7 +1,7 @@
 /**
  * OMC Tools Server - tool-name registry and stdio server config for Agent SDK hosts
  *
- * Exposes the OMC custom tools (LSP, AST, python_repl, skills, state, ...) to
+ * Exposes the tools of the standalone registry (tool-registry.ts) to
  * local Node.js Agent SDK integrations as the "t" MCP server. The server is
  * the shipped standalone stdio bundle (bridge/mcp-server.cjs), so this module
  * needs no Agent SDK at runtime. This is not a VS Code extension host or CI
@@ -12,20 +12,9 @@ import { existsSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { resolvePackageRoot } from "../smoke/copilot-session-env.js";
-import { lspTools } from "../tools/lsp-tools.js";
-import { astTools } from "../tools/ast-tools.js";
-import { pythonReplTool } from "../tools/python-repl/index.js";
-import { skillsTools } from "../tools/skills-tools.js";
-import { stateTools } from "../tools/state-tools.js";
-import { notepadTools } from "../tools/notepad-tools.js";
-import { memoryTools } from "../tools/memory-tools.js";
-import { traceTools } from "../tools/trace-tools.js";
-import { sharedMemoryTools } from "../tools/shared-memory-tools.js";
-import { deepinitManifestTool } from "../tools/deepinit-manifest.js";
-import { wikiTools } from "../tools/wiki-tools.js";
-import { taskListTool } from "../tools/task-list-tools.js";
 import { TOOL_CATEGORIES, type ToolCategory } from "../constants/index.js";
-import { filterDisabledTools, tagCategory } from "./disable-tools.js";
+import { allTools as registryTools } from "./tool-registry.js";
+import { filterDisabledTools } from "./disable-tools.js";
 export { DISABLE_TOOLS_GROUP_MAP, parseDisabledGroups } from "./disable-tools.js";
 
 // Type for our tool definitions
@@ -42,22 +31,9 @@ interface ToolDef {
 // Only tools the stdio server (bridge/mcp-server.cjs) serves belong here; it
 // does not serve the interop tools, so OMC_INTEROP_TOOLS_ENABLED adds none.
 
+// The standalone registry's tools, with their categories and the OMC_TASK_LIST opt-in, come first.
 const allTools: ToolDef[] = [
-  ...tagCategory(lspTools as unknown as ToolDef[], TOOL_CATEGORIES.LSP),
-  ...tagCategory(astTools as unknown as ToolDef[], TOOL_CATEGORIES.AST),
-  { ...(pythonReplTool as unknown as ToolDef), category: TOOL_CATEGORIES.PYTHON },
-  ...tagCategory(skillsTools as unknown as ToolDef[], TOOL_CATEGORIES.SKILLS),
-  ...tagCategory(stateTools as unknown as ToolDef[], TOOL_CATEGORIES.STATE),
-  ...tagCategory(notepadTools as unknown as ToolDef[], TOOL_CATEGORIES.NOTEPAD),
-  ...tagCategory(memoryTools as unknown as ToolDef[], TOOL_CATEGORIES.MEMORY),
-  ...tagCategory(traceTools as unknown as ToolDef[], TOOL_CATEGORIES.TRACE),
-  ...tagCategory(sharedMemoryTools as unknown as ToolDef[], TOOL_CATEGORIES.SHARED_MEMORY),
-  { ...(deepinitManifestTool as unknown as ToolDef), category: TOOL_CATEGORIES.DEEPINIT },
-  ...tagCategory(wikiTools as unknown as ToolDef[], TOOL_CATEGORIES.WIKI),
-  // Opt-in, as in tool-registry.ts: the task-list tool exists only when OMC_TASK_LIST=1 is set when the server starts.
-  ...(process.env.OMC_TASK_LIST === '1'
-    ? [{ ...(taskListTool as unknown as ToolDef), category: TOOL_CATEGORIES.TASK_LIST }]
-    : []),
+  ...(registryTools as unknown as ToolDef[]),
 ];
 
 // Read OMC_DISABLE_TOOLS once at startup and filter tools accordingly

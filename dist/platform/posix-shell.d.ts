@@ -26,4 +26,3 @@ export declare const NO_POSIX_SHELL_MESSAGE: string;
  * mis-execute the command instead of failing.
  */
 export declare function resolvePosixCommandInvocation(command: string): PosixCommandInvocation | null;
-//# sourceMappingURL=posix-shell.d.ts.map

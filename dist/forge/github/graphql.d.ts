@@ -55,4 +55,3 @@ export declare function isFactoryComment(body: string): boolean;
  * dismissed: a later COMMENTED review does not clear it.
  */
 export declare function parseReviewFeedback(stdout: string, pr: number, head: string, trust: ReviewTrust, exitStatus?: number): ForgeReviewFeedback;
-//# sourceMappingURL=graphql.d.ts.map

@@ -41,4 +41,3 @@ export declare function getContextSummary(directory: string, sessionId?: string)
     totalSize: number;
     phases: string[];
 } | null;
-//# sourceMappingURL=index.d.ts.map

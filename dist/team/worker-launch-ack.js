@@ -2916,4 +2916,3 @@ export async function runWorkerLaunchBootstrap(value) {
         return { outcome: 'provider_spawn_failed' };
     }
 }
-//# sourceMappingURL=worker-launch-ack.js.map

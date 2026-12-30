@@ -309,4 +309,3 @@ function writeTerminationComplete(attempt, pid, startIdentity) {
     }
     catch { /* a concurrent writer won */ }
 }
-//# sourceMappingURL=sdk-transport.js.map

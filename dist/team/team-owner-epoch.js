@@ -337,4 +337,3 @@ export function requireOwnerFence(cwd, teamName, fence) {
         throw new Error('runtime_owner_fence_lost');
     return result.record;
 }
-//# sourceMappingURL=team-owner-epoch.js.map

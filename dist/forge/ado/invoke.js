@@ -81,4 +81,3 @@ export const isObject = (v) => v !== null && typeof v === 'object' && !Array.isA
 /** `value` of a REST list response, [] when absent. */
 export const listValue = (v) => (isObject(v) && Array.isArray(v.value) ? v.value : []);
 export const str = (v) => (typeof v === 'string' ? v : undefined);
-//# sourceMappingURL=invoke.js.map

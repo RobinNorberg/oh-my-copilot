@@ -179,4 +179,3 @@ export function clearErrorHistory(directory, sessionId, taskId) {
         writeErrorHistory(directory, state, sessionId);
     }
 }
-//# sourceMappingURL=index.js.map

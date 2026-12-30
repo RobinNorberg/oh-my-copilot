@@ -64,4 +64,3 @@ export declare function triageGuardExec(exec: Exec, writes: () => TrackerWriteCo
 export declare function renderTriageTable(items: readonly TriageItemJson[]): string;
 /** Run one triage; returns the exit code. Usage and incompatible errors propagate (exit 2 / 5 at the CLI). */
 export declare function runFactoryTriage(o: FactoryTriageOptions, deps: FactoryCheckDeps): Promise<number>;
-//# sourceMappingURL=cli.d.ts.map

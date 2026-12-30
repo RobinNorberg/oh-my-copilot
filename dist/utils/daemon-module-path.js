@@ -22,4 +22,3 @@ export function resolveDaemonModulePath(currentFilename, distSegments) {
     }
     return currentFilename;
 }
-//# sourceMappingURL=daemon-module-path.js.map

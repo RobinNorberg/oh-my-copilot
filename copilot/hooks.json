@@ -35,21 +35,13 @@
           "SessionStart",
           "${CLAUDE_PLUGIN_ROOT}/scripts/session-start.mjs",
           "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/project-memory-session.mjs",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-session-start.mjs",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/stale-run-reporter.mjs",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/runs-reconciler.mjs",
-          "--",
           "${CLAUDE_PLUGIN_ROOT}/scripts/premium-budget.mjs",
           "start"
         ],
         "env": {
           "OMC_HOOK_EVENT": "SessionStart"
         },
-        "timeoutSec": 30
+        "timeoutSec": 10
       }
     ],
     "PreToolUse": [
@@ -112,14 +104,28 @@
           "${CLAUDE_PLUGIN_ROOT}/scripts/lib/copilot-hook-adapter.cjs",
           "${CLAUDE_PLUGIN_ROOT}/scripts/copilot/dispatch.cjs",
           "PostToolUse",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/post-tool-verifier.mjs",
-          "--",
+          "${CLAUDE_PLUGIN_ROOT}/scripts/post-tool-verifier.mjs"
+        ],
+        "env": {
+          "OMC_HOOK_EVENT": "PostToolUse"
+        },
+        "timeoutSec": 10
+      },
+      {
+        "type": "command",
+        "matcher": "Read|Write|Edit|Glob|Grep|Bash",
+        "exec": "node",
+        "args": [
+          "--require",
+          "${CLAUDE_PLUGIN_ROOT}/scripts/lib/copilot-hook-adapter.cjs",
+          "${CLAUDE_PLUGIN_ROOT}/scripts/copilot/dispatch.cjs",
+          "PostToolUse",
           "${CLAUDE_PLUGIN_ROOT}/scripts/project-memory-posttool.mjs"
         ],
         "env": {
           "OMC_HOOK_EVENT": "PostToolUse"
         },
-        "timeoutSec": 13
+        "timeoutSec": 3
       },
       {
         "type": "command",
@@ -130,14 +136,12 @@
           "${CLAUDE_PLUGIN_ROOT}/scripts/lib/copilot-hook-adapter.cjs",
           "${CLAUDE_PLUGIN_ROOT}/scripts/copilot/dispatch.cjs",
           "PostToolUse",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/post-tool-rules-injector.mjs",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/post-tool-directory-context-injector.mjs"
+          "${CLAUDE_PLUGIN_ROOT}/scripts/post-tool-rules-injector.mjs"
         ],
         "env": {
           "OMC_HOOK_EVENT": "PostToolUse"
         },
-        "timeoutSec": 6
+        "timeoutSec": 3
       }
     ],
     "PostToolUseFailure": [
@@ -185,14 +189,12 @@
           "${CLAUDE_PLUGIN_ROOT}/scripts/copilot/dispatch.cjs",
           "SubagentStop",
           "${CLAUDE_PLUGIN_ROOT}/scripts/subagent-tracker.mjs",
-          "stop",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/verify-deliverables.mjs"
+          "stop"
         ],
         "env": {
           "OMC_HOOK_EVENT": "SubagentStop"
         },
-        "timeoutSec": 10
+        "timeoutSec": 5
       }
     ],
     "PreCompact": [
@@ -204,16 +206,12 @@
           "${CLAUDE_PLUGIN_ROOT}/scripts/lib/copilot-hook-adapter.cjs",
           "${CLAUDE_PLUGIN_ROOT}/scripts/copilot/dispatch.cjs",
           "PreCompact",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/pre-compact.mjs",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/project-memory-precompact.mjs",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-pre-compact.mjs"
+          "${CLAUDE_PLUGIN_ROOT}/scripts/pre-compact.mjs"
         ],
         "env": {
           "OMC_HOOK_EVENT": "PreCompact"
         },
-        "timeoutSec": 18
+        "timeoutSec": 10
       }
     ],
     "Stop": [
@@ -253,14 +251,12 @@
           "${CLAUDE_PLUGIN_ROOT}/scripts/lib/copilot-hook-adapter.cjs",
           "${CLAUDE_PLUGIN_ROOT}/scripts/copilot/dispatch.cjs",
           "SessionEnd",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/session-end.mjs",
-          "--",
-          "${CLAUDE_PLUGIN_ROOT}/scripts/wiki-session-end.mjs"
+          "${CLAUDE_PLUGIN_ROOT}/scripts/session-end.mjs"
         ],
         "env": {
           "OMC_HOOK_EVENT": "SessionEnd"
         },
-        "timeoutSec": 60
+        "timeoutSec": 30
       }
     ],
     "Notification": [

@@ -143,4 +143,3 @@ export function evaluateItem(item, kind, config, look) {
     const detail = link ? `plan: omg-plan ${link}` : `plan: ${acItems.length} acceptance item${acItems.length > 1 ? 's' : ''} (${planSource})`;
     return { bucket: 'runnable', reasons: [], detail, planSource };
 }
-//# sourceMappingURL=rules.js.map

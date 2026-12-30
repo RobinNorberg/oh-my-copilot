@@ -13,4 +13,3 @@ writePageUnsafe, deletePageUnsafe, updateIndexUnsafe, appendLogUnsafe, } from '.
 export { ingestKnowledge } from './ingest.js';
 export { queryWiki, tokenize } from './query.js';
 export { lintWiki } from './lint.js';
-//# sourceMappingURL=index.js.map

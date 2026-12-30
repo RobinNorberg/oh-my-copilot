@@ -28,4 +28,3 @@ export function createForge(exec, cwd, config, options) {
         throw new Error(`forge adapter for ${config.kind} returned a ${forge.kind} forge`);
     return forge;
 }
-//# sourceMappingURL=index.js.map

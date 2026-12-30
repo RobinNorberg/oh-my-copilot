@@ -1,17 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync } from 'child_process';
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'fs';
 import { readdirSync } from 'fs';
 import { basename, dirname, join } from 'path';
 import { tmpdir } from 'os';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { KEYWORD_DETECTOR_SCRIPT_NODE } from '../hooks.js';
 import { provisionStandaloneStateLockBridge } from '../index.js';
 import { skillSlash } from '../../utils/skill-slash.js';
+import { copyHookLibDir } from '../../__tests__/helpers/hook-lib.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const packageRoot = join(__dirname, '..', '..', '..');
+
+// Hooks with no project in their payload write state relative to cwd.
+let hookProject: string;
+beforeAll(() => {
+  hookProject = mkdtempSync(join(tmpdir(), 'omc-hook-project-'));
+  return () => rmSync(hookProject, { recursive: true, force: true });
+});
+
 const provisionedTemplatePaths = new Map<string, string>();
 function provisionedTemplatePath(scriptPath: string): string {
   if (!scriptPath.replace(/\\/g, '/').includes('/templates/hooks/')) return scriptPath;
@@ -19,19 +27,13 @@ function provisionedTemplatePath(scriptPath: string): string {
   if (existing) return existing;
   const root = mkdtempSync(join(tmpdir(), 'omc-template-fixture-'));
   const hooksDir = join(root, 'hooks');
+  // The installer copies the shared helpers from scripts/lib into hooks/lib.
+  copyHookLibDir(join(hooksDir, 'lib'));
   cpSync(dirname(scriptPath), hooksDir, { recursive: true });
   provisionStandaloneStateLockBridge(packageRoot, join(hooksDir, 'lib', 'state-lock.mjs'));
   const provisioned = join(hooksDir, basename(scriptPath));
   provisionedTemplatePaths.set(scriptPath, provisioned);
   return provisioned;
-}
-function provisionedTemplateLibPath(helperPath: string): string {
-  if (!helperPath.replace(/\\/g, '/').includes('/templates/hooks/')) return helperPath;
-  const root = mkdtempSync(join(tmpdir(), 'omc-template-lib-fixture-'));
-  const hooksDir = join(root, 'hooks');
-  cpSync(dirname(dirname(helperPath)), hooksDir, { recursive: true });
-  provisionStandaloneStateLockBridge(packageRoot, join(hooksDir, 'lib', 'state-lock.mjs'));
-  return join(hooksDir, 'lib', basename(helperPath));
 }
 
 const STALE_PIPELINE_SNIPPETS = [
@@ -44,7 +46,7 @@ const STALE_PIPELINE_SNIPPETS = [
 function runKeywordHook(scriptPath: string, prompt: string) {
   return JSON.parse(
     execFileSync('node', [provisionedTemplatePath(scriptPath)], {
-      cwd: packageRoot,
+      cwd: hookProject,
       input: JSON.stringify({ prompt }),
       encoding: 'utf-8',
     }),
@@ -53,7 +55,7 @@ function runKeywordHook(scriptPath: string, prompt: string) {
 
 function runPersistentModeHook(scriptPath: string, payload: Record<string, unknown>) {
   const output = execFileSync('node', [provisionedTemplatePath(scriptPath)], {
-    cwd: packageRoot,
+    cwd: hookProject,
     input: JSON.stringify(payload),
     encoding: 'utf-8',
   }).trim();
@@ -75,7 +77,7 @@ function runPreToolPayload(
 ) {
   return JSON.parse(
     execFileSync('node', [provisionedTemplatePath(scriptPath)], {
-      cwd: packageRoot,
+      cwd: hookProject,
       input: JSON.stringify(payload),
       encoding: 'utf-8',
       env: { ...process.env, ...env },
@@ -89,7 +91,7 @@ function runPreToolPayloadRaw(
   env: Record<string, string | undefined> = {},
 ): string {
   return execFileSync('node', [provisionedTemplatePath(scriptPath)], {
-    cwd: packageRoot,
+    cwd: hookProject,
     input: JSON.stringify(payload),
     encoding: 'utf-8',
     env: { ...process.env, ...env },
@@ -98,7 +100,7 @@ function runPreToolPayloadRaw(
 
 describe('keyword-detector packaged artifacts', () => {
   it('does not ship stale pipeline keyword handling in installer templates', () => {
-    const template = KEYWORD_DETECTOR_SCRIPT_NODE;
+    const template = readFileSync(join(packageRoot, 'templates', 'hooks', 'keyword-detector.mjs'), 'utf-8');
 
     for (const snippet of STALE_PIPELINE_SNIPPETS) {
       expect(template).not.toContain(snippet);
@@ -136,7 +138,7 @@ describe('keyword-detector packaged artifacts', () => {
     const pluginPath = join(packageRoot, 'scripts', 'keyword-detector.mjs');
 
     for (const scriptPath of [templatePath, pluginPath]) {
-      const result = runKeywordHook(scriptPath, 'ralph fix and code review this change');
+      const result = runKeywordHook(scriptPath, 'ralph fix and code review this change in src/app.ts');
       const context = JSON.stringify(result);
 
       expect(context).toContain('[MAGIC KEYWORD: RALPH]');
@@ -151,7 +153,7 @@ describe('keyword-detector packaged artifacts', () => {
 
   it('keeps multi-skill keyword payloads under a compact budget', () => {
     const pluginPath = join(packageRoot, 'scripts', 'keyword-detector.mjs');
-    const result = runKeywordHook(pluginPath, 'ralph this with deep interview and plan this migration');
+    const result = runKeywordHook(pluginPath, 'ralph this with deep interview and plan this migration in src/migrate.ts');
     const context = JSON.stringify(result);
 
     expect(context).toContain('[MAGIC KEYWORDS DETECTED: RALPH, DEEP-INTERVIEW]');
@@ -312,8 +314,8 @@ OMC Ultrawork = "특수부대 작전 반"
     expect(JSON.stringify(templateAutopilot)).toContain('[MAGIC KEYWORD: AUTOPILOT]');
     expect(JSON.stringify(pluginAutopilot)).toContain('[MAGIC KEYWORD: AUTOPILOT]');
 
-    const templateRalph = runKeywordHook(templatePath, 'run ralph on issue in parser module');
-    const pluginRalph = runKeywordHook(pluginPath, 'run ralph on issue in parser module');
+    const templateRalph = runKeywordHook(templatePath, 'run ralph on issue #42 in parser module');
+    const pluginRalph = runKeywordHook(pluginPath, 'run ralph on issue #42 in parser module');
     expect(JSON.stringify(templateRalph)).toContain('[MAGIC KEYWORD: RALPH]');
     expect(JSON.stringify(pluginRalph)).toContain('[MAGIC KEYWORD: RALPH]');
 
@@ -322,8 +324,8 @@ OMC Ultrawork = "특수부대 작전 반"
     expect(JSON.stringify(templateAutopilotIssue)).toContain('[MAGIC KEYWORD: AUTOPILOT]');
     expect(JSON.stringify(pluginAutopilotIssue)).toContain('[MAGIC KEYWORD: AUTOPILOT]');
 
-    const templateRalphProblem = runKeywordHook(templatePath, 'run ralph on parser state issue');
-    const pluginRalphProblem = runKeywordHook(pluginPath, 'run ralph on parser state issue');
+    const templateRalphProblem = runKeywordHook(templatePath, 'run ralph on parser state issue #42');
+    const pluginRalphProblem = runKeywordHook(pluginPath, 'run ralph on parser state issue #42');
     expect(JSON.stringify(templateRalphProblem)).toContain('[MAGIC KEYWORD: RALPH]');
     expect(JSON.stringify(pluginRalphProblem)).toContain('[MAGIC KEYWORD: RALPH]');
   });
@@ -417,7 +419,7 @@ OMC Ultrawork = "특수부대 작전 반"
         encoding: 'utf-8',
       }),
     ) as { continue?: boolean; suppressOutput?: boolean; hookSpecificOutput?: { additionalContext?: string } };
-    const runIn = (scriptPath: string, sessionId: string, prompt = '/ralph fix the parser') =>
+    const runIn = (scriptPath: string, sessionId: string, prompt = '/ralph fix the parser in src/parser.ts') =>
       runWithEnv(scriptPath, sessionId, prompt, {});
     const contextOf = (result: { continue?: boolean; hookSpecificOutput?: { additionalContext?: string } }) =>
       result.hookSpecificOutput?.additionalContext ?? '';
@@ -552,7 +554,7 @@ OMC Ultrawork = "특수부대 작전 반"
       // I. An omc-aliased `/omc-ralph` invocation still routes to OMC's ralph and
       //    carries the notice when the official plugin is installed+enabled.
       for (const scriptPath of [templatePath, pluginPath]) {
-        const context = contextOf(runIn(scriptPath, `omcralph-${basename(scriptPath)}`, '/omc-ralph fix the parser'));
+        const context = contextOf(runIn(scriptPath, `omcralph-${basename(scriptPath)}`, '/omc-ralph fix the parser in src/parser.ts'));
         expect(context).toContain('[MAGIC KEYWORD: RALPH]');
         expect(context).toContain('official Anthropic `ralph-loop` plugin is also installed');
       }
@@ -610,7 +612,7 @@ OMC Ultrawork = "특수부대 작전 반"
         'oh-my-copilot@omc': [{ installPath: omcRoot, version: '4.15.4', enabled: true }],
       });
       for (const scriptPath of [templatePath, pluginPath]) {
-        const result = runWithEnv(scriptPath, `ralph-homeroot-${basename(scriptPath)}`, '/ralph fix the parser', {
+        const result = runWithEnv(scriptPath, `ralph-homeroot-${basename(scriptPath)}`, '/ralph fix the parser in src/parser.ts', {
           COPILOT_HOME: undefined,
         });
         expect(result.hookSpecificOutput?.additionalContext ?? '').toContain('ralph-loop');
@@ -665,7 +667,7 @@ OMC Ultrawork = "특수부대 작전 반"
         'oh-my-copilot@omc': [{ installPath: omcRoot, version: '4.15.4', enabled: true }],
       });
       for (const scriptPath of [templatePath, pluginPath]) {
-        const context = contextOf(runIn(scriptPath, `ralph-multi-${basename(scriptPath)}`, '/ralph deep interview fix the parser'));
+        const context = contextOf(runIn(scriptPath, `ralph-multi-${basename(scriptPath)}`, '/ralph deep interview fix the parser in src/parser.ts'));
         expect(context).toContain('[MAGIC KEYWORDS DETECTED: RALPH, DEEP-INTERVIEW]');
         expect(context).toContain('official Anthropic `ralph-loop` plugin is also installed');
         expect(context).toContain('use `/ralph-loop` for the official plugin');
@@ -681,7 +683,7 @@ OMC Ultrawork = "특수부대 작전 반"
       // P3. Multi-skill routing stays silent when the official plugin is disabled.
       writeSettings({ enabledPlugins: { 'ralph-loop@claude-plugins-official': false } });
       for (const scriptPath of [templatePath, pluginPath]) {
-        expect(contextOf(runIn(scriptPath, `ralph-multi-disabled-${basename(scriptPath)}`, '/ralph deep interview fix the parser'))).not.toContain('ralph-loop');
+        expect(contextOf(runIn(scriptPath, `ralph-multi-disabled-${basename(scriptPath)}`, '/ralph deep interview fix the parser in src/parser.ts'))).not.toContain('ralph-loop');
       }
 
       // Q. Plugin enablement is resolved across Claude Code settings scopes, not
@@ -700,7 +702,7 @@ OMC Ultrawork = "특수부대 작전 반"
       writeProjectSettings(projectSettingsPath, { enabledPlugins: { 'ralph-loop@claude-plugins-official': false } });
       for (const scriptPath of [templatePath, pluginPath]) {
         expect(contextOf(runIn(scriptPath, `ralph-proj-off-${basename(scriptPath)}`))).not.toContain('ralph-loop');
-        expect(contextOf(runIn(scriptPath, `ralph-proj-off-multi-${basename(scriptPath)}`, '/ralph deep interview fix the parser'))).not.toContain('ralph-loop');
+        expect(contextOf(runIn(scriptPath, `ralph-proj-off-multi-${basename(scriptPath)}`, '/ralph deep interview fix the parser in src/parser.ts'))).not.toContain('ralph-loop');
       }
 
       // Q2. `.claude/settings.local.json` outranks `.claude/settings.json`.
@@ -767,7 +769,7 @@ OMC Ultrawork = "특수부대 작전 반"
               COPILOT_HOME: configDir,
             },
             input: JSON.stringify({
-              prompt: '/ralph fix the parser',
+              prompt: '/ralph fix the parser in src/parser.ts',
               cwd: payloadCwd,
               directory: payloadCwd,
               session_id: sessionId,
@@ -794,10 +796,7 @@ OMC Ultrawork = "특수부대 작전 반"
     }
   });
   it('keeps SessionStart occupancy single-host: publish takes a precomputed identity and read reuses an identity map', async () => {
-    const helperPaths = [
-      join(packageRoot, 'templates', 'hooks', 'lib', 'cache-occupancy.mjs'),
-      join(packageRoot, 'scripts', 'lib', 'cache-occupancy.mjs'),
-    ];
+    const helperPaths = [join(packageRoot, 'scripts', 'lib', 'cache-occupancy.mjs')];
     const helpers = await Promise.all(helperPaths.map(async (helperPath) => import(pathToFileURL(helperPath).href)));
     const originalPlatform = process.platform;
     const tempDir = mkdtempSync(join(tmpdir(), 'cache-occupancy-single-host-'));
@@ -879,22 +878,18 @@ OMC Ultrawork = "특수부대 작전 반"
 });
 
 describe('pre-tool-use packaged artifacts', () => {
-  it('keeps Windows cache-occupancy tick parsing string-based in runtime and template helpers', () => {
+  it('keeps Windows cache-occupancy tick parsing string-based in runtime helpers', () => {
     for (const helperPath of [
       join(packageRoot, 'scripts', 'lib', 'cache-occupancy.mjs'),
-      join(packageRoot, 'templates', 'hooks', 'lib', 'cache-occupancy.mjs'),
       join(packageRoot, 'src', 'utils', 'cache-occupancy.ts'),
     ]) {
       expect(readFileSync(helperPath, 'utf8')).toContain('[string]$_.StartTime.ToUniversalTime().Ticks');
     }
   });
 
-  it('keeps cache occupancy path identity aligned across template and runtime helpers', async () => {
-    const helperPaths = [
-      join(packageRoot, 'templates', 'hooks', 'lib', 'cache-occupancy.mjs'),
-      join(packageRoot, 'scripts', 'lib', 'cache-occupancy.mjs'),
-    ];
-    const helpers = await Promise.all(helperPaths.map(async (helperPath) => import(pathToFileURL(provisionedTemplateLibPath(helperPath)).href)));
+  it('keeps cache occupancy path identity on the runtime helper', async () => {
+    const helperPaths = [join(packageRoot, 'scripts', 'lib', 'cache-occupancy.mjs')];
+    const helpers = await Promise.all(helperPaths.map(async (helperPath) => import(pathToFileURL(helperPath).href)));
     const originalPlatform = process.platform;
     const originalLocale = process.env.LC_ALL;
     process.env.LC_ALL = 'C';
@@ -1130,13 +1125,6 @@ describe('pre-tool-use packaged artifacts', () => {
     }
   });
 
-  it('keeps the BOM helpers byte-identical across plugin and standalone runtimes', () => {
-    const scriptsHelperPath = join(packageRoot, 'scripts', 'lib', 'utf8-bom.mjs');
-    const templateHelperPath = join(packageRoot, 'templates', 'hooks', 'lib', 'utf8-bom.mjs');
-
-    expect(readFileSync(templateHelperPath)).toEqual(readFileSync(scriptsHelperPath));
-  });
-
   it('preserves real-agent precedence when a plugin agent collides with a skill', () => {
     const templatePath = join(packageRoot, 'templates', 'hooks', 'pre-tool-use.mjs');
     const runtimePath = join(packageRoot, 'scripts', 'pre-tool-enforcer.mjs');
@@ -1182,12 +1170,12 @@ describe('pre-tool-use packaged artifacts', () => {
 
   it('resolves bundled skills and installed agents from the standalone config layout', () => {
     const sourceHookPath = join(packageRoot, 'templates', 'hooks', 'pre-tool-use.mjs');
-    const sourceConfigHelperPath = join(packageRoot, 'templates', 'hooks', 'lib', 'config-dir.mjs');
-    const sourceStdinHelperPath = join(packageRoot, 'templates', 'hooks', 'lib', 'stdin.mjs');
-    const sourceStateRootHelperPath = join(packageRoot, 'templates', 'hooks', 'lib', 'state-root.mjs');
-    const sourceSkillEntitlementsPath = join(packageRoot, 'templates', 'hooks', 'lib', 'skill-entitlements.mjs');
-    const sourceUtf8BomHelperPath = join(packageRoot, 'templates', 'hooks', 'lib', 'utf8-bom.mjs');
-    const sourceWindowsSearchHelperPath = join(packageRoot, 'templates', 'hooks', 'lib', 'windows-search.mjs');
+    const sourceConfigHelperPath = join(packageRoot, 'scripts', 'lib', 'config-dir.mjs');
+    const sourceStdinHelperPath = join(packageRoot, 'scripts', 'lib', 'stdin.mjs');
+    const sourceStateRootHelperPath = join(packageRoot, 'scripts', 'lib', 'state-root.mjs');
+    const sourceSkillEntitlementsPath = join(packageRoot, 'scripts', 'lib', 'skill-entitlements.mjs');
+    const sourceUtf8BomHelperPath = join(packageRoot, 'scripts', 'lib', 'utf8-bom.mjs');
+    const sourceWindowsSearchHelperPath = join(packageRoot, 'scripts', 'lib', 'windows-search.mjs');
     const configDir = mkdtempSync(join(tmpdir(), 'pre-tool-installed-layout-'));
     const fakeHome = mkdtempSync(join(tmpdir(), 'pre-tool-installed-home-'));
     const installedHookDir = join(configDir, 'hooks');
@@ -1264,7 +1252,6 @@ describe('pre-tool-use packaged artifacts', () => {
 describe('atomic write packaged helpers', () => {
   it.each([
     ['plugin helper', join(packageRoot, 'scripts', 'lib', 'atomic-write.mjs')],
-    ['standalone hook helper', provisionedTemplateLibPath(join(packageRoot, 'templates', 'hooks', 'lib', 'atomic-write.mjs'))],
   ])('allows its own recovery claim to converge while preserving foreign claim artifacts through the %s', async (_label, helperPath) => {
     const tempDir = mkdtempSync(join(tmpdir(), 'atomic-write-recovery-claim-'));
     const statePath = join(tempDir, '.omg', 'state', 'autopilot-state.json');
@@ -1341,13 +1328,11 @@ describe('workflow profile runtime packaged artifacts (#3487)', () => {
     }
   });
 
-  it('ships the same descriptor and stop-transition helper with plugin and standalone hook payloads', () => {
-    const templateHelper = readFileSync(join(packageRoot, 'templates', 'hooks', 'lib', 'workflow-profile-runtime.mjs'), 'utf-8');
+  it('ships the descriptor and stop-transition helper', () => {
     const pluginHelper = readFileSync(join(packageRoot, 'scripts', 'lib', 'workflow-profile-runtime.mjs'), 'utf-8');
 
     for (const contractTerm of ['selectWorkflowProfile', 'createWorkflowState', 'advanceWorkflowOnStop', 'profileHash', 'pipelineTracking', 'completionObservations']) {
       expect(pluginHelper).toContain(contractTerm);
-      expect(templateHelper).toContain(contractTerm);
     }
   });
 

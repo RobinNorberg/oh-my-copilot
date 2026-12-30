@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { delimiter, join, dirname } from 'node:path';
@@ -10,114 +10,6 @@ import { hookPrefixForPlatform, normalizeHookCommand, normalizeHooksDataForPlatf
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const PACKAGE_ROOT = join(__dirname, '..', '..');
-const PLUGIN_SETUP_PATH = join(PACKAGE_ROOT, 'scripts', 'plugin-setup.mjs');
-
-/**
- * Tests for plugin-setup.mjs dependency installation logic (issue #1113).
- *
- * The plugin cache directory does not include node_modules because npm publish
- * strips it.  plugin-setup.mjs must detect the missing dependencies and run
- * `npm install --omit=dev --ignore-scripts` to restore them.
- */
-describe('plugin-setup.mjs dependency installation', () => {
-  it('script file exists', () => {
-    expect(existsSync(PLUGIN_SETUP_PATH)).toBe(true);
-  });
-
-  const scriptContent = existsSync(PLUGIN_SETUP_PATH)
-    ? readFileSync(PLUGIN_SETUP_PATH, 'utf-8')
-    : '';
-
-  it('imports execSync from child_process', () => {
-    expect(scriptContent).toMatch(/import\s*\{[^}]*execSync[^}]*\}\s*from\s*['"]node:child_process['"]/);
-  });
-
-  it('checks for node_modules/commander as dependency sentinel', () => {
-    expect(scriptContent).toContain("node_modules', 'commander'");
-  });
-
-  it('probes the built-in node:sqlite instead of a native addon', () => {
-    expect(scriptContent).toContain("from './lib/node-sqlite.mjs'");
-    expect(scriptContent).not.toContain('better-sqlite3');
-    expect(scriptContent).not.toContain('npm rebuild');
-  });
-
-  it('runs npm install with --omit=dev flag', () => {
-    expect(scriptContent).toContain('npm install --omit=dev --ignore-scripts');
-  });
-
-  it('uses --ignore-scripts to prevent recursive setup', () => {
-    // --ignore-scripts must be present to avoid re-triggering plugin-setup.mjs
-    const installMatches = scriptContent.match(/npm install[^'"]+/g) || [];
-    expect(installMatches.length).toBeGreaterThan(0);
-    expect(installMatches.some(m => m.includes('--ignore-scripts'))).toBe(true);
-  });
-
-  it('sets a timeout on execSync to avoid hanging', () => {
-    expect(scriptContent).toMatch(/timeout:\s*\d+/);
-  });
-
-  it('skips install when node_modules/commander already exists', () => {
-    // The script should have a conditional branch that logs "already present"
-    expect(scriptContent).toContain('Runtime dependencies already present');
-  });
-
-  it('wraps install in try/catch for graceful failure', () => {
-    // The install should be wrapped in try/catch so setup continues on failure
-    expect(scriptContent).toContain('Could not install dependencies');
-  });
-
-  it('completes with the owner-file fallback when node:sqlite is unavailable', () => {
-    const packageRoot = mkdtempSync(join(tmpdir(), 'omc-plugin-setup-fallback-'));
-    const configDir = join(packageRoot, 'claude');
-    const fakeHome = join(packageRoot, 'home');
-    const fakeBin = join(packageRoot, 'bin');
-    mkdirSync(join(packageRoot, 'scripts', 'lib'), { recursive: true });
-    mkdirSync(join(packageRoot, 'hooks'), { recursive: true });
-    mkdirSync(join(packageRoot, 'node_modules', 'commander'), { recursive: true });
-    mkdirSync(configDir, { recursive: true });
-    mkdirSync(fakeHome, { recursive: true });
-    mkdirSync(fakeBin, { recursive: true });
-
-    cpSync(PLUGIN_SETUP_PATH, join(packageRoot, 'scripts', 'plugin-setup.mjs'));
-    for (const file of ['config-dir.mjs', 'config-dir.sh', 'hook-command-normalizer.mjs', 'hud-cache-wrapper.sh', 'hud-wrapper-template.mjs', 'hud-wrapper-template.txt', 'node-sqlite.mjs']) {
-      cpSync(join(PACKAGE_ROOT, 'scripts', 'lib', file), join(packageRoot, 'scripts', 'lib', file));
-    }
-    cpSync(join(PACKAGE_ROOT, 'scripts', 'find-node.sh'), join(packageRoot, 'scripts', 'find-node.sh'));
-    cpSync(join(PACKAGE_ROOT, 'hooks', 'hooks.json'), join(packageRoot, 'hooks', 'hooks.json'));
-    cpSync(join(PACKAGE_ROOT, 'package.json'), join(packageRoot, 'package.json'));
-    // execSync runs npm through cmd.exe on win32, which resolves npm.cmd.
-    if (IS_WIN) {
-      writeFileSync(join(fakeBin, 'npm.cmd'), '@echo simulated rebuild failure 1>&2\r\n@exit /b 17\r\n');
-    } else {
-      const fakeNpm = join(fakeBin, 'npm');
-      writeFileSync(fakeNpm, '#!/bin/sh\necho simulated rebuild failure >&2\nexit 17\n');
-      chmodSync(fakeNpm, 0o755);
-    }
-    // Windows spells the variable Path; overriding a second casing would duplicate it.
-    const pathKey = Object.keys(process.env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH';
-
-    try {
-      // --no-experimental-sqlite removes the built-in, as on a Node runtime older than 22.13.
-      const output = execFileSync(process.execPath, ['--no-experimental-sqlite', join(packageRoot, 'scripts', 'plugin-setup.mjs')], {
-        cwd: packageRoot,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          COPILOT_HOME: configDir,
-          HOME: fakeHome,
-          [pathKey]: `${fakeBin}${delimiter}${process.env[pathKey] ?? ''}`,
-        },
-      });
-
-      expect(output).toContain('node:sqlite module is unavailable');
-      expect(output).toContain('state mutation will use the file-lock fallback');
-      expect(output).toContain('Setup complete with file-lock fallback');
-    } finally {
-      rmSync(packageRoot, { recursive: true, force: true });
-    }
-  });
-});
 
 describe('package.json prepare script removal', () => {
   const pkgPath = join(PACKAGE_ROOT, 'package.json');
@@ -137,41 +29,16 @@ describe('package.json prepare script removal', () => {
 });
 
 
-describe('plugin-setup.mjs never probes Ruby (issue #3996)', () => {
-  const scriptContent = existsSync(PLUGIN_SETUP_PATH)
-    ? readFileSync(PLUGIN_SETUP_PATH, 'utf-8')
-    : '';
-
-  it('does not probe Ruby or claim Ralph requires it', () => {
-    expect(scriptContent).not.toMatch(/\bruby\b/i);
-    expect(scriptContent).not.toContain('checkRalphRubyDependency');
-    expect(scriptContent).not.toContain('execFileSync');
-    expect(scriptContent).not.toContain('ruby-full');
-    expect(scriptContent).not.toContain('brew install ruby');
-  });
-});
-
-describe('plugin-setup.mjs hook command portability', () => {
+describe('hook command portability (#4042)', () => {
   // Exercises the real normalizer rather than a copy of it. A duplicated mirror
-  // of these rules previously let the manifest and the patcher drift apart
-  // (#4042): the manifest can be corrected while the patcher silently rewrites
-  // it back on the next plugin setup.
-  const scriptContent = existsSync(PLUGIN_SETUP_PATH)
-    ? readFileSync(PLUGIN_SETUP_PATH, 'utf-8')
-    : '';
+  // of these rules previously let the manifest and the patcher drift apart.
   const UNIX_PREFIX: string = UNIX_HOOK_PREFIX;
 
   function patchCommand(cmd: string, prefix = UNIX_PREFIX): string {
     return normalizeHookCommand(cmd, prefix) as string;
   }
 
-  it('delegates the manifest step to patchHooksManifestFile and never probes itself', () => {
-    expect(scriptContent).toContain("patchHooksManifestFile(join(__dirname, '..', 'hooks', 'hooks.json'))");
-    expect(scriptContent).not.toContain('nodeResolvesOnHookPath');
-    expect(scriptContent).not.toMatch(/prefix[^\n]*process\.platform === 'win32'/);
-  });
-
-  describe('patchHooksManifestFile (the plugin-setup manifest step)', () => {
+  describe('patchHooksManifestFile', () => {
     const shipped = join(PACKAGE_ROOT, 'hooks', 'hooks.json');
     const withCopy = (fn: (path: string) => void) => {
       const dir = mkdtempSync(join(tmpdir(), 'omg-hooks-manifest-'));
@@ -310,33 +177,6 @@ describe('plugin-setup.mjs hook command portability', () => {
       expect(hook.command, event).toContain('"${CLAUDE_PLUGIN_ROOT}"/scripts/');
       expect(hook.command, event).not.toContain('/bin/sh');
       expect(hook.args, event).toBeUndefined();
-    }
-  });
-
-  it('does not rewrite the source hooks manifest when run from a repository checkout', () => {
-    const hooksJsonPath = join(PACKAGE_ROOT, 'hooks', 'hooks.json');
-    const before = readFileSync(hooksJsonPath, 'utf-8');
-    const tempRoot = mkdtempSync(join(tmpdir(), 'omc-plugin-setup-source-hooks-'));
-
-    try {
-      const configDir = join(tempRoot, 'claude');
-      const fakeHome = join(tempRoot, 'home');
-      mkdirSync(configDir, { recursive: true });
-      mkdirSync(fakeHome, { recursive: true });
-
-      execFileSync(process.execPath, [PLUGIN_SETUP_PATH], {
-        cwd: PACKAGE_ROOT,
-        env: {
-          ...process.env,
-          COPILOT_HOME: configDir,
-          HOME: fakeHome,
-        },
-        stdio: 'pipe',
-      });
-
-      expect(readFileSync(hooksJsonPath, 'utf-8')).toBe(before);
-    } finally {
-      rmSync(tempRoot, { recursive: true, force: true });
     }
   });
 
@@ -548,7 +388,7 @@ describe('plugin-setup.mjs hook command portability', () => {
 
     it('never normalizes a manifest command back to the bare form', () => {
       // The defect this guards: correcting hooks.json alone was undone because
-      // plugin-setup.mjs re-normalized every command to the bare spelling.
+      // An earlier patcher re-normalized every command to the bare spelling.
       const hooksJson = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'hooks', 'hooks.json'), 'utf-8'));
       for (const platform of ['win32', 'linux'] as const) {
         const copy = structuredClone(hooksJson);

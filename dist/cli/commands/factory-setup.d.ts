@@ -137,4 +137,3 @@ export declare function detectRemoteBase(exec: Exec, root: string, configs: Read
     write: boolean;
 } | null;
 export declare function factorySetupCommand(deps?: FactorySetupDeps): Command;
-//# sourceMappingURL=factory-setup.d.ts.map

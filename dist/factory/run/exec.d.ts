@@ -230,4 +230,3 @@ export declare function localTransportArgs(args: readonly string[], mirror?: str
  * `omg-local` checks it first (mirrorConfigProblem), so one without it throws.
  */
 export declare function hardenedGitExec(exec: Exec, hooksDir: string, localMirror?: () => string | undefined): Exec;
-//# sourceMappingURL=exec.d.ts.map

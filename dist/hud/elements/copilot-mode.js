@@ -21,4 +21,3 @@ export function renderCopilotMode(mode, allowAll) {
         parts.push(`${RED}yolo${RESET}`);
     return parts.length > 0 ? `mode:${parts.join('+')}` : null;
 }
-//# sourceMappingURL=copilot-mode.js.map

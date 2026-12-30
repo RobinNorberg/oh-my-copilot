@@ -1900,4 +1900,3 @@ export async function runRelease(deps, requested) {
     deps.progress({ phase: 'release', status: 'done', note: `${v}: ${selected[0]}..${selected[selected.length - 1]} ok${awaiting}` });
     return { ok: true, version: v, dryRun: false, statePath, phases: results };
 }
-//# sourceMappingURL=engine.js.map

@@ -1481,4 +1481,3 @@ export async function migrateFactoryRoutes(options = {}) {
     }
     return { exitCode: 0, message: `factory init --migrate rewrote ${routesPath} (backup: ${backupPath}):\n${plan}` };
 }
-//# sourceMappingURL=factory.js.map

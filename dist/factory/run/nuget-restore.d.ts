@@ -277,4 +277,3 @@ export declare const GATE_INSTALL_SANDBOXED_HINT = "set factory.run.gateInstall 
 export declare function restoreApprovalNote(platform: NodeJS.Platform): string;
 /** The private-feed park's reason prefix. */
 export declare const NUGET_PRIVATE_FEED_UNSUPPORTED = "private or local NuGet feeds are not supported in the sandbox yet";
-//# sourceMappingURL=nuget-restore.d.ts.map

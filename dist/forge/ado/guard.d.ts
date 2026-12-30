@@ -85,4 +85,3 @@ export declare function checkAdoCommand(cmd: string, args: readonly string[], en
  * THAT path, and remove the copy. The caller's file is never handed to az.
  */
 export declare function runGuardedAdo(exec: Exec, cmd: string, args: string[], opts: ExecOptions | undefined, ctx: AdoGuardContext | undefined, policy: AdoGuardPolicy, fail: (reason: string) => Error, writes?: AdoTrackerWrites): ExecResult;
-//# sourceMappingURL=guard.d.ts.map

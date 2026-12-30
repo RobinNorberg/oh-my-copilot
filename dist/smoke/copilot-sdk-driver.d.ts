@@ -469,4 +469,3 @@ export declare function listModelIds(client: SdkClientLike, input: Pick<SdkTierI
     models: Rpc<string[]>;
     login?: StoredLogin;
 }>;
-//# sourceMappingURL=copilot-sdk-driver.d.ts.map

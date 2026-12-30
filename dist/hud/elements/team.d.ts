@@ -25,4 +25,3 @@ export declare function readTeamStateForHud(directory: string, now?: number): Te
  * plus `blocked` when the team is blocked and `+N` for other live teams.
  */
 export declare function renderTeam(state: TeamStateForHud | null | undefined): string | null;
-//# sourceMappingURL=team.d.ts.map

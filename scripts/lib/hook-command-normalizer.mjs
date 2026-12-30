@@ -16,7 +16,7 @@
 // non-login shell may not put them on the hook PATH). Keeping the exec form
 // everywhere else means a config directory shared between WSL/macOS and native
 // Windows keeps working without a Windows-side repair. A git checkout does not
-// rewrite the manifest (plugin-setup.mjs).
+// rewrite the manifest.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

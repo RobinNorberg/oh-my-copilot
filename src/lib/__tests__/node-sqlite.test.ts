@@ -5,9 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadDatabaseSync, sqliteErrorCode } from '../node-sqlite.js';
-import { closeJobDb, getJob, getJobStats, initJobDb, upsertJob } from '../job-state-db.js';
 import { withStateFileMutationLock } from '../mode-state-io.js';
-import { getOmcRoot } from '../worktree-paths.js';
 
 const REPO_ROOT = join(__dirname, '..', '..', '..');
 // Written by better-sqlite3 12.11.1 (SQLite 3.53.2, journal_mode WAL) before the node:sqlite switch.
@@ -15,7 +13,6 @@ const LEGACY_FIXTURES = join(__dirname, 'fixtures', 'better-sqlite3');
 
 const directories: string[] = [];
 afterEach(() => {
-  closeJobDb();
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
 });
 
@@ -79,28 +76,6 @@ describe('node:sqlite loader', () => {
 });
 
 describe('databases written by better-sqlite3', () => {
-  it('opens a legacy jobs.db and keeps its rows', async () => {
-    const cwd = tempDir('node-sqlite-legacy-jobs-');
-    const stateDir = join(getOmcRoot(cwd), 'state');
-    mkdirSync(stateDir, { recursive: true });
-    copyFileSync(join(LEGACY_FIXTURES, 'jobs.db'), join(stateDir, 'jobs.db'));
-
-    expect(await initJobDb(cwd)).toBe(true);
-    expect(getJob('codex', 'legacy01', cwd)).toMatchObject({
-      jobId: 'legacy01',
-      status: 'completed',
-      pid: 4242,
-      usedFallback: true,
-      fallbackModel: 'gpt-5.2',
-      completedAt: '2026-11-01T10:05:00.000Z',
-    });
-    expect(upsertJob({
-      provider: 'gemini', jobId: 'new01', slug: 's', status: 'running', promptFile: 'p', responseFile: 'r',
-      model: 'm', agentRole: 'a', spawnedAt: new Date().toISOString(),
-    }, cwd)).toBe(true);
-    expect(getJobStats(cwd)).toMatchObject({ total: 2, completed: 1, active: 1 });
-  });
-
   it('takes a state mutation lock in a legacy .state-mutation-locks.db', () => {
     const stateDir = join(tempDir('node-sqlite-legacy-locks-'), 'state');
     mkdirSync(stateDir, { recursive: true });

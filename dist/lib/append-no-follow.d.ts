@@ -23,4 +23,3 @@ export declare function appendFileNoFollow(file: string, text: string, platform?
  * the created file after its name is renamed or replaced.
  */
 export declare function openAppendExclusive(file: string): number;
-//# sourceMappingURL=append-no-follow.d.ts.map

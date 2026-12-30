@@ -13,4 +13,3 @@ import type { SessionHealth } from '../types.js';
  * Both modes use the health colour (green/yellow/red).
  */
 export declare function renderSession(session: SessionHealth | null, displayMode?: 'duration' | 'id', sessionId?: string | null): string | null;
-//# sourceMappingURL=session.d.ts.map

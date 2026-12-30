@@ -24,4 +24,3 @@ export type HudHost = 'claude' | 'copilot';
  *    an unknown payload keeps upstream Claude Code behaviour (parity).
  */
 export declare function detectHudHost(stdin: StatuslineStdin | null | undefined, env?: NodeJS.ProcessEnv): HudHost;
-//# sourceMappingURL=host.d.ts.map

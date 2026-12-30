@@ -30,4 +30,3 @@ export declare function createFactoryProgress(input: {
     file?: string;
     now?: () => number;
 }): FactoryProgress;
-//# sourceMappingURL=progress.d.ts.map

@@ -25,4 +25,3 @@ export declare function formatMergeConflictForLeader(args: MergeConflictArgs): s
  * Pure: same input → same output.
  */
 export declare function formatRebaseConflictForWorker(args: RebaseConflictArgs): string;
-//# sourceMappingURL=conflict-mailbox.d.ts.map

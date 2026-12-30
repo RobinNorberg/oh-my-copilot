@@ -58,4 +58,3 @@ export declare function applyPreset(preset: HudConfig["preset"]): HudConfig;
  * Should be called on HUD startup.
  */
 export declare function initializeHUDState(directory?: string, sessionId?: string): Promise<void>;
-//# sourceMappingURL=state.d.ts.map

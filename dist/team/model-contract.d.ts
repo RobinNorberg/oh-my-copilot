@@ -50,9 +50,9 @@ declare function getTrustedPrefixes(): string[];
 declare function isTrustedPrefix(resolvedPath: string): boolean;
 /** @deprecated Backward-compat shim; non-interactive shells should generally skip RC files. */
 export declare function shouldLoadShellRc(): boolean;
-/** @deprecated Backward-compat shim retained for API compatibility. */
+/** Resolve a CLI binary on PATH, reject untrusted locations, and cache the result. */
 export declare function resolveCliBinaryPath(binary: string): string;
-/** @deprecated Backward-compat shim retained for API compatibility. */
+/** Clear the resolved CLI path cache so the next resolution re-probes PATH. */
 export declare function clearResolvedPathCache(): void;
 /** @deprecated Backward-compat shim retained for API compatibility. */
 export declare function validateCliBinaryPath(binary: string): CliBinaryValidation;
@@ -185,4 +185,3 @@ export declare function isHeadlessSupportedOnPlatform(agentType: CliAgentType, _
 export declare function assertHeadlessSupported(agentType: CliAgentType): void;
 export declare function getPromptModeArgs(agentType: CliAgentType, instruction: string): string[];
 export {};
-//# sourceMappingURL=model-contract.d.ts.map

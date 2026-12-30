@@ -135,4 +135,3 @@ export declare function processWorkflowRunEvent(event: WorkflowRunEvent, config:
 export declare function startListener(config: ListenerConfig, deps?: ListenerDeps): Promise<Server>;
 export declare function stopListener(server: Server, cwd: string): void;
 export declare const MAX_BODY_BYTES: number;
-//# sourceMappingURL=listener.d.ts.map

@@ -269,4 +269,3 @@ export declare function conflictFixStart(repoRoot: string, head: string, base: s
     conflicted: string[];
 };
 export {};
-//# sourceMappingURL=lane-commit.d.ts.map

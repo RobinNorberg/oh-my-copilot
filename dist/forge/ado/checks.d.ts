@@ -72,4 +72,3 @@ export declare function readBuildLog(ctx: AdoContext, buildId: string, logId: nu
 export declare const adoBuildUrl: (repo: ForgeRepo, id: number | string) => string;
 export declare function adoChecks(ctx: AdoContext): ForgeChecks;
 export {};
-//# sourceMappingURL=checks.d.ts.map

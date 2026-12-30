@@ -142,7 +142,7 @@ describe('copilot/hooks.json generation', () => {
       SessionStart: 1,
       PreToolUse: 2,
       PermissionRequest: 1,
-      PostToolUse: 2,
+      PostToolUse: 3,
       PostToolUseFailure: 1,
       SubagentStart: 1,
       SubagentStop: 1,
@@ -202,10 +202,9 @@ describe('copilot/hooks.json generation', () => {
     // Copilot CLI (>= 1.0.62/1.0.63) matches PascalCase hooks against Claude tool names: its
     // runtime maps view->Read, create->Write, edit->Edit, bash->Bash (docs/HOOKS.md), so no
     // Copilot-id translation belongs in the generator.
-    expect(generated.hooks.PostToolUse.map(entry => entry.matcher)).toEqual([undefined, 'Read|Write|Edit|MultiEdit']);
-    expect(generated.hooks.PostToolUse[1].args.slice(4).filter(arg => arg !== '--')).toEqual([
+    expect(generated.hooks.PostToolUse.map(entry => entry.matcher)).toEqual([undefined, 'Read|Write|Edit|Glob|Grep|Bash', 'Read|Write|Edit|MultiEdit']);
+    expect(generated.hooks.PostToolUse[2].args.slice(4).filter(arg => arg !== '--')).toEqual([
       `${ROOT_TOKEN}/scripts/post-tool-rules-injector.mjs`,
-      `${ROOT_TOKEN}/scripts/post-tool-directory-context-injector.mjs`,
     ]);
   });
 

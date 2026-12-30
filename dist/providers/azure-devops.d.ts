@@ -71,4 +71,3 @@ export declare class AzureDevOpsProvider implements GitProvider {
     private fetchWorkItemTags;
     private normalizeWorkItem;
 }
-//# sourceMappingURL=azure-devops.d.ts.map

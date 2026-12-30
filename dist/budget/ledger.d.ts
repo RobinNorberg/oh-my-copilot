@@ -220,4 +220,3 @@ export interface SessionUsageOptions {
  */
 export declare function readCopilotSessionUsage(eventsPath: string, now?: Date, opts?: SessionUsageOptions): UsageRecord | null;
 export {};
-//# sourceMappingURL=ledger.d.ts.map

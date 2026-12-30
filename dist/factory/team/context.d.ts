@@ -42,4 +42,3 @@ export declare class TeamConfigError extends Error {
 }
 /** `factory.poll.remindAfterHours` from the trusted layers (user config, then the base branch's); later layers win. */
 export declare function resolveTeamConfig(layers: readonly unknown[]): TeamConfig;
-//# sourceMappingURL=context.d.ts.map

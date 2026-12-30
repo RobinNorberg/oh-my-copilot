@@ -18,9 +18,8 @@
 //   detect-task-tools          Look for beads (bd) and beads-rust (br)
 //   set-task-tool <tool>       Store taskTool in .omc-config.json
 //   plugin-verify              Check that Copilot CLI installed the plugin (or settings.json mentions it)
-//   detect-upgrade             Print IS_UPGRADE=true|false (2.x command files present)
+//   detect-upgrade             Print upgrade-2x (2.x command files), legacy-setup (setup last done by 2.x-4.x) or standard
 //   copy-rules                 Copy templates/rules/*.md into ./.claude/rules
-//   star-repo                  Star the repository through gh (silent on failure)
 
 import { hardenWindowsExeSearch } from './lib/windows-search.mjs';
 import { spawnSync } from 'node:child_process';
@@ -316,7 +315,15 @@ function cmdPluginVerify() {
 }
 
 function cmdDetectUpgrade() {
-  console.log(`IS_UPGRADE=${existsSync(join(CONFIG_DIR, 'commands', 'ralph-loop.md'))}`);
+  if (existsSync(join(CONFIG_DIR, 'commands', 'ralph-loop.md'))) {
+    console.log('upgrade-2x');
+    return;
+  }
+  const { setupVersion, setupCompleted, pendingLegacyMigration } = readConfigOrFail(CONFIG_FILE, CONFIG_FILE);
+  const legacy = pendingLegacyMigration === true
+    || /^v?[2-4](\.|$)/.test(String(setupVersion))
+    || (setupCompleted && (!setupVersion || setupVersion === 'unknown'));
+  console.log(legacy ? 'legacy-setup' : 'standard');
 }
 
 /** Refuse to write through a symlink or junction (lstat reports both as links). */
@@ -342,11 +349,6 @@ function cmdCopyRules() {
   }
 }
 
-function cmdStarRepo() {
-  const result = run('gh', ['api', '-X', 'PUT', 'user/starred/RobinNorberg/oh-my-copilot']);
-  if (result.status === 0) console.log('Thanks for starring');
-}
-
 const [command, ...rest] = process.argv.slice(2);
 
 const commands = {
@@ -363,7 +365,6 @@ const commands = {
   'plugin-verify': cmdPluginVerify,
   'detect-upgrade': cmdDetectUpgrade,
   'copy-rules': cmdCopyRules,
-  'star-repo': cmdStarRepo,
 };
 
 if (!Object.hasOwn(commands, command ?? '')) {

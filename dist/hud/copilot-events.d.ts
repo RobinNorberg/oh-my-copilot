@@ -44,4 +44,3 @@ export interface ReadCopilotEventsOptions {
  * Returns an empty result when the file is missing or unreadable.
  */
 export declare function readCopilotEvents(eventsPath: string | null, options?: ReadCopilotEventsOptions): CopilotEventsData;
-//# sourceMappingURL=copilot-events.d.ts.map

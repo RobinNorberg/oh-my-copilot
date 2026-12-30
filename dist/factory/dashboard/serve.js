@@ -829,4 +829,3 @@ export function runDetail(root, ledgerDir, s, key) {
     out.history = st.history.slice(-HISTORY_MAX).map((h) => ({ at: text(h.at, 40), from: h.from === null ? null : text(h.from, 40), to: text(h.to, 40), note: text(h.note, 300) }));
     return out;
 }
-//# sourceMappingURL=serve.js.map

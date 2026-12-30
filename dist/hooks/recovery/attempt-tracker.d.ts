@@ -25,4 +25,3 @@ export declare function getAttemptCount(directory: string, sessionId: string, ta
  * Clear attempt history for a task or all tasks
  */
 export declare function clearAttemptHistory(directory: string, sessionId: string, taskId?: string): void;
-//# sourceMappingURL=attempt-tracker.d.ts.map

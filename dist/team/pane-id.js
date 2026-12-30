@@ -2,4 +2,3 @@
 export function isHerdrPaneId(value) {
     return (typeof value === "string" && /^w[0-9a-z]+:p[0-9a-z]+$/i.test(value.trim()));
 }
-//# sourceMappingURL=pane-id.js.map

@@ -290,4 +290,3 @@ export async function runParallelSupervisor(o) {
     const exitCode = stopping ? 130 : codes.includes(1) ? 1 : others.length === 0 && codes.length > 0 ? EXIT_BUSY : Math.max(0, ...others);
     return { exitCode, interrupted: stopping, quotaStopped, children: children.sort((a, b) => a.index - b.index) };
 }
-//# sourceMappingURL=parallel.js.map

@@ -38,4 +38,3 @@ export interface LocalTrackerContext {
     } | undefined;
 }
 export declare function localTracker(ctx: LocalTrackerContext): ForgeTracker;
-//# sourceMappingURL=tracker.d.ts.map

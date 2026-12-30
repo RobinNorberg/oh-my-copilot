@@ -61,4 +61,3 @@ export function dispatchHookEntry(event, entry, root, payload, opts) {
         ...(err && !timedOut ? { error: err.message } : {}),
     };
 }
-//# sourceMappingURL=copilot-hook-manifest.js.map

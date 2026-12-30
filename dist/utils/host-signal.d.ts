@@ -22,4 +22,3 @@ export declare function detectHostCliType(env?: NodeJS.ProcessEnv): HostCliType;
  * such as `omg team --transport auto` picking headless sdk workers.
  */
 export declare function detectHostCliSignal(env?: NodeJS.ProcessEnv): HostCliType | null;
-//# sourceMappingURL=host-signal.d.ts.map

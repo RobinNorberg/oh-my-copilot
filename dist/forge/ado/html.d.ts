@@ -9,4 +9,3 @@
 /** One pass, so `&amp;lt;` stays `&lt;`. Unknown names are kept verbatim. */
 export declare function decodeEntities(s: string): string;
 export declare function adoHtmlToText(html: unknown): string;
-//# sourceMappingURL=html.d.ts.map

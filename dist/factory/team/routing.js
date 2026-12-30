@@ -85,4 +85,3 @@ export function routeFor(routes, paths) {
     }
     return out;
 }
-//# sourceMappingURL=routing.js.map

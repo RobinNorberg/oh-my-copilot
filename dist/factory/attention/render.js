@@ -174,4 +174,3 @@ export function renderAttention(d, o = {}) {
     }
     return lines.join('\n');
 }
-//# sourceMappingURL=render.js.map

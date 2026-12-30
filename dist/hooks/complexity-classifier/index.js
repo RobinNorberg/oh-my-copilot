@@ -71,4 +71,3 @@ export function getComplexityModel() {
 }
 // Re-export patterns for testing
 export { SIMPLE_PATTERNS, COMPLEX_PATTERNS, WORD_COUNT_THRESHOLDS, DEFAULT_COMPLEXITY_MODEL } from './patterns.js';
-//# sourceMappingURL=index.js.map

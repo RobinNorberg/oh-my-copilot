@@ -142,4 +142,3 @@ export declare function readModeStateWithMeta<T = Record<string, unknown>>(mode:
  * @returns true on success (or file already absent), false on failure.
  */
 export declare function clearModeStateFile(mode: string, directory?: string, sessionId?: string, expectedState?: Record<string, unknown>, cleanupSnapshot?: ModeStateCleanupSnapshot): boolean;
-//# sourceMappingURL=mode-state-io.d.ts.map

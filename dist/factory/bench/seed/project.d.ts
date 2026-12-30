@@ -40,4 +40,3 @@ export declare const MESSAGES_TS: (checkout: string) => string;
 export declare const BENCH_DIST_FILES: Readonly<Record<string, string>>;
 /** The base files, path -> content (forward slashes). */
 export declare const BENCH_PROJECT_FILES: Readonly<Record<string, string>>;
-//# sourceMappingURL=project.d.ts.map

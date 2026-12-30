@@ -28,7 +28,8 @@
  * owned Python REPL bridges and the LSP clients. The host runs it on teardown.
  */
 
-import { callTool, getEnabledTools, zodToJsonSchema, type ToolDef } from '../mcp/tool-registry.js';
+import { callTool, getEnabledTools, type ToolDef } from '../mcp/tool-registry.js';
+import { zodToJsonSchema } from '../tools/zod-json-schema.js';
 import { cleanupOwnedBridgeSessions } from '../tools/python-repl/bridge-manager.js';
 import { disconnectAll as disconnectAllLsp } from '../tools/lsp/index.js';
 

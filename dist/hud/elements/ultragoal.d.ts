@@ -16,4 +16,3 @@ export interface UltragoalStateForHud {
 export declare function readUltragoalStateForHud(directory: string, now?: number): UltragoalStateForHud | null;
 /** Format: goal:2/5 (complete/total), yellow when a goal has failed. */
 export declare function renderUltragoal(state: UltragoalStateForHud | null | undefined): string | null;
-//# sourceMappingURL=ultragoal.d.ts.map

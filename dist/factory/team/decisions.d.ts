@@ -21,4 +21,3 @@ export declare function recentDecisions(text: string, maxBytes?: number): {
     lines: string[];
     truncated: boolean;
 };
-//# sourceMappingURL=decisions.d.ts.map

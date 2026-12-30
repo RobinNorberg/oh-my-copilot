@@ -118,19 +118,9 @@ var WORKSPACE_MARKER = ".omc-workspace";
 var OmcPaths = {
   ROOT: ".omg",
   STATE: ".omg/state",
-  SESSIONS: ".omg/state/sessions",
   PLANS: ".omg/plans",
-  RESEARCH: ".omg/research",
-  NOTEPAD: ".omg/notepad.md",
-  PROJECT_MEMORY: ".omg/project-memory.json",
-  DRAFTS: ".omg/drafts",
-  NOTEPADS: ".omg/notepads",
   LOGS: ".omg/logs",
-  SCIENTIST: ".omg/scientist",
-  AUTOPILOT: ".omg/autopilot",
-  SKILLS: ".omg/skills",
-  SHARED_MEMORY: ".omg/state/shared-memory",
-  DEEPINIT_MANIFEST: ".omg/deepinit-manifest.json"
+  SKILLS: ".omg/skills"
 };
 var MAX_WORKTREE_CACHE_SIZE = 8;
 var worktreeCacheMap = /* @__PURE__ */ new Map();

@@ -32,4 +32,3 @@ export function factoryBoardCommand(deps) {
         }
     });
 }
-//# sourceMappingURL=factory-board.js.map

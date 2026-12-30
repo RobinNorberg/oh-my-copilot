@@ -369,4 +369,3 @@ export declare function sandboxNugetConfig(cwd: string, profile: string, platfor
 }): DotnetNugetConfig;
 /** True when a sandbox.allowedHosts entry lets NuGet reach nuget.org's feed (`api.nuget.org`, `*.nuget.org`). */
 export declare const isNugetHost: (host: string) => boolean;
-//# sourceMappingURL=dotnet-sandbox.d.ts.map

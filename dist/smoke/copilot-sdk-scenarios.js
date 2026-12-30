@@ -1529,4 +1529,3 @@ export function chooseModel(listed, requested) {
         return { model: cheap, label: cheap, note: `cheapest-looking of ${ids.length} listed` };
     return { label: 'auto', note: `models.list offers ${ids.join(', ') || 'nothing'}; no cheap explicit model, runtime auto-routes` };
 }
-//# sourceMappingURL=copilot-sdk-scenarios.js.map

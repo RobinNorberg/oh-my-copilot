@@ -5,4 +5,3 @@
  */
 import type { ForgeMerge } from '../types.js';
 export declare function localMerge(root: string): ForgeMerge;
-//# sourceMappingURL=merge.d.ts.map

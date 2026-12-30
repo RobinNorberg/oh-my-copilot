@@ -63,8 +63,8 @@ describe('MINGW64 escape safety: no "!" in node -e inline scripts (issue #729)',
     const content = readFileSync(filePath, 'utf-8');
     const scripts = extractNodeEScripts(content);
 
-    it('has at least one node -e script', () => {
-      expect(scripts.length).toBeGreaterThan(0);
+    it('has no inline node -e script (setup runs scripts/hud-setup.mjs)', () => {
+      expect(scripts.length).toBe(0);
     });
 
     it('has no "!" in any node -e script body (MINGW64 safe)', () => {
@@ -80,46 +80,6 @@ describe('MINGW64 escape safety: no "!" in node -e inline scripts (issue #729)',
   });
 
   describe('specific regressions (issue #729)', () => {
-    it('hud SKILL.md plugin-verify script uses v.length===0 not !v.length', () => {
-      const content = readFileSync(join(REPO_ROOT, 'skills', 'hud', 'SKILL.md'), 'utf-8');
-      expect(content).toContain('v.length===0');
-      expect(content).not.toContain('!v.length');
-    });
-
-    it('hud SKILL.md chmod script uses platform==="win32" not !=="win32"', () => {
-      const content = readFileSync(join(REPO_ROOT, 'skills', 'hud', 'SKILL.md'), 'utf-8');
-      const chmodLine = content
-        .split('\n')
-        .find(l => l.includes('chmodSync') && l.startsWith('node -e'));
-      expect(chmodLine).toBeDefined();
-      expect(chmodLine).not.toContain("!=='win32'");
-      expect(chmodLine).toContain("==='win32'");
-    });
-
-    it('hud SKILL.md keeps Unix statusLine guidance portable while preserving Windows-safe paths', () => {
-      const content = readFileSync(join(REPO_ROOT, 'skills', 'hud', 'SKILL.md'), 'utf-8');
-      expect(content).toContain('"command": "node ${COPILOT_HOME:-$HOME/.copilot}/hud/omg-hud.mjs"');
-      expect(content).toContain('"command": "node C:/Users/username/.copilot/hud/omg-hud.mjs"');
-      expect(content).not.toContain('"command": "node /home/username/.claude/hud/omg-hud.mjs"');
-      expect(content).not.toContain('The command must use an absolute path, not `~`');
-    });
-
-    it('hud SKILL.md cleanup step removes only the legacy HUD wrapper filename', () => {
-      const content = readFileSync(join(REPO_ROOT, 'skills', 'hud', 'SKILL.md'), 'utf-8');
-      const cleanupLine = content
-        .split('\n')
-        .find(l => l.includes("'Removed legacy '") && l.startsWith('node -e'));
-
-      expect(cleanupLine).toBeDefined();
-      // Every superseded wrapper name is swept, including the omcp-era ones.
-      expect(cleanupLine).toContain("'omcp-hud.mjs'");
-      expect(cleanupLine).toContain("'omcp-hud.js'");
-      expect(cleanupLine).toContain("'omcp-hud-cache.sh'");
-      expect(cleanupLine).toContain("'omg-hud.js'");
-      // The wrapper the installer actually writes must never be swept.
-      expect(cleanupLine).not.toContain("'omg-hud.mjs'");
-    });
-
     it('omc-setup extracts CLAUDE.md version from OMC marker', () => {
       // Version detection moved out of the setup markdown into
       // scripts/setup-progress.mjs so it no longer needs grep/sed; the marker

@@ -49,4 +49,3 @@ export function shipyardKeyWiql(spec) {
         throw new WiqlError(`refused spec id ${JSON.stringify(spec)}`);
     return `SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.Description] CONTAINS ${literal(`shipyard-key: ${spec}/`)} ORDER BY [System.Id] ASC`;
 }
-//# sourceMappingURL=wiql.js.map

@@ -461,4 +461,3 @@ export declare function humanFeedbackDigest(fb: ForgeReviewFeedback): string;
 export declare function runFactoryEngine(o: FactoryEngineOptions): Promise<FactoryRunOutcome>;
 /** A run whose layout is sealed shared: no private store, and a lane or the coding agent already started (implement decides the layout before that). */
 export declare function sharedLayoutSealed(s: Pick<FactoryRunState, 'layout' | 'lanes' | 'codingAgent'>): boolean;
-//# sourceMappingURL=engine.d.ts.map

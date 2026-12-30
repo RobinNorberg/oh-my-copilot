@@ -193,4 +193,3 @@ export declare function specBodyWithTickets(body: string, children: readonly num
 export declare function enqueueGuardExec(exec: Exec, writes: () => TrackerWriteContext | undefined, writing: () => boolean, ado?: () => AdoGuardContext | undefined): Exec;
 /** Run one enqueue; returns the exit code. Usage and incompatible errors propagate (exit 2 / 5 at the CLI). */
 export declare function runFactoryEnqueue(o: FactoryEnqueueOptions, deps: FactoryCheckDeps): Promise<number>;
-//# sourceMappingURL=enqueue.d.ts.map

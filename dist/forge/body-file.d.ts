@@ -14,4 +14,3 @@ export declare const MAX_TRACKER_BODY_CHARS = 65536;
  * as when checked, at most MAX_TRACKER_BODY_CHARS characters.
  */
 export declare function readTrackerBody(path: string, fail: (reason: string) => Error): Buffer;
-//# sourceMappingURL=body-file.d.ts.map

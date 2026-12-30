@@ -70,4 +70,3 @@ export async function budgetCommand(action, options, cwd = process.cwd()) {
     console.log(`  ledger: ${path}`);
     return 0;
 }
-//# sourceMappingURL=budget.js.map

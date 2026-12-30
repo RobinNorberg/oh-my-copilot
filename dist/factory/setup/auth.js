@@ -54,4 +54,3 @@ export function checkAdoAuth(io, env) {
     }
     return report(checks);
 }
-//# sourceMappingURL=auth.js.map

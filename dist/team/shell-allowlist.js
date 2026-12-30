@@ -296,4 +296,3 @@ export function reviewShellAllowlist(req, ctx) {
         return deny(`the runtime parsed command ${JSON.stringify(unknown)}, which this parser did not see`);
     return { approve: true, reason: 'review allowlist' };
 }
-//# sourceMappingURL=shell-allowlist.js.map

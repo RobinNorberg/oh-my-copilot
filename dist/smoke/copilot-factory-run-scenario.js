@@ -324,4 +324,3 @@ export async function runFactoryRunScenario(input) {
     const model = laneModelLabel(input.model, [...lanes.results.values()].map((r) => r.model ?? null));
     return { ...base, model, events, idle: parked && !error, timedOut: false, ...(error ? { error } : {}), factory: evidence };
 }
-//# sourceMappingURL=copilot-factory-run-scenario.js.map

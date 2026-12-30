@@ -152,4 +152,3 @@ export type ListedClaim = {
 };
 /** Every claim of the repository that holds against the engine of `root`, and `root`'s own; a free one is left out (read-only). */
 export declare function listFactoryClaims(ledgerDir: string, repoUrl: string, root: string, deps?: OwnerDeps, platform?: NodeJS.Platform): ListedClaim[];
-//# sourceMappingURL=claims.d.ts.map

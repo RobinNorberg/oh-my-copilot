@@ -1571,4 +1571,3 @@ export async function launchCommand(args) {
         await postLaunch(cwd, sessionId);
     }
 }
-//# sourceMappingURL=launch.js.map

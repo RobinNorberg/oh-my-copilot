@@ -14,4 +14,3 @@ export const shipyardKeySearch = (spec) => `"shipyard-key: ${spec}/" in:body`;
 export function shipyardKeys(body) {
     return [...body.matchAll(/^shipyard-key: (\d+)\/([a-z0-9-]{3,60})\r?$/gm)].map((m) => [Number(m[1]), m[2]]);
 }
-//# sourceMappingURL=types.js.map

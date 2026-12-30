@@ -306,4 +306,3 @@ Examples:
     });
     return cmd;
 }
-//# sourceMappingURL=hooks.js.map

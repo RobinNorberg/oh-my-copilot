@@ -47,4 +47,3 @@ export declare function diagnoseJev(env: NodeJS.ProcessEnv, fetchFn: typeof fetc
 export declare function doctorJevCommand(options: {
     json?: boolean;
 }, env?: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promise<number>;
-//# sourceMappingURL=doctor-jev.d.ts.map

@@ -164,4 +164,3 @@ export function githubTracker(exec, cwd, config) {
         updateItem: (id, update) => ghUpdateItem(exec, config.repo, id, update, cwd),
     };
 }
-//# sourceMappingURL=tracker.js.map

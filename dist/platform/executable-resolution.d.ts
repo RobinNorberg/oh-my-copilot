@@ -71,4 +71,3 @@ export declare function probeResolvedCli(resolvedPath: string, platform?: NodeJS
  */
 export declare function detectCli(binary: string): CliInfo;
 export declare function detectAllClis(): Record<string, CliInfo>;
-//# sourceMappingURL=executable-resolution.d.ts.map

@@ -254,7 +254,6 @@ describe('default visibility per host', () => {
     contextPercent: 0,
     modelName: null,
     ralph: null,
-    ultrawork: null,
     prd: null,
     autopilot: null,
     activeAgents: [],

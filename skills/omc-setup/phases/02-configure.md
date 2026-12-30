@@ -75,11 +75,9 @@ node "<plugin-root>/scripts/setup-config.mjs" clear-retired
 
 **Resume-only boundary:** If `RESUMED_PHASE_TWO_BOUNDARY` is `true`, stop Phase 2 after this cleanup. Do not execute Steps 2.5 or 2.6, do not prompt for task-tool or team settings again, and do not save a new progress value. Return to the setup orchestrator with the original `RESUME_LAST_COMPLETED_STEP` unchanged.
 
-## Step 2.5: Install OMC CLI Tool
+## Step 2.5: OMC CLI Hint
 
 The OMC CLI (`omg` command) provides standalone helper commands such as `omg hud`, `omg teleport`, and `omg team ...`.
-
-First, check if the CLI is already installed:
 
 ```bash
 node "<plugin-root>/scripts/setup-config.mjs" cli-installed

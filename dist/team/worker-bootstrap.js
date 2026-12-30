@@ -395,4 +395,3 @@ export async function writeWorkerOverlay(params) {
     await writeFile(overlayPath, overlay, 'utf-8');
     return overlayPath;
 }
-//# sourceMappingURL=worker-bootstrap.js.map

@@ -37,4 +37,3 @@ export declare function isBlockerMessageBody(body: string): boolean;
  * `created_at`; it then stops showing in `omg team status`.
  */
 export declare function readLeaderInbox(mailboxDir: string, leaderName?: string): Promise<LeaderInboxMessage[]>;
-//# sourceMappingURL=mailbox-outstanding.d.ts.map

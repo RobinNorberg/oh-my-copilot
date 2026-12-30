@@ -32,6 +32,7 @@ const READ_ONLY_AGENTS = [
   'analyst', 'architect', 'code-reviewer', 'critic', 'devils-advocate',
   'document-specialist', 'explore', 'scientist', 'security-reviewer', 'verifier',
 ];
+const DELEGATING_READ_ONLY_AGENTS = ['architect', 'code-reviewer', 'devils-advocate', 'security-reviewer'];
 const EXPECTED_TOOLS = [
   'view', 'rg', 'grep', 'glob', 'bash', 'powershell', 'read_bash', 'read_powershell', 'web_fetch',
   'task', 'list_agents', 'read_agent', 'skill', 'ask_user', 'update_todo', 't/*',
@@ -102,7 +103,8 @@ describe('copilot/agents generated from agents/', () => {
     for (const name of READ_ONLY_AGENTS) {
       const { fields } = generated.get(`${name}.md`)!;
       const tools = JSON.parse(fields.get('tools') ?? 'null') as string[];
-      expect(tools, name).toEqual(EXPECTED_TOOLS);
+      // Upstream's tools allowlist (#5575) grants Agent/Task to these only; the fork's devils-advocate has no allowlist.
+      expect(tools, name).toEqual(DELEGATING_READ_ONLY_AGENTS.includes(name) ? EXPECTED_TOOLS : EXPECTED_TOOLS.filter(tool => tool !== 'task'));
       for (const writeTool of WRITE_TOOLS) expect(tools, name).not.toContain(writeTool);
       expect(tools, name).not.toContain('web_search');
     }

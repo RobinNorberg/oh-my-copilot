@@ -241,4 +241,3 @@ export function renderGitStatus(cwd, labels = DEFAULT_HUD_LABELS) {
         parts.push(`${red(labels.behind)}${behind}`);
     return parts.join(' ');
 }
-//# sourceMappingURL=git.js.map

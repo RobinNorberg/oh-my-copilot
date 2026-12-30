@@ -78,4 +78,3 @@ export declare function getGitStatusCounts(cwd?: string): GitStatusCounts | null
  * @returns Formatted status or null if clean or not in a git repo
  */
 export declare function renderGitStatus(cwd?: string, labels?: Pick<HudLabels, 'staged' | 'modified' | 'untracked' | 'ahead' | 'behind'>): string | null;
-//# sourceMappingURL=git.d.ts.map

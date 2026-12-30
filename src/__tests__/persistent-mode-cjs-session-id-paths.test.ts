@@ -1,5 +1,5 @@
 /**
- * Socket.dev finding: persistent-mode.cjs built filesystem paths from the raw
+ * Socket.dev finding: persistent-mode built filesystem paths from the raw
  * stdin session id. A traversal id such as "../../outside" must never reach a
  * path outside .omg/state/sessions, neither in the hook nor in the inline
  * fallback of scripts/lib/state-root.{cjs,mjs}.
@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const REPO_ROOT = resolve(join(__dirname, '..', '..'));
-const STOP_HOOK = join(REPO_ROOT, 'scripts', 'persistent-mode.cjs');
+const STOP_HOOK = join(REPO_ROOT, 'scripts', 'persistent-mode.mjs');
 const requireCjs = createRequire(__filename);
 
 const dirs: string[] = [];
@@ -41,7 +41,7 @@ function runStopHook(input: Record<string, unknown>): void {
   });
 }
 
-describe('persistent-mode.cjs session id path containment', () => {
+describe('persistent-mode.mjs session id path containment', () => {
   it('does not delete an expired cancel signal outside the sessions directory', () => {
     const dir = tempProject();
     // .omg/state/sessions/../../outside resolves to .omg/outside
@@ -62,8 +62,7 @@ describe('persistent-mode.cjs session id path containment', () => {
     try {
       const cjs = requireCjs(join(REPO_ROOT, 'scripts', 'lib', 'state-root.cjs'));
       const mjs = await import(pathToFileURL(join(REPO_ROOT, 'scripts', 'lib', 'state-root.mjs')).href);
-      const tpl = await import(pathToFileURL(join(REPO_ROOT, 'templates', 'hooks', 'lib', 'state-root.mjs')).href);
-      for (const mod of [cjs, mjs, tpl]) {
+      for (const mod of [cjs, mjs]) {
         await expect(mod.resolveSessionStatePathsForHook(dir, 'ralph', '../../escape')).rejects.toThrow(/session id/i);
         const ok = await mod.resolveSessionStatePathsForHook(dir, 'ralph', 'abc-123');
         expect(ok.sessionScopedPath).toContain(join('sessions', 'abc-123'));

@@ -135,4 +135,3 @@ export async function pickProgress(io, prompter, itemTypes, board) {
     }
     return { enabled: true, stages };
 }
-//# sourceMappingURL=progress-pick.js.map

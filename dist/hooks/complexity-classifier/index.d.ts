@@ -43,4 +43,3 @@ export declare function readComplexityResult(directory: string, sessionId?: stri
  */
 export declare function getComplexityModel(): string;
 export { SIMPLE_PATTERNS, COMPLEX_PATTERNS, WORD_COUNT_THRESHOLDS, DEFAULT_COMPLEXITY_MODEL } from './patterns.js';
-//# sourceMappingURL=index.d.ts.map

@@ -87,4 +87,3 @@ export declare const SESSION_STARTED_MARKER = "session-started.json";
 export declare function evaluateStateWritten(projectDir: string): SmokeCheck;
 export declare function evaluateSubagent(events: CopilotEvent[], agentName: string): SmokeCheck;
 export {};
-//# sourceMappingURL=copilot-session-eval.d.ts.map

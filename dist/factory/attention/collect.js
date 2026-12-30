@@ -719,4 +719,3 @@ export function attentionJson(d) {
         warnings: d.warnings,
     };
 }
-//# sourceMappingURL=collect.js.map

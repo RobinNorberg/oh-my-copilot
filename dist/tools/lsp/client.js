@@ -1442,4 +1442,3 @@ export const lspClientManager = globalWithLspClientManager[LSP_CLIENT_MANAGER_KE
 export async function disconnectAll() {
     return lspClientManager.disconnectAll();
 }
-//# sourceMappingURL=client.js.map

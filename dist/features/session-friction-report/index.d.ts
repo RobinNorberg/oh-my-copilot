@@ -5,4 +5,3 @@ export declare function generateSessionFrictionReportWithMatchCount(rawOptions: 
     matchingSessions: number;
 }>;
 export type { SessionFrictionReport, SessionFrictionReportOptions, SessionFrictionSession, SessionFrictionSignal, } from './types.js';
-//# sourceMappingURL=index.d.ts.map

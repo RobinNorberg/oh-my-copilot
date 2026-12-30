@@ -240,4 +240,3 @@ export declare function cleanRunContainers(runtime: GateContainerSettings['runti
     removed: string[];
     problem?: string;
 };
-//# sourceMappingURL=container-gate.d.ts.map

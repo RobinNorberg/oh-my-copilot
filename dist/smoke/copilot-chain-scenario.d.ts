@@ -58,4 +58,3 @@ export declare function collectChainEvidence(projectDir: string, home: string, f
 export declare function runChainScenario(input: ChainScenarioInput): Promise<Omit<ScenarioRun, 'logText'> & {
     wedged: boolean;
 }>;
-//# sourceMappingURL=copilot-chain-scenario.d.ts.map

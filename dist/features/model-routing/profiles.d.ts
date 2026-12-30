@@ -14,4 +14,3 @@ export declare const AGENT_TIERS: Readonly<Record<string, AgentTier>>;
 export declare function parseModelProfile(value: unknown): ModelProfile | undefined;
 /** Agent name -> model tier alias the profile sets (empty for `balanced`). */
 export declare function profileAgentModels(profile: ModelProfile): Record<string, string>;
-//# sourceMappingURL=profiles.d.ts.map

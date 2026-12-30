@@ -40,4 +40,3 @@ export declare function terminalColumns(stdout?: {
 }, env?: NodeJS.ProcessEnv): number | undefined;
 export declare const defaultAttentionDeps: FactoryAttentionDeps;
 export declare function factoryAttentionCommand(deps?: FactoryAttentionDeps): Command;
-//# sourceMappingURL=factory-attention.d.ts.map

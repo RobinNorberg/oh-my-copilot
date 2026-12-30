@@ -19,4 +19,3 @@ export declare const ghRepoArg: (repo: {
 export declare function ghRun(exec: Exec, args: string[], cwd: string): string;
 /** ghRun, parsed as JSON (unvalidated: the caller checks the fields). */
 export declare function ghJson<T>(exec: Exec, args: string[], cwd: string): T;
-//# sourceMappingURL=gh.d.ts.map

@@ -45,4 +45,3 @@ export declare function getActiveSkills(directory: string, sessionId?: string): 
  */
 export declare function readJevStateForHud(processEnv?: NodeJS.ProcessEnv, now?: number, settings?: unknown): JevLiveState | null;
 export type { AutopilotStateForHud } from './elements/autopilot.js';
-//# sourceMappingURL=omc-state.d.ts.map

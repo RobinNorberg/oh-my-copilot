@@ -254,4 +254,3 @@ class HumanMergeSkip extends Error {
 function text(error) {
     return error instanceof Error ? error.message : String(error);
 }
-//# sourceMappingURL=human-merged.js.map

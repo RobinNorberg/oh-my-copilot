@@ -55,4 +55,3 @@ export declare class AzBinaryError extends Error {
  * root, and the python.exe found must itself be outside the roots.
  */
 export declare function resolveAzEntry(deps: AzBinaryDeps): AzEntry;
-//# sourceMappingURL=az-binary.d.ts.map

@@ -110,4 +110,3 @@ export declare function summarizeProgress(events: Array<ProgressEvent & {
 export declare function parseProgressDuration(raw: string, defaultUnit?: 'ms' | 's' | 'm' | 'h'): number | null;
 /** `45s`, `12m`, `3h5m` — compact idle time for notes and tables. */
 export declare function formatProgressDuration(ms: number): string;
-//# sourceMappingURL=agent-progress.d.ts.map

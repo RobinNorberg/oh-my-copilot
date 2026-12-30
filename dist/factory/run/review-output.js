@@ -119,4 +119,3 @@ export function reviewComment(review, reviewer) {
         lines.push('', review.notes);
     return `${lines.join('\n')}\n`;
 }
-//# sourceMappingURL=review-output.js.map

@@ -36,4 +36,3 @@ export declare function resolveGateway(config: OpenClawConfig, event: OpenClawHo
  * Reset the config cache (for testing only).
  */
 export declare function resetOpenClawConfigCache(): void;
-//# sourceMappingURL=config.d.ts.map

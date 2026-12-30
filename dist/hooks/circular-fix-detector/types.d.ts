@@ -30,4 +30,3 @@ export declare const CIRCULAR_FIX_CONFIG: {
     /** Maximum length of stored error message */
     readonly maxMessageLength: 500;
 };
-//# sourceMappingURL=types.d.ts.map

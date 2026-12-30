@@ -111,4 +111,3 @@ export declare function extractWikiLinkNames(content: string): string[];
  */
 export declare function resolveStoredLinks(page: WikiPage, getPage: PageLookup): string[];
 export {};
-//# sourceMappingURL=storage.d.ts.map

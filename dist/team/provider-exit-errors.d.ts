@@ -14,4 +14,3 @@ export declare function providerExitErrorFromPane(agentType: CliAgentType, attem
  * its own) must not hold up the cleanup that follows.
  */
 export declare function readProviderExitError(agentType: CliAgentType, attemptId: string, capture: () => Promise<string>, timeoutMs?: number): Promise<string | undefined>;
-//# sourceMappingURL=provider-exit-errors.d.ts.map

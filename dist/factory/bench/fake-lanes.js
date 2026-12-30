@@ -155,4 +155,3 @@ export const BENCH_FAKE_PROCESSES = {
     terminate: async () => { },
     treeGone: async () => ({ kind: 'gone', killed: [] }),
 };
-//# sourceMappingURL=fake-lanes.js.map

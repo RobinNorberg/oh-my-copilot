@@ -107,4 +107,3 @@ export function describeSessionError(e) {
     const codes = [e.statusCode !== undefined ? `HTTP ${e.statusCode}` : '', e.errorCode ?? ''].filter(Boolean).join(' ');
     return `${label}${codes ? ` (${codes})` : ''}: ${e.message}`;
 }
-//# sourceMappingURL=session-error.js.map

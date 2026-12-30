@@ -74,4 +74,3 @@ export declare function validateJevResponse(body: unknown): JevResponse;
  * (outside 0-1) value reads as "no". The rule lives in scripts/lib/jev-answers.mjs.
  */
 export declare function noulAnswerIsYes(answer: JevAnswer | undefined): boolean;
-//# sourceMappingURL=client.d.ts.map

@@ -244,4 +244,3 @@ export async function runCliScenario(input) {
     }
     return { ...base, capped, events, idle: !timedOut && !error, timedOut, ...(error ? { error } : {}) };
 }
-//# sourceMappingURL=copilot-cli-scenarios.js.map

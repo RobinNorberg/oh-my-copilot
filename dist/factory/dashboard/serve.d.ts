@@ -308,4 +308,3 @@ export interface RunDetail {
  */
 export declare function runDetail(root: string, ledgerDir: string, s: ServedSummary, key: FactoryRunKey): RunDetail | null;
 export {};
-//# sourceMappingURL=serve.d.ts.map

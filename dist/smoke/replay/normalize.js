@@ -61,4 +61,3 @@ export function truncateUtf8(text, maxBytes = DELTA_MAX_BYTES) {
 export function diskDelta(text, redactor, maxBytes = DELTA_MAX_BYTES) {
     return truncateUtf8(normalize(redactor.redact(text)), maxBytes);
 }
-//# sourceMappingURL=normalize.js.map

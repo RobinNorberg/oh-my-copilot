@@ -325,4 +325,3 @@ export async function discoverLedgerRoots(o) {
     roots.sort((a, b) => basename(a.root).localeCompare(basename(b.root)) || a.root.localeCompare(b.root));
     return { roots, skipped, warnings };
 }
-//# sourceMappingURL=ledger-roots.js.map

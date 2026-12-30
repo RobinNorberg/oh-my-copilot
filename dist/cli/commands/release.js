@@ -393,4 +393,3 @@ export function releaseCommand(overrides = {}) {
     });
     return cmd;
 }
-//# sourceMappingURL=release.js.map

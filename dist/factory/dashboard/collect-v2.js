@@ -546,4 +546,3 @@ function collectV2In(root, o) {
         warnings: [...attention.warnings, ...warnings].map((w) => text(w, 500)),
     };
 }
-//# sourceMappingURL=collect-v2.js.map

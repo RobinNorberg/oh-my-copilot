@@ -42,4 +42,3 @@ export function emitReleaseProgress(input, stateRoot) {
         return false;
     }
 }
-//# sourceMappingURL=progress.js.map

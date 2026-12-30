@@ -1317,4 +1317,3 @@ export async function teamCommand(args) {
         process.exitCode = 1;
     }
 }
-//# sourceMappingURL=team.js.map

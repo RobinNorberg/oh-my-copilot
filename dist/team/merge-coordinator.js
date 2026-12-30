@@ -186,6 +186,8 @@ export function mergeWorkerBranch(workerBranch, baseBranch, repoRoot, target) {
 /**
  * Merge all completed worker branches for a team.
  * Processes worktrees in order.
+ *
+ * @deprecated No replacement; removal in the next major.
  */
 export function mergeAllWorkerBranches(teamName, repoRoot, baseBranch) {
     const worktrees = listTeamWorktrees(teamName, repoRoot);
@@ -209,4 +211,3 @@ export function mergeAllWorkerBranches(teamName, repoRoot, baseBranch) {
     }
     return results;
 }
-//# sourceMappingURL=merge-coordinator.js.map

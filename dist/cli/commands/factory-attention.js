@@ -147,4 +147,3 @@ async function allRepos(o, deps) {
         return EXIT_CHECK_FAILED;
     }
 }
-//# sourceMappingURL=factory-attention.js.map

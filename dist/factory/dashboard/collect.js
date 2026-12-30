@@ -231,4 +231,3 @@ export function collectDashboard(root, o = {}) {
         warnings,
     };
 }
-//# sourceMappingURL=collect.js.map

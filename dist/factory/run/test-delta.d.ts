@@ -120,4 +120,3 @@ export declare function headRunSignals(status: number, output: string): HeadRunS
 export declare function testDeltaVerdict(base: VitestRunSummary | undefined, head: VitestRunSummary | null, signals: HeadRunSignals, baseOutput?: readonly string[]): TestDeltaVerdict;
 /** A summary the sealed state may hold (state.ts shape check). */
 export declare function vitestSummaryShapeOk(v: unknown): v is VitestRunSummary;
-//# sourceMappingURL=test-delta.d.ts.map

@@ -8,4 +8,3 @@ export declare function resolvePreflightBinaryPath(agentType: CliAgentType): {
 };
 /** Probe a team provider the way a fresh team launch resolves it (doctor's routed-provider check). */
 export declare function probeTeamCli(agentType: CliAgentType): CliProbeResult;
-//# sourceMappingURL=cli-detection.d.ts.map

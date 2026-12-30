@@ -215,4 +215,3 @@ export declare function localBase(exec: Exec, root: string, base: string, warnin
 export declare function forgeLimitations(forge: Forge, base: string): string[];
 /** Run one check; returns the exit code. Errors other than usage / incompatible propagate (exit 1 at the CLI). */
 export declare function runFactoryCheck(o: FactoryCheckOptions, deps: FactoryCheckDeps): Promise<number>;
-//# sourceMappingURL=cli.d.ts.map

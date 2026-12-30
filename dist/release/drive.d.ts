@@ -146,4 +146,3 @@ export type StopResult = {
  * unprobeable holder (another host) is left alone.
  */
 export declare function stopDriver(path: string, proc: DriveProcess): Promise<StopResult>;
-//# sourceMappingURL=drive.d.ts.map

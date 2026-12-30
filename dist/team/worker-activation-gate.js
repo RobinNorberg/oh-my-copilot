@@ -283,4 +283,3 @@ export async function runWorkerActivationGate(gate) {
     }
     return fenced.value;
 }
-//# sourceMappingURL=worker-activation-gate.js.map

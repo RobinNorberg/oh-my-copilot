@@ -165,4 +165,3 @@ export function resolveTeamConfig(layers) {
     }
     return cfg;
 }
-//# sourceMappingURL=context.js.map

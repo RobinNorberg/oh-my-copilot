@@ -80,4 +80,3 @@ export declare function assertSafeCommand(cmd: string, args: string[], extraProt
  * only; without `ado` they are refused.
  */
 export declare function guardExec(exec: Exec, extraProtected?: () => readonly string[], ado?: () => AdoGuardContext | undefined): Exec;
-//# sourceMappingURL=exec.d.ts.map

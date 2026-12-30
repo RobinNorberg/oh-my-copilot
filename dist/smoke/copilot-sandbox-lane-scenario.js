@@ -468,4 +468,3 @@ export async function runSandboxLaneScenario(input) {
     const error = errors.length ? errors.join('; ') : undefined;
     return { ...base, model: laneModelLabel(input.model, evidence.lanes.map((l) => l.model)), events: all, idle: !error, timedOut: false, ...(error ? { error } : {}), sandbox: evidence };
 }
-//# sourceMappingURL=copilot-sandbox-lane-scenario.js.map

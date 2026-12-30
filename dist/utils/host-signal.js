@@ -29,4 +29,3 @@ export function detectHostCliSignal(env = process.env) {
         return 'claude';
     return null;
 }
-//# sourceMappingURL=host-signal.js.map

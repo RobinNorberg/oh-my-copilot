@@ -372,6 +372,10 @@ async function runHookInProcess(event, hook, input) {
   const early = checkHookTarget(event, hook.script);
   if (early) return { script: hook.script, stdout: '', exitCode: early.exitCode, ms: Date.now() - started };
   const runCjs = require(RUN_CJS);
+  // DISABLE_OMC: the check run.cjs main() does before it starts a hook.
+  if (runCjs.disableOmcPreCheck(hook.script) === 0) {
+    return { script: hook.script, stdout: '', exitCode: 0, ms: Date.now() - started };
+  }
   const stdout = createCollector();
   const stderr = createStderrTee();
   const resolution = runCjs.resolveTarget(hook.script);

@@ -201,4 +201,3 @@ export class EngineLedger {
 export function isEmptyDir(path) {
     return existsSync(path) && readdirSync(path).length === 0;
 }
-//# sourceMappingURL=ledger.js.map

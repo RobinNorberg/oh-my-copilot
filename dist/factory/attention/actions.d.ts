@@ -28,4 +28,3 @@ export declare const suppressedCommands: (key: FactoryRunKey) => NextCommand[];
  * the gate needs a decision first), else the read-only status.
  */
 export declare function reminderCommand(key: FactoryRunKey, gate: string): string;
-//# sourceMappingURL=actions.d.ts.map

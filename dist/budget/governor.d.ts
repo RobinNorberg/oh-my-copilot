@@ -60,4 +60,3 @@ export declare function runBudgetHook(input: BudgetHookInput): Record<string, un
  * state (sdk host records) are their host's business.
  */
 export declare function refreshEstimates(path: string, now: Date, lock?: LedgerLockOptions, deadlineMs?: number): void;
-//# sourceMappingURL=governor.d.ts.map

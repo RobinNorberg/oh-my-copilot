@@ -148,4 +148,3 @@ export interface ScanOptions {
  * every hit with its value masked; an empty list is the only passing result.
  */
 export declare function scanForSecrets(text: string, options?: ScanOptions): SecretHit[];
-//# sourceMappingURL=redact.d.ts.map

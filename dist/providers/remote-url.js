@@ -191,4 +191,3 @@ export function parseRemoteUrl(url) {
     }
     return null;
 }
-//# sourceMappingURL=remote-url.js.map

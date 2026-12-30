@@ -2,6 +2,18 @@
 
 All notable changes to oh-my-copilot will be documented in this file.
 
+## [Unreleased]
+
+### From upstream
+
+- Ports upstream oh-my-claudecode from 87ceb570e through be3f88306e, its v5.12.0 (231 of 249 non-merge commits, 19 of them in part). A large share is removal: modules nothing imported any more, duplicate templates and hook library copies, and their tests. Behaviour stays the same there.
+- **Session start runs fewer hooks.** The project memory rescan, the wiki index, the stale-run report and run reconciliation run as steps of `session-start.mjs`, each in its own child process with a budget of up to 1 s, and the rules and directory injectors are one hook. A step that is slow or fails adds nothing and cannot delay the session restore. Near the hook's deadline a step gets the time that is left (it is skipped under 0.4 s).
+- **`DISABLE_OMC=1` turns off every hook** at the runner, before the hook script loads.
+- **Security.** A project's own config can only tighten the security settings, not loosen them. Path checks of the tools also resolve a symlinked root. A tool allowlist (`tools:`) in an agent file now carries over to the Copilot agents: read-only agents that may not delegate no longer get the `task` tool.
+- New, opt-in: `OMC_TASK_LIST=1` (a `task_list` MCP tool), `omg ask --read-only`, reuse of an unchanged `omg ralph verify` result (`OMC_RALPH_VERIFY_REUSE=1`), more Jev compaction options (now described in [docs/JEV.md](docs/JEV.md)), and token accounting per subagent.
+- Fixes: state files are replaced atomically, a failed bridge delegation on Stop is reported on stderr, and Bash commands of the Claude Code plugin find `omg` on their PATH.
+- Skipped: upstream's version bumps, release bodies and built artifacts, its CI workflow changes, README translations, and the rewrite of the `omc-doctor` skill for Claude Code installs (the Copilot `omc-doctor` skill stays). The `ultrathink` prompt, removed upstream, stays on Copilot CLI, which has no such keyword of its own. `omg release` does not stamp the "Unreleased:" headings in docs/MIGRATION.md; only the older `scripts/release.ts` does.
+
 # oh-my-copilot v5.34.0
 
 ## [5.34.0] - 2026-12-14

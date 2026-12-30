@@ -45,4 +45,3 @@ export declare function getEscalationReport(directory: string, sessionId: string
  * Clear error history for a task or all tasks.
  */
 export declare function clearErrorHistory(directory: string, sessionId: string, taskId?: string): void;
-//# sourceMappingURL=index.d.ts.map

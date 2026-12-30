@@ -88,4 +88,3 @@ export declare function isPaneReplyBlocked(paneId: string, mapping?: Pick<Sessio
  * This is a rewrite operation (infrequent - called periodically by daemon).
  */
 export declare function pruneStale(): boolean;
-//# sourceMappingURL=session-registry.d.ts.map

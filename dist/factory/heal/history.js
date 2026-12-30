@@ -113,4 +113,3 @@ export function shaRange(exec, root, green, red) {
     const files = diff.stdout.split(/\r?\n/).map((f) => f.trim()).filter(Boolean);
     return { commits: Number(count.stdout.trim()) || 0, codeFiles: files.filter((f) => CODE_PATH.test(f)).length, files: files.slice(0, MAX_RANGE_FILES) };
 }
-//# sourceMappingURL=history.js.map

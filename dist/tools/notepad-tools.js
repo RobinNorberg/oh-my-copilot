@@ -303,4 +303,3 @@ export const notepadTools = [
     notepadPruneTool,
     notepadStatsTool,
 ];
-//# sourceMappingURL=notepad-tools.js.map

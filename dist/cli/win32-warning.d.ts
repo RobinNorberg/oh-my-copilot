@@ -10,4 +10,3 @@
  * wrapper that captures combined output) still see nothing but the report.
  */
 export declare function warnIfWin32(argv?: readonly string[]): void;
-//# sourceMappingURL=win32-warning.d.ts.map

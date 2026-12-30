@@ -317,4 +317,3 @@ export function humanCommand(argv, platform = process.platform) {
     const t = commandText(argv, platform);
     return t.inRoot ? `in the repository root: ${t.line}` : t.line;
 }
-//# sourceMappingURL=gate-next.js.map

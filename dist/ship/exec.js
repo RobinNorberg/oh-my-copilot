@@ -318,4 +318,3 @@ export function guardExec(exec, extraProtected = () => [], ado = () => undefined
         return exec(cmd, args, opts);
     };
 }
-//# sourceMappingURL=exec.js.map

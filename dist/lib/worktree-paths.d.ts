@@ -23,19 +23,9 @@ export declare const WORKSPACE_MARKER = ".omc-workspace";
 export declare const OmcPaths: {
     readonly ROOT: ".omg";
     readonly STATE: ".omg/state";
-    readonly SESSIONS: ".omg/state/sessions";
     readonly PLANS: ".omg/plans";
-    readonly RESEARCH: ".omg/research";
-    readonly NOTEPAD: ".omg/notepad.md";
-    readonly PROJECT_MEMORY: ".omg/project-memory.json";
-    readonly DRAFTS: ".omg/drafts";
-    readonly NOTEPADS: ".omg/notepads";
     readonly LOGS: ".omg/logs";
-    readonly SCIENTIST: ".omg/scientist";
-    readonly AUTOPILOT: ".omg/autopilot";
     readonly SKILLS: ".omg/skills";
-    readonly SHARED_MEMORY: ".omg/state/shared-memory";
-    readonly DEEPINIT_MANIFEST: ".omg/deepinit-manifest.json";
 };
 interface WorkspaceMarkerConfig {
     id?: string;
@@ -239,36 +229,12 @@ export declare function ensureOmcDir(relativePath: string, worktreeRoot?: string
 export declare function getWorktreeNotepadPath(worktreeRoot?: string): string;
 /**
  * Get the absolute path to the project memory file.
+ *
+ * A directory outside git with no workspace marker has no repository to key
+ * on. Its memory goes to a per-directory file, so directories that share the
+ * non-git state anchor do not read each other's notes.
  */
 export declare function getWorktreeProjectMemoryPath(worktreeRoot?: string): string;
-/**
- * Resolve a plan file path.
- * @param planName - Plan name (without .md extension)
- */
-export declare function resolvePlanPath(planName: string, worktreeRoot?: string): string;
-/**
- * Resolve a research directory path.
- * @param name - Research folder name
- */
-export declare function resolveResearchPath(name: string, worktreeRoot?: string): string;
-/**
- * Resolve the logs directory path.
- */
-export declare function resolveLogsPath(worktreeRoot?: string): string;
-/**
- * Resolve a wisdom/plan-scoped notepad directory path.
- * @param planName - Plan name for the scoped notepad
- */
-export declare function resolveWisdomPath(planName: string, worktreeRoot?: string): string;
-/**
- * Check if an absolute path is under the .omc directory.
- * @param absolutePath - Absolute path to check
- */
-export declare function isPathUnderOmc(absolutePath: string, worktreeRoot?: string): boolean;
-/**
- * Ensure all standard .omc subdirectories exist.
- */
-export declare function ensureAllOmcDirs(worktreeRoot?: string): void;
 /**
  * Clear the worktree cache (useful for testing).
  */
@@ -541,4 +507,3 @@ export declare function resolveWorkingDirectoryOrLinkedWorktree(workingDirectory
  */
 export declare function validateWorkingDirectoryOrLinkedWorktree(workingDirectory?: string): string;
 export {};
-//# sourceMappingURL=worktree-paths.d.ts.map

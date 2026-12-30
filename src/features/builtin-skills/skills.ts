@@ -157,7 +157,7 @@ function getFrontmatterString(metadata: Record<string, unknown>, key: string): s
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
-function readSkillBodyOverride(skillPath: string, metadata: Record<string, unknown>, fallbackBody: string): string {
+export function readBundledSkillBody(skillPath: string, metadata: Record<string, unknown>, fallbackBody: string): string {
   const bodyPath = getFrontmatterString(metadata, 'omc-full-body');
   if (!bodyPath) {
     return fallbackBody;
@@ -249,7 +249,7 @@ function loadSkillFromFile(skillPath: string, skillName: string, context: SkillR
     const resolvedName = metadata.name || skillName;
     const safePrimaryName = toSafeSkillName(resolvedName);
     const pipeline = parseSkillPipelineMetadata(metadata);
-    const fullBody = readSkillBodyOverride(skillPath, metadata, body);
+    const fullBody = readBundledSkillBody(skillPath, metadata, body);
     const renderedBody = renderBundledSkillBody(safePrimaryName, fullBody, context.cliOptions);
     const template = [
       renderedBody,

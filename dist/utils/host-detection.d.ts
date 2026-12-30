@@ -17,4 +17,3 @@ export declare function getHostCliType(): CliAgentType;
  * Convenience wrapper over getContract(getHostCliType()).binary.
  */
 export declare function getHostCliBinary(): string;
-//# sourceMappingURL=host-detection.d.ts.map

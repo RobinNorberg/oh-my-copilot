@@ -60,4 +60,3 @@ export declare function parseDiagnosisOutput(finalText: string | null | undefine
  * diagnosis whose citations were checked when the lane answered.
  */
 export declare function checkDiagnosis(raw: unknown, bundle: EvidenceBundle | null): ParsedDiagnosis;
-//# sourceMappingURL=diagnosis-output.d.ts.map

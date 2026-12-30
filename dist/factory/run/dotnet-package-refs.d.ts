@@ -282,4 +282,3 @@ export declare function restoreHostReads(files: ReadonlyArray<{
     path: string;
     text: string;
 }>, workMax?: number): RestoreHostReads;
-//# sourceMappingURL=dotnet-package-refs.d.ts.map

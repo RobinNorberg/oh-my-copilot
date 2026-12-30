@@ -246,4 +246,3 @@ export declare function compareSnapshots(before: RepoSnapshot, after: RepoSnapsh
  * further layers.
  */
 export declare function verifyReviewWorktree(result: LaneResult, head: string, commonDir?: string): string[];
-//# sourceMappingURL=review-guard.d.ts.map

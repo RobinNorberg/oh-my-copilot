@@ -187,4 +187,3 @@ export function renderBacklogFile(fields, body) {
     out.push('---', '');
     return `${out.join('\n')}${body.replace(/\r\n/g, '\n').replace(/\n*$/, '\n')}`;
 }
-//# sourceMappingURL=backlog.js.map

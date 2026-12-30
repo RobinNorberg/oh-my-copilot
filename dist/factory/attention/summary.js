@@ -62,4 +62,3 @@ export function attentionSummary(root, o = {}) {
     cache.set(slot, { key, at: now, value });
     return { ...value, byGroup: { ...value.byGroup } };
 }
-//# sourceMappingURL=summary.js.map

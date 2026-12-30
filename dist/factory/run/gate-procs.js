@@ -240,4 +240,3 @@ export async function sweepGateProcs(dir, deps = defaultGateProcDeps()) {
             await reapGateProcs(join(dir, name), deps).catch(() => undefined);
     }
 }
-//# sourceMappingURL=gate-procs.js.map

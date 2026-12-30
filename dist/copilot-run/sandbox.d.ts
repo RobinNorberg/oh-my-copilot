@@ -592,4 +592,3 @@ export declare function allowlistSessionEnv(env: NodeJS.ProcessEnv, jobHome: str
  * binaries themselves, not through the inherited PATH.
  */
 export declare function sandboxPath(value: string, platform?: NodeJS.Platform): string;
-//# sourceMappingURL=sandbox.d.ts.map

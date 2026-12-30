@@ -59,4 +59,3 @@ export declare function newDelimiter(): string;
  * here too (defense in depth: the bundle never holds one).
  */
 export declare function fenceUntrusted(delimiter: string, name: string, lines: readonly string[]): string;
-//# sourceMappingURL=sanitize.d.ts.map

@@ -74,4 +74,3 @@ export function buildGitView(dir, sha, source, git, maxBytes = GIT_VIEW_MAX_BYTE
         throw new Error(`the git view's HEAD is ${head.slice(0, 12)}, not ${sha.slice(0, 12)}`);
     return gitDir;
 }
-//# sourceMappingURL=git-view.js.map

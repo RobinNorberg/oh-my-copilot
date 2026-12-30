@@ -813,4 +813,3 @@ export function tier2StoredLogin(env, configDir, mode, deny = addRecordingDenyLi
         deny([login.token]);
     return login;
 }
-//# sourceMappingURL=copilot-smoke.js.map

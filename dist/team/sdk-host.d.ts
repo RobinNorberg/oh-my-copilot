@@ -132,4 +132,3 @@ export declare function adoptSessionEnv(target: NodeJS.ProcessEnv, env: NodeJS.P
 export declare function runSdkHost(spec: SdkHostSpec, deps: SdkHostDeps): Promise<SdkHostOutcome>;
 /** CLI entry (`omg team sdk-host --spec <file>`): runs the host, then exits the process. */
 export declare function runSdkHostMain(specPath: string, loadInProcessTools?: SdkHostDeps['loadInProcessTools']): Promise<never>;
-//# sourceMappingURL=sdk-host.d.ts.map

@@ -140,4 +140,3 @@ export function scanWorkspace(root, advice) {
     }
     return findings;
 }
-//# sourceMappingURL=workspace.js.map

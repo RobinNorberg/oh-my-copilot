@@ -191,4 +191,3 @@ export declare function collectBoard(input: CollectBoardInput): Pick<BoardJson, 
 };
 /** Show one board; returns the exit code. Errors other than usage / incompatible propagate (exit 1 at the CLI). */
 export declare function runFactoryBoard(o: FactoryBoardOptions, deps: FactoryBoardDeps): Promise<number>;
-//# sourceMappingURL=collect.d.ts.map

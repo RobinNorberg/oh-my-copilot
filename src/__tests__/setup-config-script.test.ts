@@ -106,7 +106,7 @@ describe('omc-setup skill avoids inline interpreter code', () => {
       }
     }
     expect(used.size).toBeGreaterThan(0);
-    // An empty PATH keeps install-cli, star-repo and update-check from reaching the real npm and gh.
+    // An empty PATH keeps install-cli and update-check from reaching the real npm and gh.
     const emptyBin = makeConfigDir();
     for (const command of used) {
       const result = run(makeConfigDir(), [command], { path: emptyBin });
@@ -177,10 +177,17 @@ describe('setup-config.mjs', () => {
 
   it('detects a 2.x upgrade and the installed plugin', () => {
     const configDir = makeConfigDir();
-    expect(run(configDir, ['detect-upgrade']).stdout).toContain('IS_UPGRADE=false');
+    expect(run(configDir, ['detect-upgrade']).stdout).toBe('standard\n');
+    const configFile = join(configDir, '.omc-config.json');
+    for (const legacy of ['{"setupVersion":"v4.13.0"}', '{"setupCompleted":"2026-01-01"}', '{"setupVersion":"v5.34.0","pendingLegacyMigration":true}']) {
+      writeFileSync(configFile, legacy);
+      expect(run(configDir, ['detect-upgrade']).stdout, legacy).toBe('legacy-setup\n');
+    }
+    writeFileSync(configFile, '{"setupCompleted":"2026-12-01","setupVersion":"v5.34.0"}');
+    expect(run(configDir, ['detect-upgrade']).stdout).toBe('standard\n');
     mkdirSync(join(configDir, 'commands'), { recursive: true });
     writeFileSync(join(configDir, 'commands', 'ralph-loop.md'), '');
-    expect(run(configDir, ['detect-upgrade']).stdout).toContain('IS_UPGRADE=true');
+    expect(run(configDir, ['detect-upgrade']).stdout).toBe('upgrade-2x\n');
 
     const missing = run(configDir, ['plugin-verify']).stdout;
     expect(missing).toContain('Plugin NOT found - run: copilot plugin marketplace add RobinNorberg/oh-my-copilot, then: copilot plugin install oh-my-copilot@omc');
@@ -285,7 +292,7 @@ describe('setup-config.mjs hardening', () => {
       for (const name of ['npm', 'omg', 'bd', 'br', 'gh']) plantCanary(dir, name);
     }
 
-    for (const command of ['update-check', 'cli-installed', 'detect-task-tools', 'install-cli', 'star-repo']) {
+    for (const command of ['update-check', 'cli-installed', 'detect-task-tools', 'install-cli']) {
       run(configDir, [command], { cwd: project, home, path: emptyBin });
     }
     expect(canaries(project, home)).toEqual([]);

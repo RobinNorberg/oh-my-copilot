@@ -37,4 +37,3 @@ export interface FixtureLike {
  * send), and the routes recorded with no sample. Empty = no drift found.
  */
 export declare function adoFixtureShapeReport(samples: readonly FixtureLike[], recorded: readonly FixtureLike[]): string[];
-//# sourceMappingURL=record.d.ts.map

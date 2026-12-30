@@ -5,6 +5,7 @@
  */
 /**
  * Configuration for retry behavior
+ * @deprecated no replacement; removal in the next major
  */
 export const RETRY_CONFIG = {
     /** Maximum retry attempts */
@@ -18,6 +19,7 @@ export const RETRY_CONFIG = {
 };
 /**
  * Configuration for truncation behavior
+ * @deprecated no replacement; removal in the next major
  */
 export const TRUNCATE_CONFIG = {
     /** Maximum truncation attempts */
@@ -46,4 +48,3 @@ export const ORCHESTRATION_RECOVERY_CONFIG = {
     /** Max attempt records per task */
     maxAttemptsPerTask: 20,
 };
-//# sourceMappingURL=types.js.map

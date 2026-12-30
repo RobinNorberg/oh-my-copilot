@@ -762,4 +762,3 @@ export async function pollLoopWithConfigFile(configPath) {
     catch { /* ignore cleanup errors */ }
     await pollLoop(config);
 }
-//# sourceMappingURL=daemon.js.map

@@ -595,4 +595,3 @@ function adoptLaneTree(git, gitOk, preApply, laneHead, conflicted, index) {
     if (left.length > 0)
         throw new PortStop('fail', 'reconcile', `the adopted index differs from the lane tree on ${listed(left)}`);
 }
-//# sourceMappingURL=engine.js.map

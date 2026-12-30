@@ -11,4 +11,3 @@ export declare function sourceText(source: Record<string, unknown>): string;
 export declare function backlogLine(r: BoardRow): string;
 export declare function runLine(r: BoardRow, prefix: string): string;
 export declare function renderBoard(b: BoardJson): string;
-//# sourceMappingURL=render.d.ts.map

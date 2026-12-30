@@ -158,4 +158,3 @@ export declare function collectAttention(root: string, o: CollectAttentionOption
 /** The `--json` shape: the items without their sort key, notes and log kept; a reason only on a trusted row. */
 export declare function attentionJson(d: AttentionData): Record<string, unknown>;
 export {};
-//# sourceMappingURL=collect.d.ts.map

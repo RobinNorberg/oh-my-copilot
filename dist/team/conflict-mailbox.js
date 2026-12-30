@@ -76,4 +76,3 @@ Cadence stays paused until Git clears the rebase state.
 
 Or run \`git rebase --abort\` to bail and return to the pre-rebase state.`;
 }
-//# sourceMappingURL=conflict-mailbox.js.map

@@ -220,4 +220,3 @@ export class SessionSandboxController {
         return `sandbox-escaped: ${name ?? 'a tool'} call ${id || '?'} ran outside the sandbox (sandboxed: ${String(data.sandboxed)}); the session was stopped`;
     }
 }
-//# sourceMappingURL=sandbox-session.js.map

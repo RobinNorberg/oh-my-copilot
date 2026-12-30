@@ -57,4 +57,3 @@ export function renderFactory(state) {
         return null;
     return `factory:${parts.join(' ')}`;
 }
-//# sourceMappingURL=factory.js.map

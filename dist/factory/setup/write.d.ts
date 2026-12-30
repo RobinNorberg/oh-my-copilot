@@ -86,4 +86,3 @@ export declare function planTeamSeeds(root: string): PlannedWrite[];
 export declare function applyWrites(planned: readonly PlannedWrite[]): string[];
 /** The parsed config a planned write would leave (for validation through resolveForgeConfig). */
 export declare function parsedAfter(planned: readonly PlannedWrite[], path: string): unknown;
-//# sourceMappingURL=write.d.ts.map

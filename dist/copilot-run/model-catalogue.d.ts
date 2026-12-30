@@ -116,4 +116,3 @@ export declare function setCopilotCatalogueSource(next: CopilotCatalogueSource |
  * process that tier aliases fall back to each tier's first confirmed model.
  */
 export declare function teamCopilotCatalogue(warn?: (line: string) => void): Promise<CopilotCatalogue | null>;
-//# sourceMappingURL=model-catalogue.d.ts.map

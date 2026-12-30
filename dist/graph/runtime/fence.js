@@ -543,4 +543,3 @@ export class FileOwnershipFence {
         this.heldEpoch = null;
     }
 }
-//# sourceMappingURL=fence.js.map

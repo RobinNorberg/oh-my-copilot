@@ -74,4 +74,3 @@ export interface ResolveResult<T> {
     source: 'twin' | 'jev';
     mode: ResolveMode;
 }
-//# sourceMappingURL=types.d.ts.map

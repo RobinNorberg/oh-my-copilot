@@ -328,4 +328,3 @@ function guardedOperations(fd, checkActive) {
         sync: () => { checkActive(); operations.sync(); },
     };
 }
-//# sourceMappingURL=safe-fs.js.map

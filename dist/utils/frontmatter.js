@@ -510,4 +510,3 @@ export function parseFrontmatterList(rawValue) {
     const singleValue = stripOptionalQuotes(trimmed);
     return singleValue ? [singleValue] : [];
 }
-//# sourceMappingURL=frontmatter.js.map

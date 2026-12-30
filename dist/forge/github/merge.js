@@ -55,4 +55,3 @@ export function isGithubAutoMergeArgs(args, step) {
     const want = step ? githubAutoMergeArgs(step) : undefined;
     return want !== undefined && args.length === want.length && want.every((v, i) => args[i] === v);
 }
-//# sourceMappingURL=merge.js.map

@@ -540,4 +540,3 @@ export function restoreApprovalNote(platform) {
 }
 /** The private-feed park's reason prefix. */
 export const NUGET_PRIVATE_FEED_UNSUPPORTED = 'private or local NuGet feeds are not supported in the sandbox yet';
-//# sourceMappingURL=nuget-restore.js.map

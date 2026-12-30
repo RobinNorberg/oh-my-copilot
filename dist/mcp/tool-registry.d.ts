@@ -52,11 +52,6 @@ export type CallToolEntryResult = {
  * in-process tools (src/team/sdk-inprocess-tools.ts) call this too.
  */
 export declare function callTool(name: string, args: unknown, tools?: ToolDef[]): Promise<CallToolEntryResult>;
-export declare function zodToJsonSchema(schema: z.ZodRawShape | z.ZodObject<z.ZodRawShape>): {
-    type: 'object';
-    properties: Record<string, unknown>;
-    required: string[];
-};
 /** The exact payload returned by the ListTools MCP handler. */
 export interface ListToolsEntry {
     name: string;
@@ -75,4 +70,3 @@ export interface ListToolsEntry {
 export declare function buildListToolsResponse(envValue?: string): {
     tools: ListToolsEntry[];
 };
-//# sourceMappingURL=tool-registry.d.ts.map

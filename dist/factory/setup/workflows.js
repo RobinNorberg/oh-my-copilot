@@ -172,4 +172,3 @@ export function planHeartbeat(root, forge, o) {
         throw new SetupError(5, `${relPath} exists and was not written by omg factory setup --workflows; nothing written (pass --force to replace it)`);
     return { relPath, action: ours ? 'update' : 'overwrite', warnings, write: { path, scope: 'project', before: raw, after, diff: lineDiff(before, after) } };
 }
-//# sourceMappingURL=workflows.js.map

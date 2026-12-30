@@ -40,4 +40,3 @@ export declare function detectProvider(remoteUrl: string): ProviderName;
  * Supports HTTPS, SSH (SCP-style), and provider-specific formats.
  */
 export declare function parseRemoteUrl(url: string): RemoteUrlInfo | null;
-//# sourceMappingURL=remote-url.d.ts.map

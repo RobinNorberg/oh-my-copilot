@@ -220,10 +220,6 @@ export interface RalphStateForHud {
     prdMode?: boolean;
     currentStoryId?: string;
 }
-export interface UltraworkStateForHud {
-    active: boolean;
-    reinforcementCount: number;
-}
 export interface PrdStateForHud {
     currentStoryId: string | null;
     completed: number;
@@ -380,8 +376,6 @@ export interface HudRenderContext {
     effortLevel?: string | null;
     /** Ralph loop state */
     ralph: RalphStateForHud | null;
-    /** Ultrawork state */
-    ultrawork: UltraworkStateForHud | null;
     /** PRD state */
     prd: PrdStateForHud | null;
     /** Autopilot state */
@@ -670,4 +664,3 @@ export declare const COPILOT_HOST_DEFAULTS: Partial<HudElementConfig>;
 export declare const COPILOT_HOST_DROPPED: Partial<HudElementConfig>;
 export declare const DEFAULT_HUD_CONFIG: HudConfig;
 export declare const PRESET_CONFIGS: Record<HudPreset, Partial<HudElementConfig>>;
-//# sourceMappingURL=types.d.ts.map

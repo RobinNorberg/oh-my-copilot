@@ -27,4 +27,3 @@ import type { ResolveResult } from '../jev/index.js';
  * classification with its own word limits.
  */
 export declare function recordTaskSizeShadow(prompt: string, fetchFn?: typeof fetch): Promise<ResolveResult<TaskSizeResult | undefined>>;
-//# sourceMappingURL=jev-shadow.d.ts.map

@@ -324,8 +324,10 @@ function cmdComplete(version) {
     fail(`ERROR: ${CONFIG_FILE} is invalid JSON. Existing config was not modified.`);
   }
 
+  // Completing setup clears the migration guidance the installer left pending.
+  const { pendingLegacyMigration: _pending, ...kept } = existing;
   writeJsonAtomic(CONFIG_FILE, {
-    ...existing,
+    ...kept,
     setupCompleted: new Date().toISOString(),
     setupVersion: version,
   });

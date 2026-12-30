@@ -357,4 +357,3 @@ if (workerIndex >= 0) {
     }
     catch { /* invalid child input exits naturally */ }
 }
-//# sourceMappingURL=worker.js.map

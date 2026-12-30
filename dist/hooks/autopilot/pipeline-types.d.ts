@@ -207,4 +207,3 @@ export declare const DEPRECATED_MODE_ALIASES: Record<string, {
     config: Partial<PipelineConfig>;
     message: string;
 }>;
-//# sourceMappingURL=pipeline-types.d.ts.map

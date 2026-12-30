@@ -271,4 +271,3 @@ export function parseReviewFeedback(stdout, pr, head, trust, exitStatus = 0) {
         ...(trustIncomplete ? { trustIncomplete: true } : {}),
     };
 }
-//# sourceMappingURL=graphql.js.map

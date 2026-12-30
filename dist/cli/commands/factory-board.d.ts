@@ -6,4 +6,3 @@
 import { Command } from 'commander';
 import { type FactoryBoardDeps } from '../../factory/board/collect.js';
 export declare function factoryBoardCommand(deps: FactoryBoardDeps): Command;
-//# sourceMappingURL=factory-board.d.ts.map

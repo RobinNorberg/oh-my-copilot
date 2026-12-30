@@ -42,4 +42,3 @@ export declare function assertReviewHead(pr: number, head: string, actual: unkno
 export declare const visibleText: (text: string) => string;
 /** visibleText for a single-line sink: newline, carriage return and tab are shown as `<U+000A>` etc. too. */
 export declare const visibleLine: (text: string) => string;
-//# sourceMappingURL=review-feedback.d.ts.map

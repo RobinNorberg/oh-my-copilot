@@ -66,4 +66,3 @@ export async function publishSessionEndBootstrap(input) {
     return { continue: true };
 }
 export default publishSessionEndBootstrap;
-//# sourceMappingURL=foreground-bootstrap.js.map

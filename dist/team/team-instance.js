@@ -856,4 +856,3 @@ export function retryTeamInstanceDisposal(input, authorization, options = {}) {
     const binding = bindingFromBoundInput(input);
     return withTeamInstanceLifecycleLock(binding.cwd, binding.team_name, () => retryTeamInstanceDisposalUnderLock(binding, authorization, options), options.timeoutMs);
 }
-//# sourceMappingURL=team-instance.js.map

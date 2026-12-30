@@ -142,4 +142,3 @@ export declare function applyRalplanGate(keywords: KeywordType[], text: string):
     gatedKeywords: KeywordType[];
 };
 export {};
-//# sourceMappingURL=index.d.ts.map

@@ -41,4 +41,3 @@ export declare function findOnPath(name: string, env: NodeJS.ProcessEnv, platfor
  * name that already has a path, `cmd` comes back unchanged.
  */
 export declare function resolveBareExe(cmd: string, env?: NodeJS.ProcessEnv): string | null;
-//# sourceMappingURL=windows-search.d.ts.map

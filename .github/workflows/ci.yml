@@ -459,7 +459,7 @@ jobs:
           OUT="$RUNNER_TEMP/build-output"
           mkdir -p "$OUT"
           # Every path `npm run build` writes; native/ holds the addon on darwin only.
-          tar -cf "$OUT/build-output.tar" dist bridge copilot/hooks.json copilot/agents docs/shared .omg/projection-manifest.json CLAUDE.md .github/CLAUDE.md native
+          tar -cf "$OUT/build-output.tar" dist bridge copilot/hooks.json copilot/agents docs/shared .omg/projection-manifest.json CLAUDE.md native
           TARBALL=$(npm pack --ignore-scripts --pack-destination "$OUT" --silent | tail -1)
           test -s "$OUT/$TARBALL"
           TREE=$(git rev-parse 'HEAD^{tree}')

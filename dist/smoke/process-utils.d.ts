@@ -44,4 +44,3 @@ export declare function hasExited(child: {
 }): boolean;
 /** Run a command to completion with stdin input and a hard timeout (tree kill). */
 export declare function runAsync(spawnFn: SpawnFn, spawnSyncFn: SpawnSyncFn, command: string, args: readonly string[], opts: RunAsyncOptions): Promise<RunResult>;
-//# sourceMappingURL=process-utils.d.ts.map

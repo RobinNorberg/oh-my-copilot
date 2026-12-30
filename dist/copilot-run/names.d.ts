@@ -7,4 +7,3 @@
 /** Opt-in for `copilot_run_start` (live, billed Copilot sessions) in the MCP server env. */
 export declare const COPILOT_RUN_ALLOW_ENV = "OMG_COPILOT_RUN_ALLOW";
 export declare const COPILOT_RUN_TOOL_NAMES: readonly ["copilot_run_start", "copilot_run_status", "copilot_run_wait", "copilot_run_cancel", "copilot_run_cleanup"];
-//# sourceMappingURL=names.d.ts.map

@@ -185,8 +185,8 @@ describe('HUD Windows Compatibility', () => {
     });
 
     it('shared HUD wrapper template should use pathToFileURL for dynamic imports', () => {
-      // After binary-weaving-mountain, plugin-setup.mjs writes the wrapper
-      // body sourced from scripts/lib/hud-wrapper-template.txt.
+      // After binary-weaving-mountain, the wrapper body is sourced from
+      // scripts/lib/hud-wrapper-template.txt.
       const templatePath = join(packageRoot, 'scripts', 'lib', 'hud-wrapper-template.txt');
       const content = readFileSync(templatePath, 'utf-8');
       expect(content).toContain('pathToFileURL } from "node:url"');
@@ -217,26 +217,20 @@ describe('HUD Windows Compatibility', () => {
       expect(content).toContain("n.startsWith('claude-')&&n.endsWith('.md')");
     });
 
-    it('hud skill should use cross-platform Node.js commands for plugin detection', () => {
+    it('hud skill should run the cross-platform setup script', () => {
       const hudPath = join(packageRoot, 'skills', 'hud', 'SKILL.md');
       const content = readFileSync(hudPath, 'utf-8');
 
-      // Step 1 and Step 2 should use node -e instead of ls/sort -V
       expect(content).not.toMatch(/ls ~\/\.claude\/plugins\/cache/);
       expect(content).not.toMatch(/sort -V/);
-      // Should use node for cross-platform path resolution
-      expect(content).toContain("node -e");
+      expect(content).toContain('node "<plugin-root>/scripts/hud-setup.mjs"');
     });
 
-    it('hud skill should normalize statusLine command paths to forward slashes', () => {
-      const hudPath = join(packageRoot, 'skills', 'hud', 'SKILL.md');
-      const content = readFileSync(hudPath, 'utf-8');
+    it('hud setup script normalizes statusLine command paths to forward slashes', () => {
+      const content = readFileSync(join(packageRoot, 'scripts', 'hud-setup.mjs'), 'utf-8');
 
-      expect(content).toContain(".split(require('path').sep).join('/')");
-      expect(content).toContain('The command path MUST use forward slashes on all platforms');
-      expect(content).toContain('On Windows the path uses forward slashes (not backslashes):');
-      expect(content).toContain('"command": "node C:/Users/username/.copilot/hud/omg-hud.mjs"');
-      expect(content).not.toContain('"command": "node C:\\Users\\username\\.copilot\\hud\\omg-hud.mjs"');
+      expect(content).toContain(".replace(/\\\\/g, '/')");
+      expect(content).toContain('nodeBin: process.execPath');
     });
 
     it('usage-api should use path.join with separate segments', () => {

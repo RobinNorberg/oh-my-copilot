@@ -14,7 +14,6 @@ const context: HudRenderContext = {
   contextPercent: 50,
   modelName: 'claude-sonnet-4-5',
   ralph: null,
-  ultrawork: null,
   prd: null,
   autopilot: null,
   activeAgents: [],

@@ -271,20 +271,6 @@ describe('getCopilotConfigDir', () => {
     expect(sh.trim().endsWith(`${basename(homeDir)}/.copilot`)).toBe(true);
   });
 
-  it('keeps the CJS helper aligned with the TypeScript helper', () => {
-    process.env.COPILOT_HOME = '~/.claude-alt';
-    const cjsPath = join(process.cwd(), 'scripts', 'lib', 'config-dir.cjs');
-    const output = execFileSync(
-      process.execPath,
-      ['-e', `const { getCopilotConfigDir } = require(${JSON.stringify(cjsPath)}); process.stdout.write(getCopilotConfigDir());`],
-      {
-        cwd: process.cwd(),
-        env: process.env,
-        encoding: 'utf-8',
-      },
-    );
-    expect(output).toBe(normalize(join(homedir(), '.claude-alt')));
-  });
 });
 
 describe('COPILOT_HOME downstream integration', () => {

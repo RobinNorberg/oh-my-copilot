@@ -36,4 +36,3 @@ export declare function localReviewFeedback(records: readonly LocalReviewRecord[
 export declare function localReviews(ctx: LocalReviewsContext): ForgeReviews & {
     refreshPr(pr: LocalPr): LocalPr;
 };
-//# sourceMappingURL=reviews.d.ts.map

@@ -25,4 +25,3 @@ export function createGithubChainTracker(gh, comment) {
         comment,
     };
 }
-//# sourceMappingURL=chain-tracker.js.map

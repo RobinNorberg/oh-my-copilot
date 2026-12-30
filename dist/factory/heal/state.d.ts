@@ -152,4 +152,3 @@ export declare function enqueueWebhookRun(root: string, runId: string, now: Date
 /** Drop queued runs the scan saw and expired ones; returns what is left. The caller holds the scan lock. */
 export declare function pruneWebhookQueue(root: string, seen: ReadonlySet<string>, now: Date): QueuedRun[];
 export declare function writeHealState(root: string, state: HealSignatureState): void;
-//# sourceMappingURL=state.d.ts.map

@@ -48,4 +48,3 @@ export interface ResolveSkillSlashOptions {
  * throws `skill-shadowed`.
  */
 export declare function resolveSkillSlash(name: string, options: ResolveSkillSlashOptions): string;
-//# sourceMappingURL=skill-registry.d.ts.map

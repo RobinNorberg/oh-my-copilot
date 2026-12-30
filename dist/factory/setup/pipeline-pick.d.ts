@@ -22,4 +22,3 @@ export declare function adoRepoDefinitions(io: SetupIo): PipelineDefinition[];
 export declare function pickHealPipeline(io: SetupIo, prompter: Prompter | undefined, flag: string | undefined): Promise<{
     definitionId: number;
 } | undefined>;
-//# sourceMappingURL=pipeline-pick.d.ts.map

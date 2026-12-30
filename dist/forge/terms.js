@@ -11,4 +11,3 @@ const TERMS = {
 export function forgeTerms(kind) {
     return TERMS[kind];
 }
-//# sourceMappingURL=terms.js.map

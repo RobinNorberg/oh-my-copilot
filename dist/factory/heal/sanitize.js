@@ -152,4 +152,3 @@ export function fenceUntrusted(delimiter, name, lines) {
         `${delimiter} END file=${name}>>>`,
     ].join('\n');
 }
-//# sourceMappingURL=sanitize.js.map

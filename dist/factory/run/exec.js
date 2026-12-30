@@ -736,4 +736,3 @@ export function hardenedGitExec(exec, hooksDir, localMirror = () => undefined) {
         return exec(cmd, [...hardening, ...LOCAL_REMOTE_PACK_ARGS, ...final], withEnv);
     };
 }
-//# sourceMappingURL=exec.js.map

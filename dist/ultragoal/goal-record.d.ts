@@ -69,4 +69,3 @@ export declare function omgGoalRecordSnapshot(record: OmgGoalRecord): {
 };
 /** Model-facing Copilot handoff appended to complete-goals output (Copilot has no Claude /goal). */
 export declare function buildCopilotGoalInstruction(goal: UltragoalItem, plan: UltragoalPlan): string;
-//# sourceMappingURL=goal-record.d.ts.map

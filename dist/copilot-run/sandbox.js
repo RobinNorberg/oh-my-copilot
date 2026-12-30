@@ -1382,4 +1382,3 @@ export function sandboxPath(value, platform = process.platform) {
         return P.isAbsolute(entry);
     }).join(P.delimiter);
 }
-//# sourceMappingURL=sandbox.js.map

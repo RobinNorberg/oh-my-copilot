@@ -17,4 +17,3 @@ export const SKILL_NAMESPACE = 'oh-my-copilot';
 export function skillSlash(name, host = detectHostCliType()) {
     return host === 'copilot' ? `/${name}` : `/${SKILL_NAMESPACE}:${name}`;
 }
-//# sourceMappingURL=skill-slash.js.map

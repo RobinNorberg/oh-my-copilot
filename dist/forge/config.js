@@ -547,4 +547,3 @@ export function isTrustedAdoAuthor(createdBy, trustedAuthors) {
     const name = unique.trim().toLowerCase();
     return trustedAuthors.some((a) => a.toLowerCase() === name);
 }
-//# sourceMappingURL=config.js.map

@@ -23,4 +23,3 @@ export declare function handleWait(args: unknown): Promise<{
 }>;
 export declare function handleCleanup(args: unknown): Promise<TeamToolResponse>;
 export {};
-//# sourceMappingURL=team-server.d.ts.map

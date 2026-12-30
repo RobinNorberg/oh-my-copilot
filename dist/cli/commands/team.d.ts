@@ -97,4 +97,3 @@ export declare function classifyStatusWorkers(snapshot: Pick<TeamSnapshotV2, 'wo
  *   omg team api <operation> [--input] ...  -> Worker CLI API
  */
 export declare function teamCommand(args: string[]): Promise<void>;
-//# sourceMappingURL=team.d.ts.map

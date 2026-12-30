@@ -108,4 +108,3 @@ export interface UpdateShipStateOptions {
  * work tree: elsewhere the state root would resolve under the home directory.
  */
 export declare function updateShipState(repoRoot: string, pr: number, mutate: (current: ShipState | null) => ShipState, options?: UpdateShipStateOptions): ShipState;
-//# sourceMappingURL=state.d.ts.map

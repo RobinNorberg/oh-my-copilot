@@ -93,4 +93,3 @@ export function resolveBareExe(cmd, env = process.env) {
     const pathext = (envValue(env, 'PATHEXT') ?? '.COM;.EXE;.BAT;.CMD').split(';').filter((e) => e && !/^\.(cmd|bat)$/i.test(e)).join(';') || '.COM;.EXE';
     return findOnPath(cmd, { ...env, PATHEXT: pathext }, 'win32');
 }
-//# sourceMappingURL=windows-search.js.map

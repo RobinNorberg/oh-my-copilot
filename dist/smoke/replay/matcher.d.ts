@@ -191,4 +191,3 @@ export declare function summarizeReplayState(stateDir: string, cassette: Matcher
 /** Excerpt of both texts from shortly before their first difference, at most 400 chars of each side together. */
 export declare function diffExcerpt(recorded: string, live: string): string;
 export declare function liveKey(sessionId: string, agentId: string | undefined): string;
-//# sourceMappingURL=matcher.d.ts.map

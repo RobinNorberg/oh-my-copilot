@@ -101,4 +101,3 @@ export declare function ghCheckRunApps(exec: Exec, repoArg: string, sha: string,
 }> | undefined;
 /** The check names (check runs and commit statuses) GitHub reports for `ref`; undefined = unreadable (with `both`: either read failed). */
 export declare function ghCommitCheckNames(exec: Exec, repoArg: string, ref: string, cwd?: string, both?: boolean): string[] | undefined;
-//# sourceMappingURL=checks.d.ts.map

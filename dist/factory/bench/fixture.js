@@ -210,4 +210,3 @@ export function removeBenchDir(dir) {
     unlinkLinks(resolve(dir));
     rmSync(resolve(dir), { recursive: true, force: true });
 }
-//# sourceMappingURL=fixture.js.map

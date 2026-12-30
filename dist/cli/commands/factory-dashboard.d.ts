@@ -85,4 +85,3 @@ export declare function outPathProblem(root: string, file: string): string | nul
 export declare function sleepUntilInterrupt(ms: number): Promise<boolean>;
 export declare const defaultDashboardDeps: FactoryDashboardDeps;
 export declare function factoryDashboardCommand(deps?: FactoryDashboardDeps): Command;
-//# sourceMappingURL=factory-dashboard.d.ts.map

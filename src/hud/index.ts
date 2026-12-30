@@ -25,6 +25,7 @@ import {
 } from "./stdin.js";
 import { parseTranscript } from "./transcript.js";
 import { readCopilotEvents, resolveCopilotEventsPath } from "./copilot-events.js";
+import { hudTodos } from "../lib/task-list-read.js";
 import {
   readHudState,
   readHudConfig,
@@ -311,7 +312,6 @@ async function calculateSessionHealth(
 function showDiagnostic(): void {
   const version = getRuntimePackageVersion();
   const configDir = getCopilotConfigDir();
-  const hudScript = join(configDir, "hud", HUD_SCRIPT_NAMES[0]);
   const settingsFile = join(configDir, "settings.json");
 
   // Detection accepts every wrapper name we have shipped into this config dir so
@@ -423,6 +423,9 @@ async function mainImpl(watchMode = false, skipInit = false): Promise<void> {
       callCountStatePath: getCallCountStatePath(cwd, currentSessionId),
     });
     const copilotTokens = isCopilotHost ? getCopilotTokenUsage(stdin) : null;
+
+    // Todos fall back to the agent's task list when the transcript has none (opt-in: OMC_TASK_LIST=1)
+    const todos = await hudTodos(transcriptData.todos, cwd, currentSessionId, settings);
 
     // Initialize HUD state (cleanup stale/orphaned tasks)
     // Must happen after cwd resolution so cleanup targets the correct project directory
@@ -612,11 +615,10 @@ async function mainImpl(watchMode = false, skipInit = false): Promise<void> {
       modelId: getModelId(stdin),
       effortLevel: copilotEvents ? copilotEvents.reasoningEffort : getEffortLevel(stdin),
       ralph,
-      ultrawork: null,
       prd,
       autopilot,
       activeAgents: transcriptData.agents.filter((a) => a.status === "running"),
-      todos: transcriptData.todos,
+      todos,
       backgroundTasks: getRunningTasks(hudState),
       cwd,
       missionBoard,

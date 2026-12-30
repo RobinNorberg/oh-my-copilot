@@ -153,4 +153,3 @@ export function githubReviews(exec, cwd, o = {}) {
         commentPr: (pr, bodyFile) => ghCommentPr(exec, pr, bodyFile, cwd),
     };
 }
-//# sourceMappingURL=reviews.js.map

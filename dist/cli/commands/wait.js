@@ -61,6 +61,9 @@ export async function waitCommand(options) {
         }
         else if (!daemonRunning) {
             console.log(chalk.cyan('💡 Want to auto-resume when the limit clears?'));
+            console.log(chalk.gray('   Claude Code 2.1.234+ resumes an interactive session logged in with claude.ai by itself'));
+            console.log(chalk.gray('   (autoContinueAtUsageLimit) when the reset is within 24 h. See that setting for the limits.'));
+            console.log(chalk.gray('   The daemon adds resume for the other cases.'));
             console.log(chalk.white('   Run: ') + chalk.green('omg wait --start'));
             console.log(chalk.gray('   (or: omg wait daemon start)\n'));
         }
@@ -247,4 +250,3 @@ export async function waitDetectCommand(options) {
         console.log(`  ${formatRateLimitStatus(result.state.rateLimitStatus)}`);
     }
 }
-//# sourceMappingURL=wait.js.map

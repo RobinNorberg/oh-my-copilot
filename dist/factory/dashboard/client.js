@@ -769,4 +769,3 @@ ${SECTIONS.slice(3).map(([id, title]) => `<section id="${id}" aria-labelledby="h
 <script nonce="${nonce}">${CLIENT_JS}</script></body></html>
 `;
 }
-//# sourceMappingURL=client.js.map

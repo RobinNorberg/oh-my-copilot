@@ -6,4 +6,3 @@
 import { Command } from 'commander';
 import { type FactoryPollDeps } from '../../factory/poll.js';
 export declare function factoryPollCommand(deps: FactoryPollDeps): Command;
-//# sourceMappingURL=factory-poll.d.ts.map

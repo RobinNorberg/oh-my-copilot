@@ -19,4 +19,3 @@ export declare function renderModel(modelId: string | null | undefined, format?:
  * formatModelName shortens, so they are only width-capped.
  */
 export declare function renderCopilotModel(name: string | null | undefined, labels?: Pick<HudLabels, 'model'>): string | null;
-//# sourceMappingURL=model.d.ts.map

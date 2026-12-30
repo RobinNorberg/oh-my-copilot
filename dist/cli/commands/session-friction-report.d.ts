@@ -13,4 +13,3 @@ interface LoggerLike {
 export declare function formatSessionFrictionReport(report: SessionFrictionReport, matchingSessions?: number): string;
 export declare function sessionFrictionReportCommand(options: SessionFrictionReportCommandOptions, logger?: LoggerLike): Promise<SessionFrictionReport>;
 export {};
-//# sourceMappingURL=session-friction-report.d.ts.map

@@ -6,4 +6,3 @@
  */
 import type { ForgeFactory } from '../types.js';
 export declare const createGitHubForge: ForgeFactory;
-//# sourceMappingURL=index.d.ts.map

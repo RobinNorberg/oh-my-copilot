@@ -210,4 +210,3 @@ export const PREVIEW_LIMIT = 10;
 export function previewIntake(forge, source, check = listOnlyPreview) {
     return check(forge, forge.tracker.queryItems(source, PREVIEW_LIMIT).slice(0, PREVIEW_LIMIT));
 }
-//# sourceMappingURL=intake-pick.js.map

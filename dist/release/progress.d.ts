@@ -25,4 +25,3 @@ export declare function formatReleaseProgress(input: Omit<ReleaseProgressInput, 
 export declare function releaseProgressFile(stateRoot: string): string;
 /** Append one event; true when written. */
 export declare function emitReleaseProgress(input: ReleaseProgressInput, stateRoot: string): boolean;
-//# sourceMappingURL=progress.d.ts.map

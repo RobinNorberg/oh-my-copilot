@@ -76,4 +76,3 @@ export declare function outsidePaths(text: string, max?: number, tracked?: Reado
  * failure (a huge tree included) or a failed ignore check rejects.
  */
 export declare function likelyRelevantFiles(text: string, sha: string, git: PrescanGit, o?: PrescanOptions): Promise<LikelyFile[]>;
-//# sourceMappingURL=prescan.d.ts.map

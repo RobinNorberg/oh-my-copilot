@@ -7,7 +7,7 @@
  * session group or pipeline run.
  *
  * Storage: .omg/state/shared-memory/{namespace}/{key}.json
- * Config gate: agents.sharedMemory.enabled in ~/.copilot/.omc-config.json
+ * Config gate: agents.sharedMemory.enabled in ~/.copilot/.omc-config.json, applied at tool registration (tool-registry.ts)
  *
  * @see https://github.com/anthropics/oh-my-copilot/issues/1119
  */
@@ -52,4 +52,3 @@ export declare const sharedMemoryTools: (ToolDefinition<{
     namespace: z.ZodOptional<z.ZodString>;
     workingDirectory: z.ZodOptional<z.ZodString>;
 }>)[];
-//# sourceMappingURL=shared-memory-tools.d.ts.map

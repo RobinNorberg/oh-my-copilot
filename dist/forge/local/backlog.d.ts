@@ -54,4 +54,3 @@ export declare function acceptanceSectionOf(body: string): string | undefined;
 export declare function parseBacklogFile(path: string, text: string): BacklogItem;
 /** Render a backlog file (frontmatter in a fixed key order, then the body). */
 export declare function renderBacklogFile(fields: BacklogFields, body: string): string;
-//# sourceMappingURL=backlog.d.ts.map

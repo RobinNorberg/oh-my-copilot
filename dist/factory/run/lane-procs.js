@@ -224,4 +224,3 @@ export const defaultLaneProcsDeps = {
     },
     state: (pid, identity) => isProcessIdentityLive(pid, identity, Date.now() + KILL_DEADLINE_MS),
 };
-//# sourceMappingURL=lane-procs.js.map

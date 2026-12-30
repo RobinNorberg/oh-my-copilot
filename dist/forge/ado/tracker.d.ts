@@ -18,4 +18,3 @@ export declare const adoTextHtml: (text: string) => string;
 export declare const adoListHtml: (items: readonly string[]) => string;
 /** `bodyDir`: enqueue's body directory (ForgeOptions.trackerBodyDir); unset, createItem and updateItem read no body file. */
 export declare function adoTracker(ctx: AdoContext, intakeSource?: IntakeSource, bodyDir?: string): ForgeTracker;
-//# sourceMappingURL=tracker.d.ts.map

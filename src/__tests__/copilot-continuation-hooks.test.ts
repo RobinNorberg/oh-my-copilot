@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { provisionStandaloneStateLockBridge } from '../installer/index.js';
+import { copyHookLibDir } from './helpers/hook-lib.js';
 import { pathToFileURL } from 'url';
 
 const ROOT = process.cwd();
@@ -29,6 +30,7 @@ function provisionTemplateKeywordScript(): string {
   created.push(root);
   const hooksDir = join(root, 'hooks');
   cpSync(join(ROOT, 'templates', 'hooks'), hooksDir, { recursive: true });
+  copyHookLibDir(join(hooksDir, 'lib'));
   provisionStandaloneStateLockBridge(ROOT, join(hooksDir, 'lib', 'state-lock.mjs'));
   templateKeywordScript = join(hooksDir, 'keyword-detector.mjs');
   return templateKeywordScript;

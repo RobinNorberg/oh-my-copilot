@@ -7,7 +7,8 @@
  */
 
 import { existsSync, readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, symlinkSync, lstatSync, readlinkSync, unlinkSync, renameSync, statSync } from 'fs';
-import { spawn } from 'child_process';
+import { fork, spawn } from 'child_process';
+import { performance } from 'node:perf_hooks';
 import { join, dirname, basename, resolve, relative, isAbsolute } from 'path';
 import { homedir } from 'os';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -17,6 +18,7 @@ import { pathIdentity, publishCacheOccupancy, readOccupiedPluginRoots } from './
 import { isCopilotHookHost } from './lib/hook-host.mjs';
 import { loadContextText } from './lib/context-text-loader.mjs';
 import { isTruthyProviderFlag } from './lib/provider-env-helpers.mjs';
+import { resolveInnerTimeoutMs } from './lib/hook-timeout.cjs';
 
 // Detached update-cache refresh: argv flag and the child's overall deadline.
 const REFRESH_UPDATE_CACHE_FLAG = '--refresh-update-cache';
@@ -143,6 +145,8 @@ function purgeToolFailureTemps(directory) {
   }
 }
 
+const ABSORBED_STEP_BUDGET_MS = 1000;
+const ABSORBED_STEP_MIN_BUDGET_MS = 400;
 const POST_TOOL_FAILURE_LOCK_WAIT_MS = 2500;
 const POST_TOOL_FAILURE_SQLITE_BUSY_WAIT_MS = 100;
 const POST_TOOL_FAILURE_PROCESS_PROBE_MAX_MS = 2000;
@@ -833,9 +837,10 @@ async function resolveProjectMemorySummary(directory, projectMemoryModules) {
     return '';
   }
 
-  // project-memory-session.mjs owns rescans and saves; a second writer here raced it and dropped hotPaths.
+  // The rescan before this step saves the memory; this only reads it.
   let memory = await loadProjectMemory?.(projectRoot);
-  if (!memory && detectProjectEnvironment) {
+  // fork: the rescan saves nothing in a team worker's worktree (#4681), so the environment is detected in memory for the summary.
+  if (!memory && detectProjectEnvironment && (process.env.OMC_TEAM_WORKER || process.env.OMX_TEAM_WORKER)) {
     memory = await detectProjectEnvironment(projectRoot);
   }
 
@@ -1317,6 +1322,10 @@ function getClaudeMdVersion() {
     if (!existsSync(claudeMdPath)) return null;  // File doesn't exist
     const content = readFileSync(claudeMdPath, 'utf-8');
     let version = extractOmcVersion(content);
+    // OMC text carries an OMC marker or opens with a heading of an OMC guide that has none (src/installer/legacy-claude-md-corpus.ts).
+    // Any other CLAUDE.md is the user's own: no version to compare, so no drift.
+    const omcOwned = text => /omc:(start|end|version)/i.test(text) || /^# (oh-my-copilot - Intelligent Multi-Agent Orchestration|OMC Multi-Agent System|Sisyphus Multi-Agent System)\r?$/m.test(text);
+    let ownedByOmc = omcOwned(content);
     if (!version) {
       // The file-split layout keeps the marker in a companion file, found as the doctor finds it: the CLAUDE-*.md files that CLAUDE.md
       // references (every name that ends at white space, a closing parenthesis or the end of the text, in order), otherwise CLAUDE-omc.md and then every other
@@ -1332,12 +1341,14 @@ function getClaudeMdVersion() {
           // Only a regular file is opened: reading a FIFO or a device would wait for a writer and hold the whole hook.
           const companionPath = join(configDir, name);
           if (!statSync(companionPath).isFile()) continue;
-          version = extractOmcVersion(readFileSync(companionPath, 'utf-8'));
+          const text = readFileSync(companionPath, 'utf-8');
+          version = extractOmcVersion(text);
+          ownedByOmc = ownedByOmc || omcOwned(text);
         } catch { /* not there, or not readable */ }
         if (version) break;
       }
     }
-    return version || 'unknown';  // File exists but no marker = 'unknown'
+    return version || (ownedByOmc ? 'unknown' : null);  // OMC text without a version marker = 'unknown'
   } catch { return null; }
 }
 
@@ -1677,6 +1688,20 @@ async function jevCompactionAfterSessionStart(data, logDirOf) {
 }
 
 /**
+ * Retired-point notice for OMC_JEV=intent and OMC_JEV_INTENT_APPLY (scripts/lib/jev-shadow.mjs).
+ * Printed once per session here; per-prompt hooks and the HUD do not print it.
+ * Returns the notice text or null; any failure leaves session start unchanged.
+ */
+async function jevRetiredIntentAtSessionStart() {
+  try {
+    const { retiredIntentNotice } = await import(pathToFileURL(join(__dirname, 'lib', 'jev-shadow.mjs')).href);
+    return retiredIntentNotice(process.env);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Jev delivery guard (scripts/lib/jev-delivery-guard.mjs). Loaded only when OMC_JEV_GUARD is 1 or
  * true; records the session's baseline and returns a message when the pre-tool-enforcer timeout is
  * too short for Jev. Any failure leaves session start unchanged.
@@ -1701,6 +1726,99 @@ const cleanHost = (text, max) => (contextText ? contextText.cleanHostText(text, 
 // block-wide cleaning would neutralize, and the joined text is bounded.
 const boundMessages = (text) => (contextText ? contextText.capText(text, contextText.HOOK_OUTPUT_MAX_CHARS) : text);
 
+// Runs one advisory step absorbed from a standalone SessionStart hook. The step gets its own budget. fork: near the
+// session-start deadline it gets the time that is left before the output reserve (Windows reaches this point 1 to 2 seconds in),
+// and it is skipped when that is under ABSORBED_STEP_MIN_BUDGET_MS. A step that fails or runs past its budget
+// adds no text; the messages already built still go out.
+const SESSION_START_INNER_MS = resolveInnerTimeoutMs({
+  event: 'SessionStart',
+  timeoutMs: SESSION_START_HOOK_TIMEOUT_MS,
+});
+
+async function runAbsorbedStep(step, options) {
+  // Include Node startup and module loading in the runner's child budget.
+  const budgetMs = Math.min(
+    ABSORBED_STEP_BUDGET_MS,
+    Math.floor(SESSION_START_INNER_MS - performance.now() - SESSION_START_OUTPUT_RESERVE_MS),
+  );
+  if (budgetMs < ABSORBED_STEP_MIN_BUDGET_MS) return null;
+  // A synchronous state read can block even worker-thread shutdown. Keep it
+  // outside this process, with no inherited hook pipes and no wait for reap.
+  const child = fork(new URL('./lib/session-advisory.mjs', import.meta.url), {
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    windowsHide: true,
+    execArgv: [],
+  });
+  let timer;
+  try {
+    return await new Promise((resolve) => {
+      timer = setTimeout(resolve, budgetMs, null);
+      child.once('message', resolve);
+      child.once('exit', () => resolve(null));
+      child.on('error', () => resolve(null));
+      child.send({ step, options, deadline: Date.now() + budgetMs });
+    });
+  } finally {
+    clearTimeout(timer);
+    // Rescans and wiki updates may hold file locks. Stop waiting without
+    // interrupting an atomic save or the lock helper's finally block.
+    if (step === 'rescan' || step === 'wiki') {
+      if (child.connected) child.disconnect();
+    } else {
+      child.kill('SIGKILL');
+    }
+    child.channel?.unref();
+    child.unref();
+  }
+}
+
+// Stale-run and run-reconciliation advisories for one state root. Each has its own budget; a step that fails or times out adds nothing.
+async function absorbedAdvisoryMessages(location, sessionId) {
+  const results = await Promise.allSettled([
+    runAbsorbedStep('stale', { ...location, sessionId }),
+    runAbsorbedStep('reconcile', location),
+  ]);
+  return results.flatMap((result) => (result.status === 'fulfilled' && result.value ? [result.value] : []));
+}
+
+// Workspace advisories absorbed from the standalone SessionStart hooks, in message order: the wiki index and the project memory
+// summary, then the run advisories. The project memory rescan saves what the wiki index and the summary read, so both run after
+// it. The rescan is a child step with its own budget; the save is atomic (atomicWriteJson), so when the rescan is skipped or cut
+// off the two read the memory that is saved. The run advisories do not read the memory and run alongside the rescan.
+async function workspaceAdvisoryMessages({ directory, omcRoot, data, sessionId, projectMemoryModules }) {
+  const runs = absorbedAdvisoryMessages({ stateRoot: omcRoot }, sessionId);
+  await settledStep(runAbsorbedStep('rescan', { directory, sessionId }));
+  const [wiki, summary] = await Promise.all([
+    settledStep(runAbsorbedStep('wiki', { data })),
+    projectMemoryModules ? projectMemorySummaryMessage(directory, projectMemoryModules) : null,
+  ]);
+  return [wiki, summary, ...(await runs)].filter(Boolean);
+}
+
+function settledStep(step) {
+  return step.catch(() => null);
+}
+
+async function projectMemorySummaryMessage(directory, projectMemoryModules) {
+  try {
+    const summary = await resolveProjectMemorySummary(directory, projectMemoryModules);
+    if (!summary) return null;
+    return `<project-memory-context>
+
+[PROJECT MEMORY]
+
+${cleanBlock(summary)}
+
+</project-memory-context>
+
+---
+`;
+  } catch {
+    // Project memory is additive only; never break session start.
+    return null;
+  }
+}
+
 async function main() {
   const sessionStartDeadline = Date.now() + SESSION_START_HOOK_TIMEOUT_MS;
   try {
@@ -1717,10 +1835,10 @@ async function main() {
       // outside a repo. It runs detached: this path must answer immediately and
       // must not touch workspace state. Only the home-scoped or configured
       // non-git fallback can be touched here.
+      const unscopedOmcRoot = process.env.OMC_STATE_DIR
+        ? resolve(process.env.OMC_STATE_DIR, 'non-git')
+        : join(homedir(), '.omg');
       try {
-        const unscopedOmcRoot = process.env.OMC_STATE_DIR
-          ? resolve(process.env.OMC_STATE_DIR, 'non-git')
-          : join(homedir(), '.omg');
         resolveSessionPluginOccupancy(sessionStartDeadline);
         await purgeLegacyToolFailureState(unscopedOmcRoot, Math.max(0, Math.min(POST_TOOL_FAILURE_LOCK_WAIT_MS, sessionStartDeadline - Date.now() - SESSION_START_OUTPUT_RESERVE_MS)));
         deferToolFailureCleanupStabilization(unscopedOmcRoot);
@@ -1736,11 +1854,18 @@ async function main() {
       ));
       const guardMessage = await jevDeliveryGuardAtSessionStart(data);
       const noWorkspaceMessage = boundMessages(cleanBlock([compaction.systemMessage, guardMessage].filter(Boolean).join('\n')));
-      if (compaction.context || noWorkspaceMessage) {
+      // validateCwd stops before HOME, which can itself be a checkout. Resolve
+      // read-only advisory roots inside the workers, without redirecting cleanup.
+      const advisories = await absorbedAdvisoryMessages({ directory: rawDirectory }, data.session_id || data.sessionId || '');
+      const additionalContext = buildSessionStartAdditionalContext([
+        compaction.context ? cleanBlock(compaction.context) : '',
+        ...advisories,
+      ].filter(Boolean));
+      if (additionalContext || noWorkspaceMessage) {
         console.log(JSON.stringify({
           continue: true,
           ...(noWorkspaceMessage ? { systemMessage: noWorkspaceMessage } : {}),
-          ...(compaction.context ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: cleanBlock(compaction.context) } } : {}),
+          ...(additionalContext ? { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } } : {}),
         }));
         return;
       }
@@ -1792,9 +1917,20 @@ async function main() {
     // compaction.jsonl; after a compaction that used the built-in summary, add the work-state registry.
     const compaction = await jevCompactionAfterSessionStart(data, () => join(omcRoot, 'state', 'jev'));
     if (compaction.context) messages.push(`<session-restore>\n\n${cleanBlock(compaction.context)}\n\n</session-restore>\n\n---\n`);
+    // Opt-in task list (OMC_TASK_LIST=1): after a compaction or a resume the open tasks of this agent go back into the context, once.
+    if (process.env.OMC_TASK_LIST === '1' && (data.source === 'compact' || data.source === 'resume') && sessionId && !(compaction.context || '').includes('Open tasks: ')) {
+      try {
+        const lib = await import(pathToFileURL(join(__dirname, 'lib', 'jev-task-list.mjs')).href);
+        const key = lib.agentKey({ agent_id: lib.transcriptAgent(data.transcript_path) ?? data.agent_id });
+        const line = lib.openTasksLine(lib.readList(sessionId, key, await lib.hookEnv(data)));
+        if (line) messages.push(`<session-restore>\n\n${cleanBlock(line)}\n\n</session-restore>\n\n---\n`);
+      } catch { /* the list line is advisory: session start goes on without it */ }
+    }
     if (compaction.systemMessage) userMessages.push(cleanBlock(compaction.systemMessage));
     const guardMessage = await jevDeliveryGuardAtSessionStart(data);
     if (guardMessage) userMessages.push(cleanBlock(guardMessage));
+    const retiredIntent = await jevRetiredIntentAtSessionStart();
+    if (retiredIntent) userMessages.push(retiredIntent);
 
     // Fire sibling-retrofit warning once per session (lifted off getOmcRoot hot path)
     try {
@@ -1857,12 +1993,22 @@ async function main() {
       } catch {}
     }
 
-    // Check HUD installation (one-time setup guidance)
+    // Check HUD installation. The reminder is shown once per cause: the marker holds the cause it was shown for, and
+    // a working HUD clears it, so a later breakage is reported again. It is recorded only after the output carries it.
     const hudCheck = await checkHudInstallation();
-    if (!hudCheck.installed) {
-      messages.push(`<system-reminder>
+    const hudReminderMarker = join(configDir, '.omg', 'hud-setup-reminded');
+    let hudReminder = null;
+    if (hudCheck.installed) {
+      try { rmSync(hudReminderMarker, { force: true }); } catch { /* the next session clears it */ }
+    } else {
+      let remindedFor = null;
+      try { remindedFor = readFileSync(hudReminderMarker, 'utf-8'); } catch { /* no reminder shown yet */ }
+      if (remindedFor !== hudCheck.reason) {
+        hudReminder = `<system-reminder>
 [OMC] HUD not configured (${hudCheck.reason}). Run /hud setup then restart Claude Code.
-</system-reminder>`);
+</system-reminder>`;
+        messages.push(hudReminder);
+      }
     }
 
     if (shouldEmitModelRoutingOverride(directory)) {
@@ -1936,26 +2082,6 @@ Treat this as prior-session context only. Prioritize the user's newest request, 
 
 ---
 `);
-    }
-
-    if (projectMemoryModules) {
-      try {
-        const summary = await resolveProjectMemorySummary(directory, projectMemoryModules);
-        if (summary) {
-          messages.push(`<project-memory-context>
-
-[PROJECT MEMORY]
-
-${cleanBlock(summary)}
-
-</project-memory-context>
-
----
-`);
-        }
-      } catch {
-        // Project memory is additive only; never break session start.
-      }
     }
 
     // Check for notepad Priority Context
@@ -2192,6 +2318,20 @@ ${contextText ? cleanBlock(cleanContent.replace(/\r\n/g, '\n')) : cleanContent}
       additionalContext = buildSessionStartAdditionalContext(messages);
     }
 
+    // Advisories absorbed from the standalone SessionStart hooks (see workspaceAdvisoryMessages). They run after the
+    // restore is claimed, so a slow advisory cannot delay the publisher work. Their text is kept only when the whole
+    // context, restore included, still fits, so a slow or failing step drops only its own text.
+    const advisories = await workspaceAdvisoryMessages({ directory, omcRoot, data, sessionId, projectMemoryModules });
+    if (advisories.length > 0) {
+      const withAdvisories = [...messages, ...advisories];
+      const withAdvisoriesContext = buildSessionStartAdditionalContext(withAdvisories);
+      const restoreAbsent = !pendingRestoreMessage || !messages.includes(pendingRestoreMessage);
+      if (restoreAbsent || withAdvisoriesContext.includes(pendingRestoreMessage)) {
+        messages = withAdvisories;
+        additionalContext = withAdvisoriesContext;
+      }
+    }
+
     if (messages.length > 0 || userMessages.length > 0) {
       const output = {
         continue: true,
@@ -2206,6 +2346,12 @@ ${contextText ? cleanBlock(cleanContent.replace(/\r\n/g, '\n')) : cleanContent}
         };
       }
       console.log(JSON.stringify(output));
+      if (hudReminder && additionalContext.includes(hudReminder)) {
+        try {
+          mkdirSync(dirname(hudReminderMarker), { recursive: true });
+          writeFileSync(hudReminderMarker, hudCheck.reason);
+        } catch { /* the reminder repeats next session */ }
+      }
     } else {
       console.log(JSON.stringify({ continue: true, suppressOutput: true }));
     }
