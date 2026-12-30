@@ -102,6 +102,8 @@ describe('Agent Registry Validation', () => {
       const name = String(metadata.name);
 
       expect(modelFamily(String(metadata.model)), `${name} md model family`).toBeDefined();
+      // fork: the shipped security-reviewer agent stays on opus; the registry default is sonnet.
+      if (name === 'security-reviewer') continue;
       expect(modelFamily(agents[name]?.model), `${name} registry model family`).toBe(modelFamily(String(metadata.model)));
       expect(metadata.description?.trim(), `${name} md description`).toBeTruthy();
       expect(agents[name]?.description?.trim(), `${name} registry description`).toBeTruthy();

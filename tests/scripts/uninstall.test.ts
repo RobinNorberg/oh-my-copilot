@@ -307,7 +307,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
       const root = '${COPILOT_HOME:-$HOME/.claude}';
       const custom = { type: 'command', command: `bash ${root}/hooks/keyword-detector.sh.local>/dev/null` };
       writeFileSync(file, JSON.stringify({
-        statusLine: { type: 'command', command: `sh ${root}/hud/omc-hud-cache.sh ${root}/hud/omg-hud.mjs` },
+        statusLine: { type: 'command', command: `sh ${root}/hud/omg-hud-cache.sh ${root}/hud/omg-hud.mjs` },
         hooks: { UserPromptSubmit: [{ hooks: [
           { type: 'command', command: `node "${root}/hooks/keyword-detector.mjs"` },
           { type: 'command', command: `bash ${root}/hooks/keyword-detector.sh>/dev/null` },
@@ -322,7 +322,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
       config = join(home, '.claude');
       mkdirSync(join(config, 'hud'), { recursive: true });
       const userHud = join(config, 'hud/omg-hud.mjs');
-      const cache = join(config, 'hud/omc-hud-cache.sh');
+      const cache = join(config, 'hud/omg-hud-cache.sh');
       writeFileSync(userHud, 'console.log("mine")');
       copyFileSync('scripts/lib/hud-cache-wrapper.sh', cache);
       const file = join(config, 'settings.json');
@@ -420,11 +420,11 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
 
     it('matches legacy HOME hook paths when HOME has a trailing slash', () => {
       const profile = join(home, 'profile');
-      mkdirSync(join(profile, '.claude/hooks'), { recursive: true });
-      const script = join(profile, '.claude/hooks/keyword-detector.sh');
+      mkdirSync(join(profile, '.copilot/hooks'), { recursive: true });
+      const script = join(profile, '.copilot/hooks/keyword-detector.sh');
       writeFileSync(script, 'legacy');
-      const file = join(profile, '.claude/settings.json');
-      const hooks = [{ type: 'command', command: 'bash "$HOME/.claude/hooks/keyword-detector.sh"' }];
+      const file = join(profile, '.copilot/settings.json');
+      const hooks = [{ type: 'command', command: 'bash "$HOME/.copilot/hooks/keyword-detector.sh"' }];
       writeFileSync(file, JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks }] } }));
       execFileSync('script', ['-qec', 'bash scripts/uninstall.sh', '/dev/null'], {
         cwd: process.cwd(), env: { PATH: process.env.PATH, HOME: `${profile}/` },

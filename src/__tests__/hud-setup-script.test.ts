@@ -44,7 +44,7 @@ async function installerStatusLineCommand(configDir: string, home: string): Prom
     process.execPath,
     join(hudDir, 'omg-hud.mjs'),
     join(hudDir, 'find-node.sh'),
-    join(hudDir, 'omc-hud-cache.sh'),
+    join(hudDir, 'omg-hud-cache.sh'),
   );
 }
 
@@ -85,7 +85,7 @@ it('installs only Windows HUD files and preserves literal paths in the direct No
   const script = join(hud, 'omg-hud.mjs');
   expect(readFileSync(script, 'utf8')).toBe(readFileSync(TEMPLATE, 'utf8'));
   expect(readFileSync(join(hud, 'lib', 'config-dir.mjs'), 'utf8')).toContain('getCopilotConfigDir');
-  for (const helper of ['find-node.sh', 'omc-hud-cache.sh', 'lib/config-dir.sh']) {
+  for (const helper of ['find-node.sh', 'omg-hud-cache.sh', 'lib/config-dir.sh']) {
     expect(existsSync(join(hud, helper))).toBe(false);
   }
 
@@ -114,7 +114,7 @@ describe.skipIf(process.platform === 'win32')('scripts/hud-setup.mjs', () => {
         const hudDir = join(configDir, 'hud');
         expect(readFileSync(join(hudDir, 'omg-hud.mjs'), 'utf-8')).toBe(readFileSync(TEMPLATE, 'utf-8'));
         expect(readFileSync(join(hudDir, 'lib', 'config-dir.mjs'), 'utf-8')).toContain('getCopilotConfigDir');
-        expect(readFileSync(join(hudDir, 'omc-hud-cache.sh'), 'utf-8')).toContain('HUD cached statusLine launcher');
+        expect(readFileSync(join(hudDir, 'omg-hud-cache.sh'), 'utf-8')).toContain('HUD cached statusLine launcher');
         expect(readFileSync(join(hudDir, 'find-node.sh'), 'utf-8').length).toBeGreaterThan(0);
         expect(readFileSync(join(hudDir, 'lib', 'config-dir.sh'), 'utf-8').length).toBeGreaterThan(0);
 
@@ -149,7 +149,7 @@ describe.skipIf(process.platform === 'win32')('scripts/hud-setup.mjs', () => {
     const { command } = readSettings(configDir).statusLine as { command: string };
     expect(command).toBe(await installerStatusLineCommand(configDir, home));
     const hud = join(configDir, 'hud');
-    writeFileSync(join(hud, 'omc-hud-cache.sh'), 'printf "%s" "$1"');
+    writeFileSync(join(hud, 'omg-hud-cache.sh'), 'printf "%s" "$1"');
     expect(execFileSync('sh', ['-c', command], { encoding: 'utf8' }))
       .toBe(join(hud, 'omg-hud.mjs'));
   });

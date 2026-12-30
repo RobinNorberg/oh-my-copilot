@@ -126,6 +126,10 @@ const SCENARIOS: Scenario[] = [
   { id: 'persist-stop', script: 'persistent-mode.mjs', payload: stop('Partially done, more to do.') },
   { id: 'budget-stop', script: 'budget-guard.mjs', payload: stop('Partially done, more to do.') },
   { id: 'cs-stop', script: 'code-simplifier.mjs', payload: stop('Done.') },
+  // fork: the AI Credits budget hook, one command per phase.
+  { id: 'pb-start', script: 'premium-budget.mjs', args: ['start'], payload: { hook_event_name: 'SessionStart', source: 'startup' } },
+  { id: 'pb-submit', script: 'premium-budget.mjs', args: ['submit'], payload: { hook_event_name: 'UserPromptSubmit', prompt: 'what does src/a.ts do?' } },
+  { id: 'pb-turn', script: 'premium-budget.mjs', args: ['turn'], payload: stop('Done.') },
   { id: 'se-exit', script: 'session-end.mjs', payload: { hook_event_name: 'SessionEnd', reason: 'prompt_input_exit' } },
 ];
 
