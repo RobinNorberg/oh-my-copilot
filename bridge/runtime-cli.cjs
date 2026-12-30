@@ -2209,6 +2209,14 @@ function getDefaultModelMedium() {
 function getDefaultModelLow() {
   return resolveTierModelFromEnv("LOW") || BUILTIN_TIER_MODEL_DEFAULTS.LOW;
 }
+function getEnvTierModels() {
+  const models = {};
+  for (const tier of ["LOW", "MEDIUM", "HIGH"]) {
+    const value = resolveTierModelFromEnv(tier);
+    if (value) models[tier] = value;
+  }
+  return models;
+}
 function getDefaultTierModels() {
   return {
     LOW: getDefaultModelLow(),
@@ -2326,8 +2334,8 @@ var init_models = __esm({
     };
     COPILOT_FAMILY_DEFAULTS = {
       HAIKU: "claude-haiku-4-5",
-      SONNET: "claude-sonnet-5",
-      OPUS: "claude-opus-4-8",
+      SONNET: "claude-sonnet-5-6",
+      OPUS: "claude-opus-5-6",
       FABLE: "claude-fable-5"
     };
     BUILTIN_TIER_MODEL_DEFAULTS = {
@@ -2463,7 +2471,8 @@ function buildDefaultConfig() {
       forceInherit: false,
       escalationEnabled: true,
       maxEscalations: 2,
-      tierModels: { ...defaultTierModels },
+      // Built-in defaults are left out, so a tier set here is one the user chose.
+      tierModels: getEnvTierModels(),
       agentOverrides: {
         architect: {
           tier: "HIGH",
@@ -7096,6 +7105,8 @@ var init_copilot_models = __esm({
   "src/config/copilot-models.json"() {
     copilot_models_default = {
       knownModels: [
+        "claude-sonnet-5.6",
+        "claude-opus-5.6",
         "claude-sonnet-5.5",
         "claude-opus-5.5",
         "claude-haiku-5.5",
@@ -7118,11 +7129,11 @@ var init_copilot_models = __esm({
         "grok-4.6",
         "kimi-k3"
       ],
-      unconfirmedModels: ["claude-fable-5.2", "gpt-6.2-astra"],
+      unconfirmedModels: ["claude-opus-5.6", "claude-fable-5.2", "gpt-6.2-astra"],
       tiers: {
-        opus: ["claude-opus-5.5", "gpt-6.1-sol", "claude-sonnet-5.5", "mai-code-2"],
-        sonnet: ["mai-code-2", "claude-sonnet-5.5", "mai-code-2-flash"],
-        haiku: ["mai-code-2-flash", "claude-haiku-5.5", "gpt-6-luna"],
+        opus: ["claude-opus-5.6", "claude-opus-5.5", "gpt-6.1-sol", "claude-sonnet-5.6", "mai-code-2"],
+        sonnet: ["claude-sonnet-5.6", "mai-code-2", "mai-code-2-flash", "gpt-6.1-terra"],
+        haiku: ["gpt-6-luna", "mai-code-2-flash", "claude-haiku-5.5"],
         fable: ["claude-fable-5.2", "gpt-6.2-astra"]
       }
     };
@@ -20646,17 +20657,18 @@ function getRoleRoutingSpec(roleRouting, role) {
   }
   return void 0;
 }
-function resolveTierToModelId(tier, cfg) {
+function resolveTierToModelId(tier, cfg, provider) {
   const fromCfg = cfg.routing?.tierModels?.[tier];
   if (typeof fromCfg === "string" && fromCfg.trim().length > 0) return fromCfg.trim();
+  if (provider === "copilot") return getEnvTierModels()[tier] ?? COPILOT_TIER_ALIAS[tier];
   return getDefaultTierModels()[tier];
 }
-function resolveClaudeModel(role, raw, cfg) {
+function resolveClaudeModel(role, raw, cfg, provider) {
   if (typeof raw === "string" && raw.trim().length > 0) {
     const value = raw.trim();
-    return isTier(value) ? resolveTierToModelId(value, cfg) : value;
+    return isTier(value) ? resolveTierToModelId(value, cfg, provider) : value;
   }
-  return resolveTierToModelId(ROLE_DEFAULT_TIER[role], cfg);
+  return resolveTierToModelId(ROLE_DEFAULT_TIER[role], cfg, provider);
 }
 function resolveExternalModel(provider, raw, cfg) {
   if (typeof raw === "string" && raw.trim().length > 0 && !isTier(raw.trim())) {
@@ -20685,7 +20697,7 @@ function resolveRoleAssignment(role, cfg) {
   const spec = getRoleRoutingSpec(roleRouting, canonical);
   const isOrchestrator = canonical === "orchestrator";
   const provider = isOrchestrator ? getHostCliType() : spec?.provider ?? getHostCliType();
-  const model = provider === "claude" || provider === "copilot" ? resolveClaudeModel(canonical, spec?.model, cfg) : resolveExternalModel(provider, spec?.model, cfg);
+  const model = provider === "claude" || provider === "copilot" ? resolveClaudeModel(canonical, spec?.model, cfg, provider) : resolveExternalModel(provider, spec?.model, cfg);
   const agent = spec?.agent ?? ROLE_TO_AGENT[canonical];
   const reasoningEffort = spec?.reasoningEffort;
   return { provider, model, agent, reasoningEffort };
@@ -20701,9 +20713,10 @@ function buildResolvedRoutingSnapshot(cfg) {
     const spec = getRoleRoutingSpec(roleRouting, role);
     const isExternalPrimary = primary.provider !== "claude" && primary.provider !== "copilot";
     const fallbackModelInput = isExternalPrimary && spec?.model && !isTier(spec.model) ? void 0 : spec?.model;
+    const fallbackProvider = getHostCliType();
     const fallback = {
-      provider: getHostCliType(),
-      model: resolveClaudeModel(role, fallbackModelInput, cfg),
+      provider: fallbackProvider,
+      model: resolveClaudeModel(role, fallbackModelInput, cfg, fallbackProvider),
       agent: primary.agent,
       reasoningEffort: spec?.reasoningEffort
     };
@@ -20711,7 +20724,7 @@ function buildResolvedRoutingSnapshot(cfg) {
   }
   return out;
 }
-var ROLE_TO_AGENT, ROLE_DEFAULT_TIER, TIER_SET;
+var ROLE_TO_AGENT, ROLE_DEFAULT_TIER, TIER_SET, COPILOT_TIER_ALIAS;
 var init_stage_router = __esm({
   "src/team/stage-router.ts"() {
     "use strict";
@@ -20754,6 +20767,7 @@ var init_stage_router = __esm({
       "document-specialist": "MEDIUM"
     };
     TIER_SET = /* @__PURE__ */ new Set(["HIGH", "MEDIUM", "LOW"]);
+    COPILOT_TIER_ALIAS = { HIGH: "opus", MEDIUM: "sonnet", LOW: "haiku" };
   }
 });
 

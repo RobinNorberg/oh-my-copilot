@@ -2,6 +2,17 @@
 
 All notable changes to oh-my-copilot will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **New Copilot tier orders with Claude Opus 5.6 and Sonnet 5.6.** `opus` is now `claude-opus-5.6`, `claude-opus-5.5`, `gpt-6.1-sol`, `claude-sonnet-5.6`, `mai-code-2`, `sonnet` is `claude-sonnet-5.6`, `mai-code-2`, `mai-code-2-flash`, `gpt-6.1-terra` (it led with `mai-code-2`), and `haiku` is `gpt-6-luna`, `mai-code-2-flash`, `claude-haiku-5.5` (it led with `mai-code-2-flash`); `fable` is unchanged. The next `omg setup` moves the per-agent models it wrote for a tier alias or `modelProfile` to the new first model your plan offers; a model id you named in the config stays. The 5.5 ids stay in `knownModels`, so configs that name them still work. `claude-sonnet-5.6` was in a live `listModels()` on 2026-12-29; `claude-opus-5.6` follows the naming pattern but was not (that Copilot Pro account lists no Opus), so it is in `unconfirmedModels`: when the plan's catalogue cannot be read, `opus` still names `claude-opus-5.5`. The Copilot context limits know both models and `gpt-6.1-terra` (the Opus 5.6 limits are assumed equal to Opus 5.5). The generated `copilot/agents/*.md` carry the new `models:` lists.
+- **The built-in Claude Code tier defaults are `claude-opus-5-6` (HIGH, was `claude-opus-4-8`) and `claude-sonnet-5-6` (MEDIUM, was `claude-sonnet-5`).** They apply only where no `OMC_MODEL_*`, provider or `ANTHROPIC_DEFAULT_*` variable and no config value sets the tier.
+
+### Fixed
+
+- **Role-routed Copilot team workers get a model the plan offers.** A role without a configured model passed the built-in Claude Code id (`claude-opus-4.8`, `claude-sonnet-5`, `claude-haiku-4.5`) to Copilot unchecked. It now uses the tier alias, which resolves like any other: HIGH roles (planner, critic, ...) take the first `opus` model the plan offers (`claude-opus-5.6`, then `claude-opus-5.5`, ...), MEDIUM roles the first `sonnet` one (`claude-sonnet-5.6` first) and LOW roles the first `haiku` one (`gpt-6-luna` first). A model set in `team.roleRouting`, `routing.tierModels` or a tier env var is passed unchanged, and other providers are unaffected. The loaded config's `routing.tierModels` now lists only tiers set by config or env, not the built-in ids.
+
 # oh-my-copilot v5.34.0
 
 ## [5.34.0] - 2026-12-14

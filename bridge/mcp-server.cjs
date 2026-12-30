@@ -37310,6 +37310,14 @@ function getDefaultModelMedium() {
 function getDefaultModelLow() {
   return resolveTierModelFromEnv("LOW") || BUILTIN_TIER_MODEL_DEFAULTS.LOW;
 }
+function getEnvTierModels() {
+  const models = {};
+  for (const tier of ["LOW", "MEDIUM", "HIGH"]) {
+    const value = resolveTierModelFromEnv(tier);
+    if (value) models[tier] = value;
+  }
+  return models;
+}
 function getDefaultTierModels() {
   return {
     LOW: getDefaultModelLow(),
@@ -37341,8 +37349,8 @@ var init_models = __esm({
     };
     COPILOT_FAMILY_DEFAULTS = {
       HAIKU: "claude-haiku-4-5",
-      SONNET: "claude-sonnet-5",
-      OPUS: "claude-opus-4-8",
+      SONNET: "claude-sonnet-5-6",
+      OPUS: "claude-opus-5-6",
       FABLE: "claude-fable-5"
     };
     BUILTIN_TIER_MODEL_DEFAULTS = {
@@ -37450,7 +37458,8 @@ function buildDefaultConfig() {
       forceInherit: false,
       escalationEnabled: true,
       maxEscalations: 2,
-      tierModels: { ...defaultTierModels },
+      // Built-in defaults are left out, so a tier set here is one the user chose.
+      tierModels: getEnvTierModels(),
       agentOverrides: {
         architect: {
           tier: "HIGH",
@@ -46452,6 +46461,8 @@ var init_copilot_models = __esm({
   "src/config/copilot-models.json"() {
     copilot_models_default = {
       knownModels: [
+        "claude-sonnet-5.6",
+        "claude-opus-5.6",
         "claude-sonnet-5.5",
         "claude-opus-5.5",
         "claude-haiku-5.5",
@@ -46474,11 +46485,11 @@ var init_copilot_models = __esm({
         "grok-4.6",
         "kimi-k3"
       ],
-      unconfirmedModels: ["claude-fable-5.2", "gpt-6.2-astra"],
+      unconfirmedModels: ["claude-opus-5.6", "claude-fable-5.2", "gpt-6.2-astra"],
       tiers: {
-        opus: ["claude-opus-5.5", "gpt-6.1-sol", "claude-sonnet-5.5", "mai-code-2"],
-        sonnet: ["mai-code-2", "claude-sonnet-5.5", "mai-code-2-flash"],
-        haiku: ["mai-code-2-flash", "claude-haiku-5.5", "gpt-6-luna"],
+        opus: ["claude-opus-5.6", "claude-opus-5.5", "gpt-6.1-sol", "claude-sonnet-5.6", "mai-code-2"],
+        sonnet: ["claude-sonnet-5.6", "mai-code-2", "mai-code-2-flash", "gpt-6.1-terra"],
+        haiku: ["gpt-6-luna", "mai-code-2-flash", "claude-haiku-5.5"],
         fable: ["claude-fable-5.2", "gpt-6.2-astra"]
       }
     };

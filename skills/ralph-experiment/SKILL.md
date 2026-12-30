@@ -55,7 +55,7 @@ Optimization tasks fail when treated as implementation tasks. "Make X faster" do
 
 - Run long measurement commands with shell `mode: "async"` instead of `run_in_background`
 - `Agent(subagent_type=...)` is `task(agent_type=..., mode="background"|"sync")`; `TeamCreate`/`TeamDelete` become several parallel `task` calls (or the `team` skill)
-- The `task` tool's `model` takes a full model id such as `claude-sonnet-5.5`, not the `sonnet` alias
+- The `task` tool's `model` takes a full model id such as `claude-sonnet-5.6`, not the `sonnet` alias
 - PowerShell 5.1 has no `&&`: run each command separately. Do not redirect native commands with `*>` or `| Out-File` (they write UTF-16 or a BOM and wrap stderr in `NativeCommandError` records); use `cmd /c "... > log 2>&1"`
 </Execution_Policy>
 

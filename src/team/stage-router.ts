@@ -25,6 +25,7 @@ import { normalizeDelegationRole } from '../features/delegation-routing/types.js
 import {
   BUILTIN_EXTERNAL_MODEL_DEFAULTS,
   getDefaultTierModels,
+  getEnvTierModels,
 } from '../config/models.js';
 import { getHostCliType } from '../utils/host-detection.js';
 
@@ -98,32 +99,39 @@ export function getRoleRoutingSpec(
   return undefined;
 }
 
+/** Tier aliases of src/config/copilot-models.json. */
+const COPILOT_TIER_ALIAS: Record<TeamRoleTier, string> = { HIGH: 'opus', MEDIUM: 'sonnet', LOW: 'haiku' };
+
 /**
- * Resolve a tier name to an explicit model ID using (in precedence order):
+ * Resolve a tier name to a model using (in precedence order):
  * 1. `cfg.routing.tierModels[tier]`
- * 2. env-derived defaults via `getDefaultTierModels()`
+ * 2. the tier's env vars
+ * 3. the built-in default: a Claude model ID, or for a Copilot worker the tier
+ *    alias, which resolves at launch to a model the plan offers
  */
-function resolveTierToModelId(tier: TeamRoleTier, cfg: PluginConfig): string {
+function resolveTierToModelId(tier: TeamRoleTier, cfg: PluginConfig, provider: TeamRoleProvider): string {
   const fromCfg = cfg.routing?.tierModels?.[tier];
   if (typeof fromCfg === 'string' && fromCfg.trim().length > 0) return fromCfg.trim();
+  if (provider === 'copilot') return getEnvTierModels()[tier] ?? COPILOT_TIER_ALIAS[tier];
   return getDefaultTierModels()[tier];
 }
 
 /**
- * Resolve a user-supplied `model` value for a Claude worker.
- * Tier names expand to model IDs; explicit IDs pass through;
+ * Resolve a user-supplied `model` value for a host CLI (Claude or Copilot) worker.
+ * Tier names expand to models; explicit IDs pass through;
  * undefined falls back to the role's default tier.
  */
 function resolveClaudeModel(
   role: CanonicalTeamRole,
   raw: string | undefined,
   cfg: PluginConfig,
+  provider: TeamRoleProvider,
 ): string {
   if (typeof raw === 'string' && raw.trim().length > 0) {
     const value = raw.trim();
-    return isTier(value) ? resolveTierToModelId(value, cfg) : value;
+    return isTier(value) ? resolveTierToModelId(value, cfg, provider) : value;
   }
-  return resolveTierToModelId(ROLE_DEFAULT_TIER[role], cfg);
+  return resolveTierToModelId(ROLE_DEFAULT_TIER[role], cfg, provider);
 }
 
 /**
@@ -193,7 +201,7 @@ export function resolveRoleAssignment(
   // 'copilot' is this fork's host CLI, not an external provider, so it resolves
   // through the host model path alongside 'claude'.
   const model = provider === 'claude' || provider === 'copilot'
-    ? resolveClaudeModel(canonical, spec?.model, cfg)
+    ? resolveClaudeModel(canonical, spec?.model, cfg, provider)
     : resolveExternalModel(provider, spec?.model, cfg);
   const agent: KnownAgentName = spec?.agent ?? ROLE_TO_AGENT[canonical];
   const reasoningEffort = spec?.reasoningEffort;
@@ -235,9 +243,10 @@ export function buildResolvedRoutingSnapshot(
       ? undefined
       : spec?.model;
     // The fallback runs on the host CLI (claude under Claude Code, else copilot).
+    const fallbackProvider = getHostCliType();
     const fallback: RoleAssignment = {
-      provider: getHostCliType(),
-      model: resolveClaudeModel(role, fallbackModelInput, cfg),
+      provider: fallbackProvider,
+      model: resolveClaudeModel(role, fallbackModelInput, cfg, fallbackProvider),
       agent: primary.agent,
       reasoningEffort: spec?.reasoningEffort,
     };

@@ -87,7 +87,7 @@ describe('delegation-enforcer', () => {
             };
             const result = enforceModel(input);
             expect(result.injected).toBe(true);
-            expect(result.modifiedInput.model).toBe('sonnet'); // executor defaults to claude-sonnet-5
+            expect(result.modifiedInput.model).toBe('sonnet'); // executor defaults to claude-sonnet-5-6
             expect(result.originalInput.model).toBeUndefined();
         });
         it('handles agent type without prefix', () => {
@@ -98,7 +98,7 @@ describe('delegation-enforcer', () => {
             };
             const result = enforceModel(input);
             expect(result.injected).toBe(true);
-            expect(result.modifiedInput.model).toBe('sonnet'); // debugger defaults to claude-sonnet-5
+            expect(result.modifiedInput.model).toBe('sonnet'); // debugger defaults to claude-sonnet-5-6
         });
         it('rewrites deprecated aliases to canonical agent names before injecting model', () => {
             const input = {
@@ -300,7 +300,7 @@ describe('delegation-enforcer', () => {
             const resultWithDebug = enforceModel(input);
             expect(resultWithDebug.warning).toBeDefined();
             expect(resultWithDebug.warning).toContain('Auto-injecting model');
-            expect(resultWithDebug.warning).toContain('claude-sonnet-5');
+            expect(resultWithDebug.warning).toContain('claude-sonnet-5-6');
             expect(resultWithDebug.warning).toContain('executor');
         });
         it('does not log warning when OMC_DEBUG is false', () => {

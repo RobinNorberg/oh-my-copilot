@@ -995,7 +995,7 @@ from the config does not remove it from `settings.json`; delete it there. You ca
 still edit the setting by hand:
 
 ```json
-{ "subagents": { "agents": { "oh-my-copilot:executor": { "model": "claude-opus-5.5" } } } }
+{ "subagents": { "agents": { "oh-my-copilot:executor": { "model": "claude-opus-5.6" } } } }
 ```
 
 ### Removed: the safe-command approver

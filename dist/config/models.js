@@ -49,8 +49,8 @@ function isTruthyProviderFlag(value) {
  */
 export const COPILOT_FAMILY_DEFAULTS = {
     HAIKU: 'claude-haiku-4-5',
-    SONNET: 'claude-sonnet-5',
-    OPUS: 'claude-opus-4-8',
+    SONNET: 'claude-sonnet-5-6',
+    OPUS: 'claude-opus-5-6',
     FABLE: 'claude-fable-5',
 };
 /** Canonical tier->model mapping used as built-in defaults */
@@ -164,6 +164,16 @@ export function getDefaultModelMedium() {
 }
 export function getDefaultModelLow() {
     return resolveTierModelFromEnv('LOW') || BUILTIN_TIER_MODEL_DEFAULTS.LOW;
+}
+/** The tier models set by env vars; a tier left to its built-in default is absent. */
+export function getEnvTierModels() {
+    const models = {};
+    for (const tier of ['LOW', 'MEDIUM', 'HIGH']) {
+        const value = resolveTierModelFromEnv(tier);
+        if (value)
+            models[tier] = value;
+    }
+    return models;
 }
 /**
  * Get all default tier models as a record.

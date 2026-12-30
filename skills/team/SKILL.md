@@ -962,7 +962,7 @@ User-friendly aliases normalize via `normalizeDelegationRole()` — e.g. `review
 ### Spec fields (`TeamRoleAssignmentSpec`)
 
 - **provider** — `"claude" | "codex" | "gemini" | "antigravity" | "grok" | "cursor"`. Omitted → defaults to `claude`.
-- **model** — tier name (`"HIGH" | "MEDIUM" | "LOW"`) or an explicit model ID. Tiers resolve through `routing.tierModels`.
+- **model** — tier name (`"HIGH" | "MEDIUM" | "LOW"`) or an explicit model ID. Tiers resolve through `routing.tierModels`; for a Copilot worker, a tier set neither there nor by an env var resolves like its alias (`opus`, `sonnet`, `haiku`) to a model the Copilot plan offers.
 - **agent** — optional Claude agent name (e.g. `"critic"`, `"executor"`). Only honored when the resolved provider is `claude`.
 
 `orchestrator` is pinned to `claude`; only `model` is user-configurable. Any other key on `orchestrator` is rejected by the validator.

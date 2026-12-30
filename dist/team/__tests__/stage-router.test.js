@@ -232,7 +232,7 @@ describe('stage-router resolveRoleAssignment', () => {
             try {
                 expect(resolveRoleAssignment('executor', EMPTY).provider).toBe('copilot');
                 expect(resolveRoleAssignment('orchestrator', EMPTY).provider).toBe('copilot');
-                expect(resolveRoleAssignment('executor', EMPTY).model).toBe(EXPECTED_DEFAULTS.executor.model);
+                expect(resolveRoleAssignment('executor', EMPTY).model).toBe('sonnet');
                 const snap = buildResolvedRoutingSnapshot({ team: { roleRouting: { critic: { provider: 'codex' } } } });
                 expect(snap.executor.primary.provider).toBe('copilot');
                 expect(snap.critic.primary.provider).toBe('codex');
