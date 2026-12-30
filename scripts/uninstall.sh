@@ -43,7 +43,7 @@ echo "  - Hooks (keyword-detector, session-start, persistent-mode, etc.) and hoo
 echo "  - HUD statusline (hud/)"
 echo "  - Version and state files"
 echo "  - OMC hook entries and statusLine in settings.json"
-echo "  - Commands and hooks left by older releases"
+echo "  - Unmodified commands and the hooks left by older releases"
 echo ""
 if [ -t 0 ]; then
     read -p "Continue? (y/N) " -n 1 -r
@@ -92,6 +92,65 @@ is_omc_hud_file() {
   [[ -f "$file" && ! -L "$file" ]] && grep -Fq "$header" "$file"
 }
 
+# The installer rebinds one import of workflow-stage-prompts.mjs (readStandaloneHookLibPayload in src/installer/index.ts),
+# so its installed form is compared with the bundled copy after the same replacement.
+remove_if_rebound_stage_prompts() {
+  local installed="$1" bundled="$2"
+  [[ -f "$bundled" && -f "$installed" && ! -L "$installed" && ! "$bundled" -ef "$installed" ]] || return 0
+  if sed -e 's/\r$//' -e "s|^import { skillSlash } from './skill-slash.mjs';\$|const skillSlash = (name) => \`/\${name}\`;|" "$bundled" | cmp -s - "$installed"; then
+    rm -f "$installed"
+  fi
+}
+
+# Commands older releases installed under generic names. A file is ours only when its text is one that a release shipped:
+# the list holds the first 32 hex digits of the SHA-256 of each shipped text, without CRs and outer whitespace.
+legacy_command_hashes='
+06aa5cce373a83282ab8c6834a5d5f91
+06c3f03a59696fbad5cc34b1759df729
+09c5254a7420060689bf99e12cad6c68
+165d5e158c3af8ea139388a59b7b028d
+1916d9e81ed9bedbae50f9f8c741a005
+19d35edfbd3ef604667ee1df3ab52ec5
+1aa7871ba31c9f7c056b34b4f716a8ce
+1e1470ac8cd79276afeea3c9408fb8de
+2271161fd1c1770e94a73ad57f825d3f
+349999d56e414f82ba0a88fc115a3695
+3aea97913c7893ac564a2e93b7a97cec
+3e821d3ddd16ea371a4c74915ac0d8ca
+40c3c4cc1a6ec2a86eda3493e2d0e291
+499ec3db6d6836bc0d445dc4d1613fc0
+5b801cf0ee3497336d131ae15cd69b2d
+6c13c318287a7a96443ab6bc18e56198
+7009d6b3d8a0abe0cd032570320cef7b
+846ccd8d475371ea32041fc14b5e15e1
+9085befb2ffb1e661df07a84f379932c
+94f27c3eae7f352103aa7313457730da
+b09279e37d572ee171be03bce296a9fd
+b390f1a03da5ba36f0cd8f440fb144f9
+b6f28bcfbe8f014e8d9e57b519caecd3
+bb1632514d5e41a4baac15500b9282e0
+bfb6518eb0f9e653146daf1aeac86541
+c20fc0ee8a34da652934149f3a96cfd9
+c85e8fa2391365acbf5f2260eb34b82b
+d0f5e2ac1f2f9d08e7d85dbe03b5ad52
+d57559a33139f48d14e7eb2275488cde
+f13b3e748c4c21a947ee579116cd534f
+fda5738b8f70c2bfaf3f658b5e29771e
+fdf29716e0847c43be85af86d6223535
+'
+remove_legacy_command() {
+  local file="$1" hash=""
+  [[ -e "$file" || -L "$file" ]] || return 0
+  if [[ -f "$file" && ! -L "$file" ]]; then
+    hash="$(sh "$SCRIPT_DIR/find-node.sh" -p 'require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync(process.argv[1], "utf8").replace(/\r/g, "").trim()).digest("hex").slice(0, 32)' -- "$file" 2>/dev/null)" || hash=""
+  fi
+  if [[ ${#hash} -eq 32 && "$legacy_command_hashes" == *"$hash"* ]]; then
+    rm -f "$file"
+  else
+    echo "  Kept $file (not a file this package installed, or changed since)"
+  fi
+}
+
 echo -e "${BLUE}Removing agents...${NC}"
 if [[ ! -L "$COPILOT_HOME/agents" ]]; then
   for bundled in "$SCRIPT_DIR"/../agents/*.md; do
@@ -103,12 +162,9 @@ fi
 echo -e "${BLUE}Removing commands...${NC}"
 # A linked commands directory may be shared with another config; never delete through it.
 if [[ ! -L "$COPILOT_HOME/commands" ]]; then
-  rm -f "$COPILOT_HOME/commands/coordinator.md"
-  rm -f "$COPILOT_HOME/commands/omc.md"
-  rm -f "$COPILOT_HOME/commands/ultrawork.md"
-  rm -f "$COPILOT_HOME/commands/deepsearch.md"
-  rm -f "$COPILOT_HOME/commands/planner.md"
-  rm -f "$COPILOT_HOME/commands/orchestrator.md"
+  for name in coordinator omc ultrawork deepsearch planner orchestrator; do
+    remove_legacy_command "$COPILOT_HOME/commands/$name.md"
+  done
 fi
 
 # Installation merges into existing directories. Walk only bundled entries, never user links.
@@ -167,6 +223,7 @@ else
     for name in atomic-write.mjs bounded-git-timeout.mjs cache-occupancy.mjs config-dir.mjs model-routing-override-message.mjs precompact-publisher.mjs precompact-restore.mjs skill-entitlements.mjs state-root.mjs stdin.mjs utf8-bom.mjs windows-search.mjs workflow-profile-runtime.mjs workflow-stage-prompts.mjs; do
       remove_if_bundled "$COPILOT_HOME/hooks/lib/$name" "$SCRIPT_DIR/lib/$name"
     done
+    remove_if_rebound_stage_prompts "$COPILOT_HOME/hooks/lib/workflow-stage-prompts.mjs" "$SCRIPT_DIR/lib/workflow-stage-prompts.mjs"
     remove_if_bundled "$COPILOT_HOME/hooks/lib/config-dir.sh" "$SCRIPT_DIR/lib/config-dir.sh"
     if is_state_lock_bridge "$COPILOT_HOME/hooks/lib/state-lock.mjs"; then
       rm -f "$COPILOT_HOME/hooks/lib/state-lock.mjs"

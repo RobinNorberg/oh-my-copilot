@@ -20,6 +20,7 @@ This guide covers migrations from v4.x onward. Find your current version below.
 - [v5.19.5 → v5.19.6: Team Bridge Exports Removed from `oh-my-copilot/team`](#v5195--v5196-team-bridge-exports-removed-from-oh-my-copilotteam)
 - [Unreleased: Deprecated APIs](#unreleased-deprecated-apis)
 - [Unreleased: Colloquial Keyword Triggers Removed](#unreleased-colloquial-keyword-triggers-removed)
+- [Unreleased: Ralph Planning Gate](#unreleased-ralph-planning-gate)
 - [Unreleased: Host Load Gate Threshold Values](#unreleased-host-load-gate-threshold-values)
 - [v5.12.2 → v5.13.0: Chained Stop Continuation on Copilot](#v5122--v5130-chained-stop-continuation-on-copilot)
 - [v5.11.0 → v5.12.0: Merge-readiness MCP Tools Removed](#v5110--v5120-merge-readiness-mcp-tools-removed)
@@ -371,7 +372,15 @@ Under the Copilot CLI host, `omg team` without `--transport` now starts headless
 Behavior change: these phrases no longer start a mode, so prompts that relied on them need the keyword instead.
 
 - `handle it all`, `end to end`, `e2e this` no longer start autopilot. Use `autopilot` or `/autopilot`.
-- `think hard` no longer starts ultrathink. Use `ultrathink`.
+- `think hard` and `think deeply` no longer start ultrathink. Use `ultrathink`, which acts only on Copilot CLI: Claude Code handles the word itself, so the hook adds nothing there.
+
+## Unreleased: Ralph Planning Gate
+
+Behavior change: `ralph` in ordinary prose with a short, unscoped task (15 words or fewer, with no file, symbol, issue number, test command or similar anchor) now starts `ralplan` instead of ralph, and the hook says so.
+
+- **The command is never gated.** A prompt that starts with `/ralph` (or `/oh-my-copilot:ralph`) runs ralph as before. `omg ralph afk`, `omg ralph from-map --launch` and factory chain links use that form.
+- **To bypass the gate in prose**, start the prompt with `force:` or `!` (`force: ralph fix this`, `!ralph fix this`), or name a concrete anchor (`ralph fix the bug in src/auth.ts`).
+- **With `ralplan` disabled** in `keywordDetector.disabled`, the hook holds ralph back with a note; other keywords in the prompt still apply.
 
 ## Unreleased: Rule Glob Brace Alternation
 

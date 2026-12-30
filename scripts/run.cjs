@@ -1041,16 +1041,18 @@ function gitGuardrailsPreCheck() {
   return null;
 }
 
-// DISABLE_OMC=1|true turns off every hook started through run.cjs. Two hooks
-// keep running: git-guardrails has its own switch (OMC_GIT_GUARDRAILS), and the
+// DISABLE_OMC=1|true turns off every hook started through run.cjs, except:
+// git-guardrails, which has its own switch (OMC_GIT_GUARDRAILS); fork: the budget
+// hooks, so a configured budget limit stays in force; and the
 // two hooks that release agent pool reservations still run under DISABLE_OMC
 // while OMC_JEV_POOL=1 (their own skip guards then skip everything but the release).
 // Returns 0 to exit without starting the hook, or null to run it.
 const JEV_POOL_RELEASE_HOOKS = new Set(['subagent-tracker.mjs', 'post-tool-use-failure.mjs']);
+const DISABLE_OMC_EXEMPT_HOOKS = new Set(['git-guardrails.mjs', 'budget-guard.mjs', 'premium-budget.mjs']);
 function disableOmcPreCheck(targetPath, env = process.env) {
   if (env.DISABLE_OMC !== '1' && env.DISABLE_OMC !== 'true') return null;
   const name = basename(targetPath);
-  if (name === 'git-guardrails.mjs') return null;
+  if (DISABLE_OMC_EXEMPT_HOOKS.has(name)) return null;
   if (JEV_POOL_RELEASE_HOOKS.has(name) && String(env.OMC_JEV_POOL ?? '').trim() === '1') return null;
   return 0;
 }

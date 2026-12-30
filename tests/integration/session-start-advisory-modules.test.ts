@@ -116,6 +116,35 @@ describe('stale-run and run-reconciliation advisories used by session-start', ()
     expect(existsSync(restoredPath)).toBe(true);
   }, 15_000);
 
+  it.each([
+    { skip: '', rescans: true },
+    { skip: 'keyword-detector, project-memory-session', rescans: false },
+  ])('rescans project memory unless OMC_SKIP_HOOKS names it: "$skip"', ({ skip, rescans }) => {
+    const dir = fixture();
+    const scripts = join(dir, 'scripts');
+    const home = join(dir, 'home');
+    const marker = join(dir, 'rescanned');
+    mkdirSync(home, { recursive: true });
+    cpSync(fileURLToPath(new URL('../../scripts/', import.meta.url)), scripts, { recursive: true });
+    writeFileSync(join(scripts, 'project-memory-session.mjs'), `
+      import { writeFileSync } from 'node:fs';
+      export async function rescanProjectMemory() { writeFileSync(${JSON.stringify(marker)}, ''); }
+    `);
+    const result = spawnSync(process.execPath, [join(scripts, 'session-start.mjs')], {
+      cwd: dir,
+      input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'memory-skip', cwd: dir }),
+      encoding: 'utf8',
+      timeout: 10_000,
+      env: {
+        PATH: process.env.PATH, HOME: home, USERPROFILE: home, COPILOT_HOME: join(home, '.copilot'),
+        XDG_CONFIG_HOME: join(home, '.config'), OMC_DISABLE_MULTIREPO: '1', OMC_NOTIFY: '0',
+        OMC_HOOK_BACKGROUND_CHILD: '1', OMC_SKIP_HOOKS: skip,
+      },
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(marker)).toBe(rescans);
+  }, 15_000);
+
   it.each(['startup', 'compact'])('budgets stale runs outside a repository on %s', (source) => {
     const dir = mkdtempSync(join(tmpdir(), 'omc-session-start-no-workspace-'));
     fixtures.push(dir);

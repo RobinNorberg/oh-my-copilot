@@ -307,46 +307,37 @@ const TEAM_ACTIVE_PHASES = new Set([
 
 /**
  * Get hard max iterations for persistent modes.
- * Mirrors src/lib/security-config.ts getSecurityConfig(): default 500;
- * OMC_SECURITY=strict caps at 200 and a config value may only tighten it.
+ * Mirrors src/lib/security-config.ts getSecurityConfig(): the user config sets
+ * the cap (default 500), the project config can only lower it (0 = unlimited,
+ * so any positive project cap lowers it), and OMC_SECURITY=strict caps at 200.
  * Returns 0 for unlimited (only reachable outside strict mode).
  */
 function getHardMaxIterations() {
-  const raw = readSecurityConfigValue("hardMaxIterations");
-  // Mirror sanitizeSecurityOverrides(): only non-negative integers are honored.
-  const configValue = typeof raw === "number" && Number.isInteger(raw) && raw >= 0 ? raw : undefined;
-  if (process.env.OMC_SECURITY === "strict") {
-    return Math.min(200, typeof configValue === "number" && configValue > 0 ? configValue : 200);
-  }
-  return typeof configValue === "number" ? configValue : 500;
-}
-
-/**
- * Read a single value from the security section of omc config files.
- * Mirrors src/lib/security-config.ts loadSecurityFromConfigFiles(): the first
- * config file with a security section wins.
- */
-function readSecurityConfigValue(key) {
   // Mirrors src/config/project-config-path.ts:resolveProjectConfigPath:
   // canonical .copilot/omg.jsonc wins, legacy .copilot/omc.jsonc is the fallback.
   const canonicalProject = join(process.cwd(), ".copilot", "omg.jsonc");
   const legacyProject = join(process.cwd(), ".copilot", "omc.jsonc");
-  const paths = [
-    existsSync(canonicalProject) ? canonicalProject : legacyProject,
-    join(getOmcUserConfigDir(), "claude-omc", "config.jsonc"),
-  ];
-  for (const p of paths) {
-    try {
-      if (!existsSync(p)) continue;
-      const parsed = JSON.parse(stripJsoncComments(readFileSync(p, "utf-8")));
-      if (parsed?.security && typeof parsed.security === "object" && !Array.isArray(parsed.security)) {
-        return parsed.security[key];
-      }
-    } catch {
-      // ignore
-    }
+  const projectCap = readHardMaxIterations(existsSync(canonicalProject) ? canonicalProject : legacyProject);
+  let cap = readHardMaxIterations(join(getOmcUserConfigDir(), "claude-omc", "config.jsonc")) ?? 500;
+  if (projectCap > 0 && (cap === 0 || projectCap < cap)) cap = projectCap;
+  if (process.env.OMC_SECURITY === "strict") return cap > 0 ? Math.min(200, cap) : 200;
+  return cap;
+}
+
+/**
+ * Read security.hardMaxIterations from one omc config file. Mirrors
+ * sanitizeSecurityOverrides(): only non-negative integers are honored.
+ */
+function readHardMaxIterations(configPath) {
+  try {
+    if (!existsSync(configPath)) return undefined;
+    const security = JSON.parse(stripJsoncComments(readFileSync(configPath, "utf-8")))?.security;
+    if (!security || typeof security !== "object" || Array.isArray(security)) return undefined;
+    const value = security.hardMaxIterations;
+    return Number.isInteger(value) && value >= 0 ? value : undefined;
+  } catch {
+    return undefined;
   }
-  return undefined;
 }
 
 // Inlined so the standalone hook stays build-independent

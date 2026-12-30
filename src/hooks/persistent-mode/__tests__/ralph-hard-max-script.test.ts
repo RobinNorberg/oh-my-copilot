@@ -4,12 +4,13 @@
  * the same ralph hard max as src/lib/security-config.ts.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { spawnSync } from 'child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { provisionStandaloneStateLockBridge } from '../../../installer/index.js';
+import { clearSecurityConfigCache, getSecurityConfig } from '../../../lib/security-config.js';
 
 const REPO_ROOT = join(__dirname, '../../../..');
 const SCRIPT_HOOK_PATH = join(REPO_ROOT, 'scripts', 'persistent-mode.mjs');
@@ -102,6 +103,8 @@ function runStopHook(hookPath: string, scenario: Scenario) {
   });
 
   return {
+    repo,
+    xdg,
     output: JSON.parse(result.stdout.trim()) as { decision?: string; reason?: string },
     state: JSON.parse(readFileSync(statePath, 'utf-8')) as { active: boolean; max_iterations: number },
   };
@@ -120,6 +123,50 @@ describe.each([
   ['scripts/persistent-mode.mjs', () => SCRIPT_HOOK_PATH],
   ['templates/hooks/persistent-mode.mjs (installed layout)', () => templateHookPath],
 ])('ralph hard max in %s', (_name, hookPath) => {
+  describe('matches getSecurityConfig()', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+      clearSecurityConfigCache();
+    });
+
+    const cases = [undefined, 0, 20, 1000].flatMap(user =>
+      [undefined, 0, 10, 700].flatMap(project => [false, true].map(strict => ({ user, project, strict }))));
+    it.each(cases)('user $user, project $project, strict $strict', ({ user, project, strict }) => {
+      const security = (value: number | undefined) =>
+        value === undefined ? undefined : JSON.stringify({ security: { hardMaxIterations: value } });
+      const { output, repo, xdg } = runStopHook(hookPath(), {
+        iteration: 5000,
+        maxIterations: 5000,
+        strict,
+        userConfig: security(user),
+        projectCanonicalConfig: security(project),
+      });
+
+      vi.stubEnv('XDG_CONFIG_HOME', xdg);
+      vi.stubEnv('APPDATA', xdg);
+      vi.stubEnv('OMC_SECURITY', strict ? 'strict' : '');
+      vi.spyOn(process, 'cwd').mockReturnValue(repo);
+      clearSecurityConfigCache();
+      const cap = getSecurityConfig().hardMaxIterations;
+
+      expect(output.reason).toContain(cap === 0 ? 'EXTENDED' : `(${cap})`);
+      if (cap === 0) expect(output.reason).not.toContain('HARD LIMIT');
+    });
+
+    it('does not let a project value of 0 lift a user cap of 20', () => {
+      const { output, state } = runStopHook(hookPath(), {
+        iteration: 20,
+        maxIterations: 100,
+        userConfig: JSON.stringify({ security: { hardMaxIterations: 20 } }),
+        projectCanonicalConfig: JSON.stringify({ security: { hardMaxIterations: 0 } }),
+      });
+      expect(output.reason).toContain('HARD LIMIT');
+      expect(output.reason).toContain('(20)');
+      expect(state.active).toBe(false);
+    });
+  });
+
   it('stops at the strict hard max even when max_iterations is higher', () => {
     const { output, state } = runStopHook(hookPath(), { iteration: 200, maxIterations: 1000, strict: true });
     expect(output.reason).toContain('HARD LIMIT');

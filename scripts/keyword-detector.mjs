@@ -215,12 +215,15 @@ function isExplicitRalplanSlashInvocation(prompt) {
 }
 
 function isExplicitRalphSlashInvocation(prompt) {
-  return /^\s*\/(?:oh-my-copilot:)?ralph(?:\s|$|:)/i.test(prompt);
+  return /^\s*\/(?:omc:|omg:|oh-my-copilot:)?ralph(?:\s|$|:)/i.test(prompt);
 }
 
 // RALPLAN gate for `ralph` (issue #997). Mirrors applyRalplanGate and
 // isUnderspecifiedForExecution in src/hooks/keyword-detector/index.ts, and the
 // message in src/hooks/bridge.ts; the TypeScript copies are the reference.
+// fork: a prompt that starts with the ralph slash command is never gated. The user
+// chose the mode, and headless launchers (omg ralph afk, ralph from-map --launch,
+// chain links) send that form with nobody there to approve a plan.
 const RALPH_GATE_BYPASS_PREFIXES = ['force:', '!'];
 const RALPH_GATE_WELL_SPECIFIED_SIGNALS = [
   /\b[\w/.-]+\.(?:ts|js|py|go|rs|java|tsx|jsx|vue|svelte|rb|c|cpp|h|css|scss|html|json|yaml|yml|toml)\b/,
@@ -267,16 +270,20 @@ function isUnderspecifiedForRalphGate(text) {
 }
 
 // Only ralph triggers this gate, but no execution mode may survive the redirect.
-function applyRalphRalplanGate(matches, text, disabledKeywords) {
+function applyRalphRalplanGate(matches, prompt, disabledKeywords) {
+  if (isExplicitRalphSlashInvocation(prompt)) return null;
   if (!matches.some(m => m.name === 'ralph')) return null;
   if (matches.some(m => m.name === 'cancel' || m.name === 'ralplan')) return null;
-  if (!isUnderspecifiedForRalphGate(text)) return null;
-  // Without planning, defer editing workflows too rather than executing them directly.
-  if (disabledKeywords.has('ralplan')) {
-    return { matches: [], note: '[RALPLAN GATE] Planning is disabled. Add a concrete file, issue, or symbol to scope the task.' };
-  }
+  if (!isUnderspecifiedForRalphGate(removeCodeBlocksForRalphGate(prompt))) return null;
   const gated = matches.filter(m => EXECUTION_GATE_KEYWORDS.has(m.name)).map(m => m.name);
   const kept = matches.filter(m => !EXECUTION_GATE_KEYWORDS.has(m.name));
+  // Without planning, the execution modes are held back; the other matched keywords still apply.
+  if (disabledKeywords.has('ralplan')) {
+    return {
+      matches: kept,
+      note: `[RALPLAN GATE] ${gated.join(', ')} not started: planning is disabled. Add a concrete file, issue, or symbol to scope the task, or start the prompt with the /ralph command.`,
+    };
+  }
   return { matches: [{ name: 'ralplan', args: '' }, ...kept], note: ralphGateNote(gated) };
 }
 
@@ -2522,7 +2529,7 @@ async function main() {
     // RALPLAN gate (issue #997), applied before task-size suppression as in the TypeScript
     // bridge: an underspecified ralph prompt is redirected to ralplan, and the heavy-mode
     // suppression below is skipped because the task is planned, not executed.
-    const ralphGated = applyRalphRalplanGate(resolved, removeCodeBlocksForRalphGate(prompt), disabledKeywords);
+    const ralphGated = applyRalphRalplanGate(resolved, prompt, disabledKeywords);
     if (ralphGated) {
       resolved = ralphGated.matches;
       taskSizeNotes.push(`${ralphGated.note}\n\n`);

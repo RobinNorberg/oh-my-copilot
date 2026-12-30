@@ -7,8 +7,12 @@ process.once('message', async ({ step, options, deadline }) => {
   try {
     if (step === 'rescan') {
       // Saves the memory; the parent reads the saved memory after this step settles, whatever its outcome.
-      const { rescanProjectMemory } = await import('../project-memory-session.mjs');
-      await rescanProjectMemory(options.sessionId, options.directory, deadline);
+      // The step keeps the skip token of the hook it replaces.
+      const skipHooks = (process.env.OMC_SKIP_HOOKS || '').split(',').map((hook) => hook.trim());
+      if (!skipHooks.includes('project-memory-session')) {
+        const { rescanProjectMemory } = await import('../project-memory-session.mjs');
+        await rescanProjectMemory(options.sessionId, options.directory, deadline);
+      }
     } else if (step === 'wiki') {
       const { wikiIndexContext } = await import('../wiki-session-start.mjs');
       result = await wikiIndexContext(options.data);

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { ralphAfkArgv } from '../cli/commands/ralph.js';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -1915,7 +1916,7 @@ describe('keyword-detector script: ralph RALPLAN gate (issue #997)', () => {
   });
 
   it('redirects mixed execution commands to ralplan alone', () => {
-    const { context, ralphState } = detectInFreshRepo('/ralph /autopilot fix this', 'session-ralph-gate-mixed');
+    const { context, ralphState } = detectInFreshRepo('ralph: /autopilot fix this', 'session-ralph-gate-mixed');
 
     expect(context).toContain('[MAGIC KEYWORD: RALPLAN]');
     expect(context).toContain('[RALPLAN GATE] Redirecting ralph, autopilot → ralplan for scoping.');
@@ -1923,16 +1924,42 @@ describe('keyword-detector script: ralph RALPLAN gate (issue #997)', () => {
   });
 
   it('plans before invoking the retained cleanup workflow', () => {
-    const { context } = detectInFreshRepo('/ralph cleanup the unused code', 'session-gate-cleanup');
+    const { context } = detectInFreshRepo('ralph: cleanup the unused code', 'session-gate-cleanup');
     expect(context).toContain('[MAGIC KEYWORDS DETECTED: RALPLAN, AI-SLOP-CLEANER]');
   });
 
-  it.each(['ralph fix this', '/ralph cleanup the unused code'])('respects disabled ralplan without executing %s', (prompt) => {
+  it.each([
+    ['ralph fix this', []],
+    ['ralph: tdd fix this', ['<tdd-mode>']],
+    ['ralph: cleanup the unused code', ['[MAGIC KEYWORD: AI-SLOP-CLEANER]']],
+  ])('with ralplan disabled holds ralph back but keeps the other keywords: %s', (prompt, kept) => {
     const result = detectInFreshRepo(prompt, 'session-gate-disabled', ['ralplan']);
-    expect(result.context).not.toContain('MAGIC KEYWORD');
+    expect(result.context).toContain('[RALPLAN GATE] ralph not started: planning is disabled.');
+    for (const marker of kept) expect(result.context).toContain(marker);
+    expect(result.context).not.toMatch(/MAGIC KEYWORDS?[^\]]*RAL/);
     expect(result.context).not.toContain('Redirecting');
     expect(result.ralphState).toBe(false);
     expect(result.ralplanState).toBe(false);
+  });
+
+  // Headless launchers send these with nobody there to approve a plan.
+  it.each([
+    ['omg ralph afk', () => ralphAfkArgv('increase test coverage on the CLI helpers', ['npm test']).find((arg) => arg.startsWith('/ralph '))!],
+    ['omg ralph from-map --launch', () => ralphAfkArgv('implement every story in the seeded prd.json').find((arg) => arg.startsWith('/ralph '))!],
+    ['custom chain link', () => '/ralph 继续 implement 环；交接上下文：handoff.json'],
+    ['custom chain link, plugin prefix', () => '/oh-my-copilot:ralph 继续 implement 环；交接上下文：handoff'],
+    ['omc: prefix', () => '/omc:ralph fix this'],
+    ['omg: prefix', () => '/omg:ralph fix this'],
+    ['bare command', () => '/ralph fix this'],
+  ])('never gates an explicit ralph command: %s', (_name, buildPrompt) => {
+    const prompt = buildPrompt();
+    for (const disabled of [[], ['ralplan']]) {
+      const { context, ralphState, ralplanState } = detectInFreshRepo(prompt, 'session-ralph-gate-slash', disabled);
+      expect(context).not.toContain('RALPLAN');
+      expect(context).toMatch(/\[MAGIC KEYWORD(?:S DETECTED)?: RALPH\b/);
+      expect(ralphState).toBe(true);
+      expect(ralplanState).toBe(false);
+    }
   });
 
   it('keeps ralph for a well-specified ralph: prompt', () => {
@@ -2019,20 +2046,19 @@ describe('Magic Keywords table in docs/REFERENCE.md', () => {
 
   it('lists exactly the phrases the cases cover, marking the plugin-only ones', () => {
     expect(magicKeywordRowsOf(reference)).toEqual(
-      MAGIC_KEYWORD_CASES.map(([phrase, pluginOnly]) => ({ phrase, pluginOnly })),
+      // fork: ultrathink acts on the Copilot host only; its own tests are above.
+      [...MAGIC_KEYWORD_CASES.map(([phrase, pluginOnly]) => ({ phrase, pluginOnly })), { phrase: 'ultrathink', pluginOnly: false }],
     );
   });
 
   it('keeps the trigger words listed in docs/CLAUDE.md inside the table', () => {
     const line = claudeMd.split('\n').find((text) => text.startsWith('Keyword triggers:')) ?? '';
     // The reference includes argument notation; CLAUDE.md quotes only the trigger.
-    // docs/CLAUDE.md keeps ultrathink until the coordinated bridge refresh; #5430 removed it from the reference and detector.
-    const removedFromDetector = new Set(['ultrathink']);
     const phrases = magicKeywordRowsOf(reference).map(({ phrase }) => phrase.replace(/ <command>$|: <task>$/, ''));
     const quoted = [...line.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
     expect(quoted.length).toBeGreaterThan(0);
     for (const trigger of quoted) {
-      if (!removedFromDetector.has(trigger)) expect(phrases).toContain(trigger);
+      expect(phrases).toContain(trigger);
     }
   });
 

@@ -1138,7 +1138,8 @@ describe('atomicReplaceUserFileSync', () => {
     atomicReplaceUserFileSync(filePath, 'new\n', expected);
 
     expect(readFileSync(filePath, 'utf8')).toBe('new\n');
-    expect(statSync(filePath).mode & 0o777).toBe(0o644);
+    // Windows has no POSIX modes: a writable file always reads as 0o666.
+    expect(statSync(filePath).mode & 0o777).toBe(process.platform === 'win32' ? 0o666 : 0o644);
     expect(leftovers(directory)).toEqual([]);
   });
 
@@ -1269,7 +1270,7 @@ describe('atomicReplaceUserFileSync', () => {
     expect(leftovers(directory)).toEqual([]);
   });
 
-  it('does not fall back outside Windows: a refused rename throws and leaves the file unchanged', () => {
+  it.skipIf(process.platform === 'win32')('does not fall back outside Windows: a refused rename throws and leaves the file unchanged', () => {
     const directory = makeDirectory('no-fallback');
     const filePath = join(directory, 'a.ts');
     writeFileSync(filePath, 'old\n');
