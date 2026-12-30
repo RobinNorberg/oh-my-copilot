@@ -26,6 +26,7 @@ import { parseJsonc } from "../utils/jsonc.js";
 import { resolveProjectConfigPath } from "./project-config-path.js";
 import {
   getDefaultTierModels,
+  getEnvTierModels,
   BUILTIN_EXTERNAL_MODEL_DEFAULTS,
   shouldAutoForceInherit,
 } from "./models.js";
@@ -103,7 +104,8 @@ export function buildDefaultConfig(): PluginConfig {
       forceInherit: false,
       escalationEnabled: true,
       maxEscalations: 2,
-      tierModels: { ...defaultTierModels },
+      // Built-in defaults are left out, so a tier set here is one the user chose.
+      tierModels: getEnvTierModels(),
       agentOverrides: {
         architect: {
           tier: "HIGH",

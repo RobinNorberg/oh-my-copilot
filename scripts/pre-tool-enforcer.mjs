@@ -222,8 +222,8 @@ const TIER_TO_DEFAULT_ENV_KEYS_FOR_APPLIED_LOG = {
 // Built-in tier-to-model defaults, matching src/config/models.ts BUILTIN_TIER_MODEL_DEFAULTS
 const BUILTIN_TIER_MODEL_DEFAULTS = {
   haiku:  'claude-haiku-4-5',
-  sonnet: 'claude-sonnet-5',
-  opus:   'claude-opus-4-8',
+  sonnet: 'claude-sonnet-5-6',
+  opus:   'claude-opus-5-6',
   fable:  'claude-fable-5',
 };
 // The cloud family of a provider-specific model ID: 'vertex' for vertex_ai/..., 'bedrock' for the

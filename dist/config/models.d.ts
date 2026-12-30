@@ -20,6 +20,8 @@ export declare function hasTierModelEnvOverrides(): boolean;
 export declare function getDefaultModelHigh(): string;
 export declare function getDefaultModelMedium(): string;
 export declare function getDefaultModelLow(): string;
+/** The tier models set by env vars; a tier left to its built-in default is absent. */
+export declare function getEnvTierModels(): Partial<Record<ModelTier, string>>;
 /**
  * Get all default tier models as a record.
  * Each call reads current env vars, so changes are reflected immediately.

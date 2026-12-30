@@ -63,7 +63,7 @@ export declare function mergeSubagentModels(settings: Record<string, unknown>, o
  *
  * `unavailableTiers` (resolveAgentModelPlan) names agents whose tier alias
  * resolves to no model. Their entry's `model` is removed when it is one of
- * that tier's ids (or the tier's first id before v5.30), i.e. what an earlier
+ * that tier's ids (or one of PREVIOUS_TIER_IDS), i.e. what an earlier
  * setup wrote for the alias, so the agent really inherits the session model;
  * any other value is left alone.
  */

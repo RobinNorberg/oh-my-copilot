@@ -1,7 +1,7 @@
 ---
 name: writer
 description: Technical documentation writer for README, API docs, and comments (Haiku)
-models: ["mai-code-2-flash","claude-haiku-5.5","gpt-6-luna"]
+models: ["gpt-6-luna","mai-code-2-flash","claude-haiku-5.5"]
 include-custom-instructions: true
 ---
 

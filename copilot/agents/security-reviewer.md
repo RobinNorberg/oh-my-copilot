@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: Security vulnerability detection specialist (OWASP Top 10, secrets, unsafe patterns)
-models: ["mai-code-2","claude-sonnet-5.5","mai-code-2-flash"]
+models: ["claude-sonnet-5.6","mai-code-2","mai-code-2-flash","gpt-6.1-terra"]
 tools: ["view","rg","grep","glob","bash","powershell","read_bash","read_powershell","web_fetch","task","list_agents","read_agent","skill","ask_user","update_todo","t/*"]
 include-custom-instructions: true
 ---

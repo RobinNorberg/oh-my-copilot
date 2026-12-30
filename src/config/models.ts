@@ -56,8 +56,8 @@ function isTruthyProviderFlag(value: string | undefined): boolean {
  */
 export const COPILOT_FAMILY_DEFAULTS: Record<ClaudeModelFamily, string> = {
   HAIKU: 'claude-haiku-4-5',
-  SONNET: 'claude-sonnet-5',
-  OPUS: 'claude-opus-4-8',
+  SONNET: 'claude-sonnet-5-6',
+  OPUS: 'claude-opus-5-6',
   FABLE: 'claude-fable-5',
 };
 
@@ -193,6 +193,16 @@ export function getDefaultModelMedium(): string {
 
 export function getDefaultModelLow(): string {
   return resolveTierModelFromEnv('LOW') || BUILTIN_TIER_MODEL_DEFAULTS.LOW;
+}
+
+/** The tier models set by env vars; a tier left to its built-in default is absent. */
+export function getEnvTierModels(): Partial<Record<ModelTier, string>> {
+  const models: Partial<Record<ModelTier, string>> = {};
+  for (const tier of ['LOW', 'MEDIUM', 'HIGH'] as const) {
+    const value = resolveTierModelFromEnv(tier);
+    if (value) models[tier] = value;
+  }
+  return models;
 }
 
 /**
