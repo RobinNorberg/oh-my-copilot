@@ -306,6 +306,8 @@ const ANTI_SLOP_SMELL_PATTERN = /\b(slop|duplicate(?:d|s)?|duplication|dead\s+co
 // "duplicate execution" in one place and "simplify the architecture" far later.
 // Explicit "ai-slop"/"deslop" still goes through the informational-mention filter.
 function isAntiSlopCleanupRequest(text) {
+  // A switched-off flag such as --no-deslop (omg ralph afk passes it) asks for no cleanup.
+  text = text.replace(/(?<![\w-])--no-[\w-]+/g, ' ');
   if (hasActionableKeyword(text, ANTI_SLOP_EXPLICIT_PATTERN)) return true;
   return text.split(/[.!?;\n]+/).some((sentence) =>
     ANTI_SLOP_ACTION_PATTERN.test(sentence) && ANTI_SLOP_SMELL_PATTERN.test(sentence));

@@ -1981,6 +1981,35 @@ describe('keyword-detector script: ralph RALPLAN gate (issue #997)', () => {
     }
   });
 
+  it('activates only ralph for the omg ralph afk prompt, whose --no-deslop is no cleanup request', () => {
+    const prompt = ralphAfkArgv('increase test coverage on the CLI helpers', ['npm test']).find((arg) => arg.startsWith('/ralph '))!;
+    expect(prompt).toContain('--no-deslop');
+    for (const detectorPath of [SCRIPT_PATH, TEMPLATE_PATH]) {
+      const cwd = mkdtempSync(join(tmpdir(), 'keyword-detector-no-deslop-'));
+      try {
+        execFileSync('git', ['init', '--quiet'], { cwd, stdio: 'pipe' });
+        const context = runKeywordDetector(prompt, cwd, 'session-no-deslop', {}, detectorPath).hookSpecificOutput?.additionalContext ?? '';
+        expect(context.match(/\[MAGIC KEYWORDS?[^\]]*\]/g)).toEqual(['[MAGIC KEYWORD: RALPH]']);
+        expect(context).not.toMatch(/ai-slop-cleaner/i);
+      } finally {
+        rmSync(cwd, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it.each<[string, boolean]>([
+    ['improve src/app.ts --no-deslop', false],
+    ['clean up src/app.ts --no-ai-slop', false],
+    ['deslop src/app.ts', true],
+    ['deslop src/app.ts --no-verify', true],
+    ['deslop src/app.ts --no-deslop-report', true],
+  ])('reads only the text outside --no-* flags as a cleanup request: %s (expected %s)', (prompt, expected) => {
+    for (const detectorPath of [SCRIPT_PATH, TEMPLATE_PATH]) {
+      const context = runKeywordDetector(prompt, process.cwd(), 'session-no-flag', {}, detectorPath).hookSpecificOutput?.additionalContext ?? '';
+      expect(/ai-slop-cleaner/i.test(context)).toBe(expected);
+    }
+  });
+
   it('keeps ralph for a well-specified ralph: prompt', () => {
     const { context, ralphState } = detectInFreshRepo('ralph: fix the bug in src/auth.ts', 'session-ralph-gate-off');
 
