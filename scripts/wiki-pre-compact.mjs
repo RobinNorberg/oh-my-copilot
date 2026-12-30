@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// No hook runs this script: Claude Code discards a PreCompact systemMessage, and
-// session-start.mjs adds the wiki index again on every source, "compact" included
-// (upstream #5528). It stays, as upstream keeps it, for direct callers.
+// No hook runs this script: both hosts discard a PreCompact systemMessage. On Claude Code
+// session-start.mjs adds the wiki index again after a compaction (upstream #5528);
+// Copilot has no "compact" SessionStart source, so nothing adds it again there.
+// It stays, as upstream keeps it, for direct callers.
 import { readStdin } from './lib/stdin.mjs';
 import { loadContextText } from './lib/context-text-loader.mjs';
 

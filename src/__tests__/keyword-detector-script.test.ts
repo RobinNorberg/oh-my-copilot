@@ -1969,8 +1969,11 @@ describe('keyword-detector script: ralph RALPLAN gate (issue #997)', () => {
     ['custom chain link, plugin prefix', () => '/oh-my-copilot:ralph 继续 implement 环；交接上下文：handoff'],
     ['omc: prefix', () => '/omc:ralph fix this'],
     ['omg: prefix', () => '/omg:ralph fix this'],
+    ['oh-my-claudecode: prefix', () => '/oh-my-claudecode:ralph fix this'],
     ['bare command', () => '/ralph fix this'],
-  ])('never gates an explicit ralph command: %s', (_name, buildPrompt) => {
+    ['another command that names ralph', () => '/team ralph fix the tests'],
+    ['a command whose name starts with ralph', () => '/ralph-experiment make it fast'],
+  ])('never gates a prompt that starts with a slash command: %s', (_name, buildPrompt) => {
     const prompt = buildPrompt();
     for (const disabled of [[], ['ralplan']]) {
       const { context, ralphState, ralplanState } = detectInFreshRepo(prompt, 'session-ralph-gate-slash', disabled);

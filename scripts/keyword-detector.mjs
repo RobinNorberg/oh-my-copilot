@@ -221,11 +221,11 @@ function isExplicitRalphSlashInvocation(prompt) {
 // RALPLAN gate for `ralph` (issue #997). Mirrors applyRalplanGate and
 // isUnderspecifiedForExecution in src/hooks/keyword-detector/index.ts, and the
 // message in src/hooks/bridge.ts; the TypeScript copies are the reference.
-// fork: a prompt that starts with the ralph slash command is never gated. The user
-// chose the mode, and headless launchers (omg ralph afk, ralph from-map --launch,
-// chain links) send that form with nobody there to approve a plan. The omc: and omg:
-// aliases count here only; the task-size rules do not know them.
-const RALPH_GATE_SLASH = /^\s*\/(?:omc:|omg:|oh-my-copilot:)?ralph(?:\s|$|:)/i;
+// fork: a prompt that starts with a slash command is never gated. The user chose the
+// command, and headless launchers (omg ralph afk, ralph from-map --launch,
+// chain links) send /ralph with nobody there to approve a plan. The colon admits every
+// plugin prefix (/oh-my-claudecode:ralph); the task-size rules have their own list.
+const RALPH_GATE_SLASH = /^\s*\/[a-z][\w-]*(?=\s|$|:)/i;
 const RALPH_GATE_BYPASS_PREFIXES = ['force:', '!'];
 const RALPH_GATE_WELL_SPECIFIED_SIGNALS = [
   /\b[\w/.-]+\.(?:ts|js|py|go|rs|java|tsx|jsx|vue|svelte|rb|c|cpp|h|css|scss|html|json|yaml|yml|toml)\b/,

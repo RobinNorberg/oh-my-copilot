@@ -496,7 +496,7 @@ Fires immediately before context compaction.
 |--------|------|---------|
 | `pre-compact.mjs` | Preserves state before compaction | 10s |
 
-On Copilot CLI the PreCompact output is discarded ("notification only"); only the hooks' file side effects run. `/compact` on a resumed headless session fires it without a user prompt; the compaction summary still bills AI Credits (live 1.0.91). Saves important state and memory before compaction runs because the context window is full. The checkpoint captures active mode states, TODO counts, and durable plan anchors (PRD/boulder references). After compaction, the `SessionStart` hook (`source: "compact"`) restores the newest matching checkpoint into context so OMC-owned plan detail survives compaction (issue #3730).
+On Copilot CLI the PreCompact output is discarded ("notification only"); only the hooks' file side effects run. `/compact` on a resumed headless session fires it without a user prompt; the compaction summary still bills AI Credits (live 1.0.91). Saves important state and memory before compaction runs because the context window is full. The checkpoint captures active mode states, TODO counts, and durable plan anchors (PRD/boulder references). After compaction, on Claude Code only, the `SessionStart` hook (`source: "compact"`) restores the newest matching checkpoint into context so OMC-owned plan detail survives compaction (issue #3730), and adds the project memory summary and the wiki index again. Copilot has no `compact` source for `SessionStart`, so nothing is restored there.
 
 ### Stop
 
