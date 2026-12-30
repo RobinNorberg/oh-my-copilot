@@ -301,10 +301,10 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it('prunes default installer commands and redirected legacy hooks, not longer filenames', () => {
-      config = join(home, '.claude');
+      config = join(home, '.copilot');
       mkdirSync(config);
       const file = join(config, 'settings.json');
-      const root = '${COPILOT_HOME:-$HOME/.claude}';
+      const root = '${COPILOT_HOME:-$HOME/.copilot}';
       const custom = { type: 'command', command: `bash ${root}/hooks/keyword-detector.sh.local>/dev/null` };
       writeFileSync(file, JSON.stringify({
         statusLine: { type: 'command', command: `sh ${root}/hud/omg-hud-cache.sh ${root}/hud/omg-hud.mjs` },
@@ -319,7 +319,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it('keeps a user HUD entrypoint and the status line that runs it, removes the installer cache launcher', () => {
-      config = join(home, '.claude');
+      config = join(home, '.copilot');
       mkdirSync(join(config, 'hud'), { recursive: true });
       const userHud = join(config, 'hud/omg-hud.mjs');
       const cache = join(config, 'hud/omg-hud-cache.sh');
@@ -335,7 +335,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it('keeps the status line of a user renderer behind a linked hud directory', () => {
-      config = join(home, '.claude');
+      config = join(home, '.copilot');
       mkdirSync(config);
       const shared = join(home, 'shared');
       mkdirSync(shared);
@@ -362,7 +362,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it('keeps direct COPILOT_HOME hook references when the variable is unset', () => {
-      config = join(home, '.claude');
+      config = join(home, '.copilot');
       mkdirSync(config);
       const file = join(config, 'settings.json');
       const settings = { hooks: { UserPromptSubmit: [{ hooks: [
@@ -393,7 +393,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
       })).toBe('custom\n');
     });
 
-    const omc = { type: 'command', command: 'node "~/.claude/hooks/session-end.mjs"' };
+    const omc = { type: 'command', command: 'node "~/.copilot/hooks/session-end.mjs"' };
     const custom = { type: 'command', command: 'node hooks/session-end.mjs.custom' };
     const prompt = { type: 'prompt', prompt: 'Check output' };
     const statusLine = { type: 'command', command: 'node custom.js' };
@@ -471,7 +471,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it('preserves default tilde hooks and HUD when uninstalling a custom config', () => {
-      const settings = { statusLine: 'node ~/.claude/hud/omg-hud.mjs', hooks: { SessionEnd: [{ hooks: [omc] }] } };
+      const settings = { statusLine: 'node ~/.copilot/hud/omg-hud.mjs', hooks: { SessionEnd: [{ hooks: [omc] }] } };
       const file = join(config, 'settings.json');
       writeFileSync(file, JSON.stringify(settings));
       uninstall();
@@ -493,12 +493,12 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it.each([true, false])('matches legacy HOME paths only for the default config (default: %s)', (isDefault) => {
-      if (isDefault) config = join(home, '.claude');
+      if (isDefault) config = join(home, '.copilot');
       mkdirSync(join(config, 'hooks'), { recursive: true });
       const script = join(config, 'hooks/keyword-detector.sh');
       writeFileSync(script, 'legacy');
       const hooks = ['$HOME', '${HOME}'].map(root => ({
-        type: 'command', command: `bash "${root}/.claude/hooks/keyword-detector.sh"`,
+        type: 'command', command: `bash "${root}/.copilot/hooks/keyword-detector.sh"`,
       }));
       const settings = { hooks: { UserPromptSubmit: [{ hooks }] } };
       const file = join(config, 'settings.json');
@@ -509,7 +509,7 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it('keeps custom hooks, prompts, matchers and status while pruning empty groups and events', () => {
-      config = join(home, '.claude');
+      config = join(home, '.copilot');
       mkdirSync(config);
       const file = join(config, 'settings.json');
       const settings = { statusLine, hooks: {
@@ -525,11 +525,11 @@ describe.skipIf(process.platform !== 'linux')('scripts/uninstall.sh', () => {
     });
 
     it('removes the HUD status and last hook event without disturbing other settings', () => {
-      config = join(home, '.claude');
+      config = join(home, '.copilot');
       mkdirSync(config);
       const file = join(config, 'settings.json');
       writeFileSync(file, JSON.stringify({
-        statusLine: { type: 'command', command: 'node ~/.claude/hud/omg-hud.mjs' },
+        statusLine: { type: 'command', command: 'node ~/.copilot/hud/omg-hud.mjs' },
         hooks: { SessionEnd: [{ hooks: [omc] }] }, theme: 'dark',
       }));
       uninstall();
