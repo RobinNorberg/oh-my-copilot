@@ -4,7 +4,7 @@
  * PostToolUse Hook: Rules and directory context (issue #2577 bug 2, issue #4006 finding 1)
  *
  * The one PostToolUse handler for Read, Write, Edit and MultiEdit. It injects two kinds of context:
- * - rule files (.claude/rules, .github/instructions, .cursor/rules, ~/.claude/rules) that apply to the accessed file;
+ * - rule files (.copilot/rules, .github/instructions, .cursor/rules, ~/.copilot/rules) that apply to the accessed file;
  * - the nearest README.md / AGENTS.md files between the accessed file and the working directory root
  *   (post-tool-directory-context-injector.mjs, loaded as a module).
  *

@@ -20,7 +20,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 config_dir_env_set=false
 if [[ -n "${COPILOT_HOME//[[:space:]]/}" ]]; then config_dir_env_set=true; fi
 
-# Claude Code config directory (defaults to ~/.claude)
+# Copilot config directory (defaults to ~/.copilot)
 COPILOT_HOME="$(resolve_claude_config_dir)"
 # Match the installer's lexical normalization without following directory links.
 COPILOT_HOME="$(sh "$SCRIPT_DIR/find-node.sh" -p 'require("node:path").normalize(process.argv[1])' -- "$COPILOT_HOME")"
@@ -210,9 +210,9 @@ if [ -f "$SETTINGS_FILE" ] && command -v jq &> /dev/null; then
     TEMP_SETTINGS=$(mktemp)
 
     # Config dir spellings the installer writes into settings.json: the literal default
-    # ("~/.claude" for older installs) or the absolute COPILOT_HOME path. Regex-escaped.
+    # ("~/.copilot" on older installs) or the absolute COPILOT_HOME path. Regex-escaped.
     escape_regex() { printf '%s' "$1" | sed -e 's#[][\\.*^$+?(){}|/]#\\&#g'; }
-    config_roots_re='\$\{COPILOT_HOME:-\$HOME/\.claude\}'
+    config_roots_re='\$\{COPILOT_HOME:-\$HOME/\.copilot\}'
     # The jq matcher adds the path separator itself, so a root of "/" must contribute an empty prefix, not "//".
     config_roots_re="$config_roots_re|$(escape_regex "${COPILOT_HOME%/}")"
     # quoteCommandPath escapes embedded double quotes before storing commands.
@@ -221,9 +221,9 @@ if [ -f "$SETTINGS_FILE" ] && command -v jq &> /dev/null; then
       config_roots_re+="|$(escape_regex "$quoted_root")"
     fi
     # HOME may carry a trailing slash or dot segments, so compare against its normalized default root.
-    default_claude_dir="$(sh "$SCRIPT_DIR/find-node.sh" -p 'require("node:path").normalize(process.argv[1])' -- "${HOME}/.claude")"
+    default_claude_dir="$(sh "$SCRIPT_DIR/find-node.sh" -p 'require("node:path").normalize(process.argv[1])' -- "${HOME}/.copilot")"
     if [[ "$COPILOT_HOME" == "$default_claude_dir" ]]; then
-      config_roots_re+='|~/\.claude|\$HOME/\.claude|\$\{HOME\}/\.claude'
+      config_roots_re+='|~/\.copilot|\$HOME/\.copilot|\$\{HOME\}/\.copilot'
     fi
     if [[ "$config_dir_env_set" == true ]]; then
       config_roots_re+='|\$COPILOT_HOME|\$\{COPILOT_HOME\}'
