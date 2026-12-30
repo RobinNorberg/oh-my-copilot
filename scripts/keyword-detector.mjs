@@ -215,7 +215,7 @@ function isExplicitRalplanSlashInvocation(prompt) {
 }
 
 function isExplicitRalphSlashInvocation(prompt) {
-  return /^\s*\/(?:omc:|omg:|oh-my-copilot:)?ralph(?:\s|$|:)/i.test(prompt);
+  return /^\s*\/(?:oh-my-copilot:)?ralph(?:\s|$|:)/i.test(prompt);
 }
 
 // RALPLAN gate for `ralph` (issue #997). Mirrors applyRalplanGate and
@@ -223,7 +223,9 @@ function isExplicitRalphSlashInvocation(prompt) {
 // message in src/hooks/bridge.ts; the TypeScript copies are the reference.
 // fork: a prompt that starts with the ralph slash command is never gated. The user
 // chose the mode, and headless launchers (omg ralph afk, ralph from-map --launch,
-// chain links) send that form with nobody there to approve a plan.
+// chain links) send that form with nobody there to approve a plan. The omc: and omg:
+// aliases count here only; the task-size rules do not know them.
+const RALPH_GATE_SLASH = /^\s*\/(?:omc:|omg:|oh-my-copilot:)?ralph(?:\s|$|:)/i;
 const RALPH_GATE_BYPASS_PREFIXES = ['force:', '!'];
 const RALPH_GATE_WELL_SPECIFIED_SIGNALS = [
   /\b[\w/.-]+\.(?:ts|js|py|go|rs|java|tsx|jsx|vue|svelte|rb|c|cpp|h|css|scss|html|json|yaml|yml|toml)\b/,
@@ -271,7 +273,7 @@ function isUnderspecifiedForRalphGate(text) {
 
 // Only ralph triggers this gate, but no execution mode may survive the redirect.
 function applyRalphRalplanGate(matches, prompt, disabledKeywords) {
-  if (isExplicitRalphSlashInvocation(prompt)) return null;
+  if (RALPH_GATE_SLASH.test(prompt)) return null;
   if (!matches.some(m => m.name === 'ralph')) return null;
   if (matches.some(m => m.name === 'cancel' || m.name === 'ralplan')) return null;
   if (!isUnderspecifiedForRalphGate(removeCodeBlocksForRalphGate(prompt))) return null;
