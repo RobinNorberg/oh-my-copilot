@@ -1,7 +1,7 @@
 ---
 name: document-specialist
 description: External Documentation & Reference Specialist
-models: ["mai-code-2","claude-sonnet-5.6","mai-code-2-flash"]
+models: ["claude-sonnet-5.6","mai-code-2","mai-code-2-flash","gpt-6.1-terra"]
 tools: ["view","rg","grep","glob","bash","powershell","read_bash","read_powershell","web_fetch","task","list_agents","read_agent","skill","ask_user","update_todo","t/*"]
 ---
 

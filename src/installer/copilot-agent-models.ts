@@ -23,14 +23,16 @@ export const COPILOT_PLUGIN_AGENT_PREFIX = 'oh-my-copilot:';
 const KNOWN_MODELS = new Set<string>(copilotModels.knownModels);
 
 /**
- * First id of each tier before the MAI Code 2 tiers (v5.29.1 and older): an
- * earlier `omg setup` may have written it for a tier alias.
+ * Ids an earlier `omg setup` may have written for a tier alias: the tier's
+ * former first ids, and for opus also its former fallback claude-sonnet-5.5
+ * (what a plan without Opus got). Looked up only for agents configured on that
+ * tier, since an id here can be a valid entry of another tier.
  */
-const PREVIOUS_TIER_FIRST_IDS: Record<string, string> = {
-  opus: 'claude-opus-5.5',
-  sonnet: 'claude-sonnet-5.5',
-  haiku: 'claude-haiku-5.5',
-  fable: 'claude-opus-5.5',
+const PREVIOUS_TIER_IDS: Record<string, readonly string[]> = {
+  opus: ['claude-opus-5.5', 'claude-sonnet-5.5'],
+  sonnet: ['claude-sonnet-5.5', 'mai-code-2'],
+  haiku: ['claude-haiku-5.5', 'mai-code-2-flash'],
+  fable: ['claude-opus-5.5'],
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -185,7 +187,7 @@ function modelOf(settings: Record<string, unknown>, name: string): unknown {
  *
  * `unavailableTiers` (resolveAgentModelPlan) names agents whose tier alias
  * resolves to no model. Their entry's `model` is removed when it is one of
- * that tier's ids (or the tier's first id before v5.30), i.e. what an earlier
+ * that tier's ids (or one of PREVIOUS_TIER_IDS), i.e. what an earlier
  * setup wrote for the alias, so the agent really inherits the session model;
  * any other value is left alone.
  */
@@ -211,7 +213,7 @@ export function syncCopilotAgentModels(
 
   const removed = Object.keys(recorded).filter(name => !(name in overrides) && modelOf(base, name) === recorded[name]);
   for (const [tier, names] of Object.entries(unavailableTiers)) {
-    const tierIds = new Set<string>([...copilotTierModels(tier), ...(PREVIOUS_TIER_FIRST_IDS[tier] ? [PREVIOUS_TIER_FIRST_IDS[tier]] : [])]);
+    const tierIds = new Set<string>([...copilotTierModels(tier), ...(PREVIOUS_TIER_IDS[tier] ?? [])]);
     for (const name of names) {
       const current = modelOf(base, name);
       if (!(name in overrides) && !removed.includes(name) && typeof current === 'string' && tierIds.has(current)) removed.push(name);

@@ -15500,8 +15500,8 @@ var init_copilot_models = __esm({
       unconfirmedModels: ["claude-opus-5.6", "claude-fable-5.2", "gpt-6.2-astra"],
       tiers: {
         opus: ["claude-opus-5.6", "claude-opus-5.5", "gpt-6.1-sol", "claude-sonnet-5.6", "mai-code-2"],
-        sonnet: ["mai-code-2", "claude-sonnet-5.6", "mai-code-2-flash"],
-        haiku: ["mai-code-2-flash", "claude-haiku-5.5", "gpt-6-luna"],
+        sonnet: ["claude-sonnet-5.6", "mai-code-2", "mai-code-2-flash", "gpt-6.1-terra"],
+        haiku: ["gpt-6-luna", "mai-code-2-flash", "claude-haiku-5.5"],
         fable: ["claude-fable-5.2", "gpt-6.2-astra"]
       }
     };
@@ -16199,7 +16199,7 @@ function syncCopilotAgentModels(settingsFile, overrides, profileEntries = {}, re
   const base = current;
   const removed = Object.keys(recorded).filter((name) => !(name in overrides) && modelOf(base, name) === recorded[name]);
   for (const [tier, names2] of Object.entries(unavailableTiers)) {
-    const tierIds = /* @__PURE__ */ new Set([...copilotTierModels(tier), ...PREVIOUS_TIER_FIRST_IDS[tier] ? [PREVIOUS_TIER_FIRST_IDS[tier]] : []]);
+    const tierIds = /* @__PURE__ */ new Set([...copilotTierModels(tier), ...PREVIOUS_TIER_IDS[tier] ?? []]);
     for (const name of names2) {
       const current2 = modelOf(base, name);
       if (!(name in overrides) && !removed.includes(name) && typeof current2 === "string" && tierIds.has(current2)) removed.push(name);
@@ -16233,7 +16233,7 @@ function syncCopilotAgentModels(settingsFile, overrides, profileEntries = {}, re
   if (!changed && removed.length === 0) return { written: [], removed };
   return { written: changed ? Object.keys(overrides) : [], removed };
 }
-var import_fs19, COPILOT_PLUGIN_AGENT_PREFIX, KNOWN_MODELS, PREVIOUS_TIER_FIRST_IDS, toAgentName;
+var import_fs19, COPILOT_PLUGIN_AGENT_PREFIX, KNOWN_MODELS, PREVIOUS_TIER_IDS, toAgentName;
 var init_copilot_agent_models = __esm({
   "src/installer/copilot-agent-models.ts"() {
     "use strict";
@@ -16244,11 +16244,11 @@ var init_copilot_agent_models = __esm({
     init_copilot_models();
     COPILOT_PLUGIN_AGENT_PREFIX = "oh-my-copilot:";
     KNOWN_MODELS = new Set(copilot_models_default.knownModels);
-    PREVIOUS_TIER_FIRST_IDS = {
-      opus: "claude-opus-5.5",
-      sonnet: "claude-sonnet-5.5",
-      haiku: "claude-haiku-5.5",
-      fable: "claude-opus-5.5"
+    PREVIOUS_TIER_IDS = {
+      opus: ["claude-opus-5.5", "claude-sonnet-5.5"],
+      sonnet: ["claude-sonnet-5.5", "mai-code-2"],
+      haiku: ["claude-haiku-5.5", "mai-code-2-flash"],
+      fable: ["claude-opus-5.5"]
     };
     toAgentName = (configKey) => configKey.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   }

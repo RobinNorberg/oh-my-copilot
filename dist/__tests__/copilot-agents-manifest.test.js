@@ -140,8 +140,8 @@ describe('copilot/agents generated from agents/', () => {
         const { MODEL_TABLE } = await generator;
         expect(MODEL_TABLE).toEqual({
             opus: ['claude-opus-5.6', 'claude-opus-5.5', 'gpt-6.1-sol', 'claude-sonnet-5.6', 'mai-code-2'],
-            sonnet: ['mai-code-2', 'claude-sonnet-5.6', 'mai-code-2-flash'],
-            haiku: ['mai-code-2-flash', 'claude-haiku-5.5', 'gpt-6-luna'],
+            sonnet: ['claude-sonnet-5.6', 'mai-code-2', 'mai-code-2-flash', 'gpt-6.1-terra'],
+            haiku: ['gpt-6-luna', 'mai-code-2-flash', 'claude-haiku-5.5'],
             fable: ['claude-fable-5.2', 'gpt-6.2-astra'],
         });
     });

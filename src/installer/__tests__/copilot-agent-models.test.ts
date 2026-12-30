@@ -23,7 +23,7 @@ describe('resolveAgentModelOverrides', () => {
       overrides: {
         executor: 'claude-opus-5.5',
         'security-reviewer': 'claude-haiku-4.5',
-        writer: 'mai-code-2',
+        writer: 'claude-sonnet-5.6',
       },
       skipped: ['critic: "some-other-model"'],
     });
@@ -140,9 +140,9 @@ describe('resolveAgentModelOverrides with a modelProfile', () => {
     const { overrides, skipped } = resolveAgentModelOverrides({ architect: { model: 'opus' } }, 'economy');
     expect(skipped).toEqual([]);
     expect(overrides.architect).toBe('claude-opus-5.5');
-    expect(overrides.critic).toBe('mai-code-2');
-    expect(overrides.executor).toBe('mai-code-2-flash');
-    expect(overrides.explore).toBe('mai-code-2-flash');
+    expect(overrides.critic).toBe('claude-sonnet-5.6');
+    expect(overrides.executor).toBe('gpt-6-luna');
+    expect(overrides.explore).toBe('gpt-6-luna');
   });
 
   it('reports an unknown profile and applies none', () => {
@@ -168,7 +168,7 @@ describe('model profile entries are reversible', () => {
   it('economy then balanced leaves no profile entry and keeps a user-edited one', () => withDir((dir) => {
     writeFileSync(join(dir, 'settings.json'), JSON.stringify({ theme: 'dark' }));
     sync(dir, undefined, 'economy');
-    expect(modelOf(dir, 'executor')).toBe('mai-code-2-flash');
+    expect(modelOf(dir, 'executor')).toBe('gpt-6-luna');
     const settings = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'));
     settings.subagents.agents['oh-my-copilot:explore'].model = 'claude-opus-5.5'; // user edit
     writeFileSync(join(dir, 'settings.json'), JSON.stringify(settings));
@@ -185,7 +185,7 @@ describe('model profile entries are reversible', () => {
     sync(dir, undefined, 'economy');
     sync(dir, undefined, 'quality-first');
     expect(modelOf(dir, 'executor')).toBe('claude-opus-5.5');
-    expect(modelOf(dir, 'explore')).toBe('mai-code-2');
+    expect(modelOf(dir, 'explore')).toBe('claude-sonnet-5.6');
     sync(dir, undefined, undefined);
     expect(modelOf(dir, 'executor')).toBeUndefined();
   }));
@@ -201,7 +201,7 @@ describe('model profile entries are reversible', () => {
     sync(dir, undefined, 'economy');
     rmSync(join(dir, 'record.json'));
     expect(sync(dir, undefined, 'balanced').removed).toEqual([]);
-    expect(modelOf(dir, 'executor')).toBe('mai-code-2-flash');
+    expect(modelOf(dir, 'executor')).toBe('gpt-6-luna');
   }));
 
   it('a failing settings write leaves the record listing every entry still in settings', () => withDir((dir) => {
@@ -236,7 +236,7 @@ describe('model profile entries are reversible', () => {
     expect(plan.overrides).not.toHaveProperty('writer');
     expect(plan.overrides).not.toHaveProperty('critic');
     expect(plan.profileEntries).not.toHaveProperty('executor');
-    expect(plan.overrides.explore).toBe('mai-code-2-flash');
+    expect(plan.overrides.explore).toBe('gpt-6-luna');
     expect(plan.skipped).toEqual(['executor: "inherit"', 'critic: "bogus"']);
   });
 });
@@ -246,7 +246,7 @@ describe('tier aliases against the plan catalogue', () => {
     const pro = new Set(['claude-sonnet-5.6', 'mai-code-2', 'mai-code-2-flash', 'claude-haiku-5.5']);
     const plan = resolveAgentModelPlan({ architect: { model: 'opus' } }, 'economy', pro);
     expect(plan.overrides.architect).toBe('claude-sonnet-5.6');
-    expect(plan.overrides.critic).toBe('mai-code-2');
+    expect(plan.overrides.critic).toBe('claude-sonnet-5.6');
     expect(plan.overrides.explore).toBe('mai-code-2-flash');
     expect(plan.unavailableTiers).toEqual({});
   });
@@ -308,6 +308,66 @@ describe('tier aliases against the plan catalogue', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  describe('models an earlier setup wrote, after the tier order changed', () => {
+    const all = new Set(['claude-opus-5.6', 'claude-opus-5.5', 'claude-sonnet-5.6', 'claude-sonnet-5.5', 'mai-code-2', 'mai-code-2-flash', 'gpt-6-luna', 'claude-haiku-5.5']);
+    const run = (
+      before: Record<string, string>,
+      agents: Parameters<typeof resolveAgentModelPlan>[0],
+      catalogue: Set<string>,
+      profile?: { name: string; record: Record<string, string> },
+    ) => {
+      const dir = mkdtempSync(join(tmpdir(), 'omg-agent-models-'));
+      try {
+        const file = join(dir, 'settings.json');
+        const recordFile = join(dir, 'record.json');
+        writeFileSync(file, JSON.stringify({ subagents: { agents: Object.fromEntries(Object.entries(before).map(([n, model]) => [`oh-my-copilot:${n}`, { model }])) } }));
+        if (profile) writeFileSync(recordFile, JSON.stringify({ entries: profile.record }));
+        const plan = resolveAgentModelPlan(agents, profile?.name, catalogue);
+        const sync = () => syncCopilotAgentModels(file, plan.overrides, plan.profileEntries, recordFile, plan.unavailableTiers);
+        sync();
+        expect(sync()).toEqual({ written: [], removed: [] });
+        const after = JSON.parse(readFileSync(file, 'utf8')).subagents.agents as Record<string, { model?: string }>;
+        return Object.fromEntries(Object.entries(after).map(([id, e]) => [id.replace('oh-my-copilot:', ''), e.model]));
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+
+    it('moves them to the new first id and keeps ids the user chose', () => {
+      expect(run(
+        { planner: 'claude-opus-5.5', executor: 'mai-code-2', explore: 'mai-code-2-flash', critic: 'claude-opus-5.5', debugger: 'mai-code-2', writer: 'mai-code-2-flash' },
+        {
+          planner: { model: 'opus' }, executor: { model: 'sonnet' }, explore: { model: 'haiku' },
+          // Named in the omg config, or only in settings.json (writer): the user's own.
+          critic: { model: 'claude-opus-5.5' }, debugger: { model: 'mai-code-2' },
+        },
+        all,
+      )).toEqual({
+        planner: 'claude-opus-5.6', executor: 'claude-sonnet-5.6', explore: 'gpt-6-luna',
+        critic: 'claude-opus-5.5', debugger: 'mai-code-2', writer: 'mai-code-2-flash',
+      });
+    });
+
+    it('moves the entries a modelProfile wrote and keeps a model named in the config', () => {
+      const old = Object.fromEntries(Object.entries(resolveAgentModelPlan(undefined, 'economy').overrides)
+        .map(([name, model]) => [name, model === 'gpt-6-luna' ? 'mai-code-2-flash' : 'mai-code-2']));
+      const after = run(old, { writer: { model: 'mai-code-2-flash' } }, all, { name: 'economy', record: old });
+      expect(after).toMatchObject({
+        architect: 'claude-sonnet-5.6', executor: 'gpt-6-luna', explore: 'gpt-6-luna',
+        writer: 'mai-code-2-flash',
+      });
+    });
+
+    it('a former id is removed only for agents on the tier that lost it', () => {
+      // The plan offers sonnet and haiku models but none of opus.
+      expect(run(
+        { planner: 'claude-sonnet-5.5', critic: 'gpt-6-luna', executor: 'claude-sonnet-5.5' },
+        { planner: { model: 'opus' }, critic: { model: 'opus' }, executor: { model: 'claude-sonnet-5.5' } },
+        new Set(['gpt-6.1-terra', 'gpt-6-luna']),
+      )).toEqual({ critic: 'gpt-6-luna', executor: 'claude-sonnet-5.5' });
+    });
   });
 
   it('usesCopilotTierAliases tells whether the catalogue matters', () => {

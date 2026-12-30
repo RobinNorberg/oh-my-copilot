@@ -246,7 +246,7 @@ export function resolveTranscriptContextPercent(transcriptPath, tailBytes = TRAN
  * tier]. From the CLI's `/models` response (`billing.token_prices.<tier>
  * .max_prompt_tokens`) as logged by Copilot CLI 1.0.91 on 2026-10-23. Copilot
  * documents no limits; an id missing here resolves to null (unknown).
- * claude-sonnet-5.6 is from a live listModels() on 2026-12-29.
+ * claude-sonnet-5.6 and gpt-6.1-terra are from a live listModels() on 2026-12-29.
  * OMC_COPILOT_CONTEXT_WINDOW (tokens) overrides the table.
  */
 export const COPILOT_PROMPT_TOKEN_LIMITS = {
@@ -262,6 +262,7 @@ export const COPILOT_PROMPT_TOKEN_LIMITS = {
   'claude-fable-5': [200000, 936000],
   'claude-fable-5.1': [200000, 936000],
   'gpt-6.1-sol': [272000, 922000],
+  'gpt-6.1-terra': [272000, 1000000],
   'gpt-6-astra': [272000, 1050000],
   'gpt-6-luna': [272000, 872000],
   'gpt-6-sol': [272000, 872000],

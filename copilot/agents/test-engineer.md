@@ -1,7 +1,7 @@
 ---
 name: test-engineer
 description: Test strategy, integration/e2e coverage, flaky test hardening, TDD workflows
-models: ["mai-code-2","claude-sonnet-5.6","mai-code-2-flash"]
+models: ["claude-sonnet-5.6","mai-code-2","mai-code-2-flash","gpt-6.1-terra"]
 include-custom-instructions: true
 ---
 

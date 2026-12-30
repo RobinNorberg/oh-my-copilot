@@ -450,6 +450,8 @@ describe('resolveCopilotTranscriptContext (Copilot CLI events.jsonl)', () => {
     it.each([
         ['claude-sonnet-5.6', null, 100000],
         ['claude-sonnet-5.6', 'long_context', 468000],
+        ['gpt-6.1-terra', null, 136000],
+        ['gpt-6.1-terra', 'long_context', 500000],
         ['claude-opus-5.6', null, 100000],
         ['claude-opus-5.6', 'long_context', 500000],
     ])('knows the %s limit (context tier %s)', (newModel, contextTier, currentTokens) => {
