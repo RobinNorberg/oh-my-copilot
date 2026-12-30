@@ -104,4 +104,3 @@ function mergePage(existing, input, links, now) {
 function extractWikiLinks(root, content) {
     return [...new Set(extractWikiLinkNames(content).map(name => resolvePageFilename(root, name)))];
 }
-//# sourceMappingURL=ingest.js.map

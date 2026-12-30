@@ -11,4 +11,3 @@ import type { JevLiveState } from '../../hooks/jev/live-state.js';
  * When the breaker runs past midnight: breaker open until 00:05 on 2026-12-08
  */
 export declare function renderJev(state: JevLiveState | null | undefined, now?: number): string | null;
-//# sourceMappingURL=jev.d.ts.map

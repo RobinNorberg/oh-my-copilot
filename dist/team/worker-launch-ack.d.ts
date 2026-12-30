@@ -252,4 +252,3 @@ export declare function workerSupervisorCommand(command: string, args: string[],
 };
 export declare function runWorkerLaunchBootstrap(value: unknown): Promise<WorkerLaunchBootstrapResult>;
 export {};
-//# sourceMappingURL=worker-launch-ack.d.ts.map

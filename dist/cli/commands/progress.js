@@ -361,4 +361,3 @@ export function progressCommand(overrides = {}) {
     }));
     return cmd;
 }
-//# sourceMappingURL=progress.js.map

@@ -102,4 +102,3 @@ export declare function recordHumanMerge(root: string, key: FactoryRunKey, o: Hu
 export declare function recordHumanMerges(root: string, runs: Iterable<[FactoryRunKey, FactoryRunState]>, o: HumanMergeOptions): HumanMergeResult[];
 /** One line per result worth printing: merged, closed, a failed PR read. */
 export declare function humanMergeLines(results: readonly HumanMergeResult[]): string[];
-//# sourceMappingURL=human-merged.d.ts.map

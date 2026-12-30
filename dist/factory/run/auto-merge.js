@@ -794,4 +794,3 @@ export function autoMergeComment(label, tier, head, evidence, by) {
         '',
     ].join('\n');
 }
-//# sourceMappingURL=auto-merge.js.map

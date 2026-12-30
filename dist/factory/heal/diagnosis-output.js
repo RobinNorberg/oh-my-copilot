@@ -148,4 +148,3 @@ export function checkDiagnosis(raw, bundle) {
         return { kind: 'rejected', diagnosis, reason: 'no fix proposed' };
     return { kind: 'valid', diagnosis };
 }
-//# sourceMappingURL=diagnosis-output.js.map

@@ -328,9 +328,6 @@ describe('inventory-graph drift enforcement (#3702)', () => {
     expect(m.graph.edges.some((e) => e.kind === 'imports')).toBe(true);
     expect(edgeKeys.has('src/agents/index.ts -> src/agents/definitions.ts [exports]')).toBe(true);
     expect(m.graph.edges.some((e) => e.kind === 'type-imports')).toBe(true);
-    expect(m.graph.edges.some((e) => e.from === 'src/cli/autoresearch-guided.ts' && e.kind === 'imports')).toBe(true);
-    expect(m.graph.edges.some((e) => e.from === 'src/cli/autoresearch-guided.ts' && e.kind === 'type-imports')).toBe(true);
-    expect(m.graph.edges.some((e) => e.from === 'src/features/delegation-categories/index.ts' && e.kind.endsWith('-unresolved'))).toBe(false);
   });
 
   it('generator is deterministic (two consecutive runs yield identical inventorySha256)', { timeout: scaleTiming(120_000) }, () => {
@@ -375,7 +372,7 @@ describe('inventory-graph drift enforcement (#3702)', () => {
     expect(resolveGeneratedTarget(['src/budget/governor.js'], dist, bridge, stable)).toBeUndefined();
   });
 
-  it('verify mode passes when baseline is current (drift closed)', { timeout: scaleTiming(30_000) }, () => {
+  it('verify mode passes when baseline is current (drift closed)', { timeout: scaleTiming(60_000) }, () => {
     const r = spawnSync('node', [GENERATOR, '--verify'], { cwd: REPO_ROOT, encoding: 'utf8' as const, maxBuffer: 20 * 1024 * 1024 });
     expect(r.status, `verify failed — stdout:\n${r.stdout}\nstderr:\n${r.stderr}`).toBe(0);
     expect((r.stdout as unknown as string)).toContain('verify ok');

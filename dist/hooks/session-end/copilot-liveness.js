@@ -79,4 +79,3 @@ export function isCopilotSessionLive(sessionId, now = Date.now(), eventsPath = c
     }
     return !(shutdownAt >= 0 && shutdownAt > activityAt);
 }
-//# sourceMappingURL=copilot-liveness.js.map

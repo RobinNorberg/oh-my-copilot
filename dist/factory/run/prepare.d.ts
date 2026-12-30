@@ -255,4 +255,3 @@ export type GateConfigLoader = (input: GateConfigInput) => GateConfig;
  * working tree or the PR head. A base that cannot be verified throws.
  */
 export declare const defaultGateConfigLoader: GateConfigLoader;
-//# sourceMappingURL=prepare.d.ts.map

@@ -527,4 +527,3 @@ export interface LocalTrackerOptions {
 }
 /** Adapters are built from the caller's (guarded) Exec; they never spawn. */
 export type ForgeFactory = (exec: Exec, cwd: string, config: ResolvedForgeConfig, options: ForgeOptions) => Forge;
-//# sourceMappingURL=types.d.ts.map

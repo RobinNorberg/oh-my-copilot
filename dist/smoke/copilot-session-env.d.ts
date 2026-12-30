@@ -144,4 +144,3 @@ export declare function smokeStoredLogin(env: NodeJS.ProcessEnv, userConfigDir: 
     token: string;
     envVar?: string;
 } | undefined;
-//# sourceMappingURL=copilot-session-env.d.ts.map

@@ -24,4 +24,3 @@ export declare function getConfigGovernance(config: TeamConfig | null | undefine
  */
 export declare function resolveLifecycleProfile(config?: Pick<TeamConfig, 'lifecycle_profile'> | null, manifest?: Pick<TeamManifestV2, 'lifecycle_profile'> | null): LifecycleProfile;
 export {};
-//# sourceMappingURL=governance.d.ts.map

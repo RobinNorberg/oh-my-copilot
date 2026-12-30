@@ -13,4 +13,3 @@ export interface GateRequirement {
 }
 /** `configured`: the trusted ship.requiredChecks ([] = none); `where`: where the user changes it. */
 export declare function gateRequirement(exec: Exec, repoArg: string, base: string, configured: readonly string[], where: string, cwd?: string): GateRequirement;
-//# sourceMappingURL=required-checks.d.ts.map

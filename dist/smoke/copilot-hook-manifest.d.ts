@@ -42,4 +42,3 @@ export declare function dispatchHookEntry(event: string, entry: CopilotHookEntry
     env: NodeJS.ProcessEnv;
     spawnSync: SpawnSyncFn;
 }): HookDispatchResult;
-//# sourceMappingURL=copilot-hook-manifest.d.ts.map

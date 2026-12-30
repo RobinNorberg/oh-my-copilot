@@ -342,4 +342,3 @@ export function detectAllClis() {
         antigravity: detectCli('agy'),
     };
 }
-//# sourceMappingURL=executable-resolution.js.map

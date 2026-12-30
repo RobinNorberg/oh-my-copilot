@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, mkdirSync, unlinkSync } from "fs";
 import { join } from "path";
 import { getCopilotConfigDir } from "../utils/config-dir.js";
-import { validateWorkingDirectory, getOmcRoot, ensureSessionStateDir, resolveSessionStatePath, } from "../lib/worktree-paths.js";
+import { validateWorkingDirectory, getOmcRoot, ensureSessionStateDir, resolveSessionStatePaths, } from "../lib/worktree-paths.js";
 import { atomicWriteFileSync, atomicWriteJsonSync, } from "../lib/atomic-write.js";
 import { COPILOT_HOST_DEFAULTS, COPILOT_HOST_DROPPED, DEFAULT_HUD_CONFIG, PRESET_CONFIGS, isHudLocale, resolveHudLabels, sanitizeHudLabels, } from "./types.js";
 import { DEFAULT_MISSION_BOARD_CONFIG } from "./mission-board.js";
@@ -30,7 +30,7 @@ function getLegacyRootStateFilePath(directory) {
 function getStateFilePath(directory, sessionId) {
     const baseDir = validateWorkingDirectory(directory);
     if (sessionId) {
-        return resolveSessionStatePath("hud", sessionId, baseDir);
+        return resolveSessionStatePaths("hud", sessionId, baseDir).sessionScoped;
     }
     return getLocalStateFilePath(baseDir);
 }
@@ -418,4 +418,3 @@ export async function initializeHUDState(directory, sessionId) {
         console.error(`HUD cleanup: removed ${removedStale} stale tasks, marked ${markedOrphaned} orphaned tasks`);
     }
 }
-//# sourceMappingURL=state.js.map

@@ -391,4 +391,3 @@ export function formatFullNotepad(directory) {
     }
     return content;
 }
-//# sourceMappingURL=index.js.map

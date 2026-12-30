@@ -48,4 +48,3 @@ export declare function adoInvokeArgs(repo: ForgeRepo, routeId: string, routePar
 export declare function adoGet(io: SetupIo, routeId: string, routeParameters: Record<string, string>, queryParameters?: Record<string, string>, code?: SetupExitCode): unknown;
 /** The `value` array of an ADO list response. */
 export declare function adoList(body: unknown): Array<Record<string, unknown>>;
-//# sourceMappingURL=guard.d.ts.map

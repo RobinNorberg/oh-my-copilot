@@ -165,4 +165,3 @@ export declare function readTamperHold(ledgerDir: string, root: string): TamperH
 export declare function tamperHoldMessage(ledgerDir: string, root: string): string | null;
 /** `release --tamper`: the hold's report lines, after the hold file is removed; null when there was none. */
 export declare function releaseTamperHold(ledgerDir: string, root: string): string[] | null;
-//# sourceMappingURL=tamper-quarantine.d.ts.map

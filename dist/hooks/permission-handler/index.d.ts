@@ -56,4 +56,3 @@ export declare function processPermissionRequest(input: PermissionRequestInput):
  * Main hook entry point
  */
 export declare function handlePermissionRequest(input: PermissionRequestInput): Promise<HookOutput>;
-//# sourceMappingURL=index.d.ts.map

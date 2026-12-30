@@ -323,4 +323,3 @@ export async function teamCopilotCatalogue(warn = (line) => console.warn(line)) 
     }
     return result.catalogue;
 }
-//# sourceMappingURL=model-catalogue.js.map

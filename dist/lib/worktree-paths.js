@@ -33,19 +33,9 @@ export const WORKSPACE_MARKER = '.omc-workspace';
 export const OmcPaths = {
     ROOT: '.omg',
     STATE: '.omg/state',
-    SESSIONS: '.omg/state/sessions',
     PLANS: '.omg/plans',
-    RESEARCH: '.omg/research',
-    NOTEPAD: '.omg/notepad.md',
-    PROJECT_MEMORY: '.omg/project-memory.json',
-    DRAFTS: '.omg/drafts',
-    NOTEPADS: '.omg/notepads',
     LOGS: '.omg/logs',
-    SCIENTIST: '.omg/scientist',
-    AUTOPILOT: '.omg/autopilot',
     SKILLS: '.omg/skills',
-    SHARED_MEMORY: '.omg/state/shared-memory',
-    DEEPINIT_MANIFEST: '.omg/deepinit-manifest.json',
 };
 /**
  * LRU cache for worktree root lookups to avoid repeated git subprocess calls.
@@ -1474,70 +1464,19 @@ export function getWorktreeNotepadPath(worktreeRoot) {
 }
 /**
  * Get the absolute path to the project memory file.
+ *
+ * A directory outside git with no workspace marker has no repository to key
+ * on. Its memory goes to a per-directory file, so directories that share the
+ * non-git state anchor do not read each other's notes.
  */
 export function getWorktreeProjectMemoryPath(worktreeRoot) {
-    return join(getOmcRoot(worktreeRoot), 'project-memory.json');
-}
-/**
- * Resolve a plan file path.
- * @param planName - Plan name (without .md extension)
- */
-export function resolvePlanPath(planName, worktreeRoot) {
-    validatePath(planName);
-    return join(getOmcRoot(worktreeRoot), 'plans', `${planName}.md`);
-}
-/**
- * Resolve a research directory path.
- * @param name - Research folder name
- */
-export function resolveResearchPath(name, worktreeRoot) {
-    validatePath(name);
-    return join(getOmcRoot(worktreeRoot), 'research', name);
-}
-/**
- * Resolve the logs directory path.
- */
-export function resolveLogsPath(worktreeRoot) {
-    return join(getOmcRoot(worktreeRoot), 'logs');
-}
-/**
- * Resolve a wisdom/plan-scoped notepad directory path.
- * @param planName - Plan name for the scoped notepad
- */
-export function resolveWisdomPath(planName, worktreeRoot) {
-    validatePath(planName);
-    return join(getOmcRoot(worktreeRoot), 'notepads', planName);
-}
-/**
- * Check if an absolute path is under the .omc directory.
- * @param absolutePath - Absolute path to check
- */
-export function isPathUnderOmc(absolutePath, worktreeRoot) {
-    const omcRoot = getOmcRoot(worktreeRoot);
-    const normalizedPath = normalize(absolutePath);
-    const normalizedOmc = normalize(omcRoot);
-    return normalizedPath.startsWith(normalizedOmc + sep) || normalizedPath === normalizedOmc;
-}
-/**
- * Ensure all standard .omc subdirectories exist.
- */
-export function ensureAllOmcDirs(worktreeRoot) {
-    const omcRoot = getOmcRoot(worktreeRoot);
-    const subdirs = ['', 'state', 'plans', 'research', 'logs', 'notepads', 'drafts'];
-    for (const subdir of subdirs) {
-        const fullPath = subdir ? join(omcRoot, subdir) : omcRoot;
-        if (!existsSync(fullPath)) {
-            try {
-                mkdirSync(fullPath, { recursive: true });
-            }
-            catch (err) {
-                // On Windows, concurrent hooks can race past the existsSync check and
-                // throw EEXIST. Safe to ignore — see atomic-write.ts:ensureDirSync.
-                if (err.code !== "EEXIST")
-                    throw err;
-            }
-        }
+    if (worktreeRoot && !getGitTopLevel(worktreeRoot) && !findWorkspaceRoot(worktreeRoot)) {
+        const realRoot = canonicalizeExistingPath(worktreeRoot) ?? resolve(worktreeRoot);
+        const hash = createHash('sha256').update(realRoot).digest('hex').slice(0, 16);
+        const name = basename(realRoot).replace(/[^a-zA-Z0-9_-]/g, '_') || 'root';
+        return join(getOmcRoot(worktreeRoot), 'project-memory', `${name}-${hash}.json`);
     }
+    return join(getOmcRoot(worktreeRoot), 'project-memory.json');
 }
 /**
  * Clear the worktree cache (useful for testing).
@@ -2306,4 +2245,3 @@ export function validateWorkingDirectoryOrLinkedWorktree(workingDirectory) {
     }
     return resolution.root;
 }
-//# sourceMappingURL=worktree-paths.js.map

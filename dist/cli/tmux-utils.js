@@ -432,4 +432,3 @@ export function killTmuxPane(paneId) {
         // Pane may already be gone; ignore
     }
 }
-//# sourceMappingURL=tmux-utils.js.map

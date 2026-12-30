@@ -55,4 +55,3 @@ export declare function parseAdoReviewFeedback(prJson: unknown, threadsJson: unk
 export declare function adoReviews(ctx: AdoContext, review?: {
     trustedReviewers: readonly string[];
 }): ForgeReviews;
-//# sourceMappingURL=reviews.d.ts.map

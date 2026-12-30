@@ -66,4 +66,3 @@ export interface ShipDriveDeps {
     entry?: string;
 }
 export declare function shipCommand(execImpl?: Exec, loadShipConfig?: ShipConfigLoader, drive?: ShipDriveDeps): Command;
-//# sourceMappingURL=ship.d.ts.map

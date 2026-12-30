@@ -37,4 +37,3 @@ export function createFactoryProgress(input) {
         },
     };
 }
-//# sourceMappingURL=progress.js.map

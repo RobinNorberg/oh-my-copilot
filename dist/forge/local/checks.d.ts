@@ -49,4 +49,3 @@ export declare function readLocalCheckRecord(stateDir: string, root: string, hea
  * never runs anything itself).
  */
 export declare function localChecks(checksDir: string, recordFor: (head: string) => LocalCheckRecord | undefined): ForgeChecks;
-//# sourceMappingURL=checks.d.ts.map

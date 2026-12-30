@@ -323,4 +323,3 @@ export function getServerForLanguage(language) {
     }
     return null;
 }
-//# sourceMappingURL=servers.js.map

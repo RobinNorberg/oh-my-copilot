@@ -40,4 +40,3 @@ export interface LegacyProjectConfig {
  * and the upstream `.claude/omc.jsonc`. Never touches the files.
  */
 export declare function findLegacyProjectConfigs(directory?: string): LegacyProjectConfig[];
-//# sourceMappingURL=project-config-path.d.ts.map

@@ -271,4 +271,3 @@ export type AdoptCheck = {
  * its tamper snapshot.
  */
 export declare function adoptPreconditions(status: CodingAgentStatus, want: AdoptExpectation): AdoptCheck;
-//# sourceMappingURL=coding-agent.d.ts.map

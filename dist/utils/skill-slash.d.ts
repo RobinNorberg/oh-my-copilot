@@ -15,4 +15,3 @@ import type { CliAgentType } from '../team/model-contract.js';
 export declare const SKILL_NAMESPACE = "oh-my-copilot";
 /** The slash command a host resolves for a bundled skill. */
 export declare function skillSlash(name: string, host?: CliAgentType): string;
-//# sourceMappingURL=skill-slash.d.ts.map

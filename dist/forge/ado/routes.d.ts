@@ -131,4 +131,3 @@ export declare function adoRouteById(id: string): AdoRoute;
  * always passes the run's progress states and columns).
  */
 export declare function validateAdoBody(route: AdoRoute, body: unknown, context?: AdoBodyContext): string | undefined;
-//# sourceMappingURL=routes.d.ts.map

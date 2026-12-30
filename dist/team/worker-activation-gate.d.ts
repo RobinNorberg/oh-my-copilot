@@ -42,4 +42,3 @@ export declare function waitForRecoveryGateRecord(path: string, expected: Omit<G
  */
 export declare function runWorkerActivationGate(gate: RecoveryActivationGate): Promise<RecoveryActivationGateResult>;
 export {};
-//# sourceMappingURL=worker-activation-gate.d.ts.map

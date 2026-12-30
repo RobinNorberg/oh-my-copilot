@@ -191,6 +191,7 @@ export function listSourceControlledPackageFiles(): string[] {
   const requiredFiles = new Set<string>([
     '.claude-plugin/plugin.json',
     '.mcp.json',
+    // fork: the package ships the omc-setup command
     'commands/omc-setup.md',
     'hooks/hooks.json',
   ]);

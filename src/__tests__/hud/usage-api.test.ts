@@ -22,6 +22,9 @@ vi.mock('../../lib/file-lock.js', () => ({
   lockPathFor: vi.fn((p: string) => p + '.lock'),
 }));
 
+// fork: the setup file's probe stub pulls in the agent prompts, which cannot load with fs mocked.
+vi.mock('../../utils/skill-registry.js', () => ({ setSkillListProbe: vi.fn() }));
+
 // Mock dependencies that touch filesystem / keychain / network
 vi.mock('../../utils/paths.js', () => ({
   getCopilotConfigDir: () => '/tmp/test-claude',
@@ -2608,7 +2611,7 @@ describe('getUsage routing - minimax', () => {
     expect(written.data.fiveHourPercent).toBe(50);
   });
 });
-describe('writeBackCredentials — Keychain vs file refresh', () => {
+describe('refresh and write-back (rate-limit monitor, refreshExpiredToken)', () => {
   const originalPlatform = process.platform;
 
   beforeAll(() => {
@@ -2709,7 +2712,7 @@ describe('writeBackCredentials — Keychain vs file refresh', () => {
       return req;
     });
 
-    const result = await getUsage();
+    const result = await getUsage({ refreshExpiredToken: true });
 
     expect(result.error).toBeUndefined();
     expect(result.rateLimits?.fiveHourPercent).toBe(30);
@@ -2808,7 +2811,7 @@ describe('writeBackCredentials — Keychain vs file refresh', () => {
       return req;
     });
 
-    const result = await getUsage();
+    const result = await getUsage({ refreshExpiredToken: true });
 
     expect(result.error).toBeUndefined();
     expect(result.rateLimits?.fiveHourPercent).toBe(20);
@@ -2834,8 +2837,37 @@ describe('writeBackCredentials — Keychain vs file refresh', () => {
     );
     expect(keychainWriteCall).toBeUndefined();
   });
-});
 
+  it('HUD path (no refreshExpiredToken) reports an expired keychain token as auth and never refreshes or writes', async () => {
+    const oneHourAgo = Date.now() - 60 * 60 * 1000;
+    const execFileMock = vi.mocked(childProcess.execFileSync);
+    const httpsModule = await import('https') as unknown as { default: { request: ReturnType<typeof vi.fn> } };
+
+    execFileMock.mockImplementation((_file, args) => {
+      const argsArr = args as string[];
+      if (argsArr.includes('find-generic-password') && argsArr.includes('-a')) {
+        return JSON.stringify({
+          claudeAiOauth: {
+            accessToken: 'expired-access-token',
+            refreshToken: 'valid-refresh-token',
+            expiresAt: oneHourAgo,
+          },
+        });
+      }
+      throw new Error('The specified item could not be found in the keychain.');
+    });
+
+    const result = await getUsage();
+
+    expect(result.rateLimits).toBeNull();
+    expect(result.error).toBe('auth');
+    expect(httpsModule.default.request).not.toHaveBeenCalled();
+    const writeCall = execFileMock.mock.calls.find(
+      c => Array.isArray(c[1]) && (c[1] as string[]).includes('add-generic-password')
+    );
+    expect(writeCall).toBeUndefined();
+  });
+});
 
 describe('isKimiHost', () => {
   it('accepts exact kimi.com hostname', () => {

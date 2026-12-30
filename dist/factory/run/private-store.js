@@ -1375,4 +1375,3 @@ export function lockfileUnchanged(p, baseSha, headSha, ctx) {
     const changed = LOCKFILES.filter((f) => base.get(f) !== head.get(f) || (base.has(f) && !/^100(?:644|755) blob /.test(base.get(f))));
     return { policy: lockfiles.length > 0 && changed.length === 0 ? 'junction' : 'park', lockfiles, changed };
 }
-//# sourceMappingURL=private-store.js.map

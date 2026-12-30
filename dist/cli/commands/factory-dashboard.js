@@ -448,4 +448,3 @@ async function startAndWait(o, deps, port, opts, what) {
     deps.err('omg factory dashboard: stopped');
     return 0;
 }
-//# sourceMappingURL=factory-dashboard.js.map

@@ -254,4 +254,3 @@ export function collectEvidence(exec, root, classification, ignoreJobs, ci = git
     }
     return { classification: c, red, green, commits };
 }
-//# sourceMappingURL=heal-evidence.js.map

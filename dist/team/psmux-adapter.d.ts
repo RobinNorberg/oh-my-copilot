@@ -70,4 +70,3 @@ export declare function psmuxNamespaceIsEmpty(socketPath: string, exec: PsmuxExe
  * per-namespace warm server, and confirm the namespace is empty.
  */
 export declare function disposePsmuxNamespace(socketPath: string, exec: PsmuxExec): Promise<boolean>;
-//# sourceMappingURL=psmux-adapter.d.ts.map

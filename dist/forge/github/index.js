@@ -20,4 +20,3 @@ export const createGitHubForge = (exec, cwd, config) => ({
     ci: githubCi(exec, cwd),
     capabilities: { heal: true, projectsV2: false, boardColumns: false, webhookIntake: true },
 });
-//# sourceMappingURL=index.js.map

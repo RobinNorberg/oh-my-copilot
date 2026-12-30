@@ -258,4 +258,3 @@ export interface AutoMergeVerdict {
 export declare function autoMergeVerdict(i: AutoMergeInput): AutoMergeVerdict;
 /** The PR comment after the engine merged: the tier and every condition's evidence. */
 export declare function autoMergeComment(label: string, tier: AutoMergeTier, head: string, evidence: readonly string[], by: string): string;
-//# sourceMappingURL=auto-merge.d.ts.map

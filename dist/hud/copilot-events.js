@@ -313,4 +313,3 @@ export function readCopilotEvents(eventsPath, options = {}) {
         return emptyResult();
     }
 }
-//# sourceMappingURL=copilot-events.js.map

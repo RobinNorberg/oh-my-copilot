@@ -15,4 +15,3 @@ export interface ForgeTerms {
     body: string;
 }
 export declare function forgeTerms(kind: ForgeKind): ForgeTerms;
-//# sourceMappingURL=terms.d.ts.map

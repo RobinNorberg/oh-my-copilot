@@ -1,6 +1,6 @@
 {
-  "upstream_sha": "87ceb570e91167d2d28cbbb250494846bbdd8aaf",
+  "upstream_sha": "be3f88306eec17b8b5a2e4ddebe70520484064af",
   "upstream_branch": "dev",
-  "ported_at": "2026-12-14",
+  "ported_at": "2026-12-30",
   "fork_version": "5.34.0"
 }

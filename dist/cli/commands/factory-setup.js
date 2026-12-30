@@ -527,4 +527,3 @@ export function factorySetupCommand(deps = defaultFactorySetupDeps) {
         process.exitCode = result.exitCode;
     });
 }
-//# sourceMappingURL=factory-setup.js.map

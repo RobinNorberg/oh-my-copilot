@@ -1422,4 +1422,3 @@ ${root.value}`;
         }
     }
 }
-//# sourceMappingURL=dotnet-package-refs.js.map

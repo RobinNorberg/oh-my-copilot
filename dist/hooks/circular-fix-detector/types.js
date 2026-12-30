@@ -12,4 +12,3 @@ export const CIRCULAR_FIX_CONFIG = {
     /** Maximum length of stored error message */
     maxMessageLength: 500,
 };
-//# sourceMappingURL=types.js.map

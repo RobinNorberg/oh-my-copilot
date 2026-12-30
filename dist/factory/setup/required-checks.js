@@ -34,4 +34,3 @@ export function gateRequirement(exec, repoArg, base, configured, where, cwd) {
     notes.push(`gates: no ship.requiredChecks${protection === undefined ? ' and the branch protection is not readable with your token' : ' and no required checks in the branch protection'}: the gates require every check GitHub reports for the PR head, once nothing new reported for ${Math.round(CHECK_SETTLE_MS / 1000)} s; ${reported}${found !== undefined && found.length === 0 ? `. With no CI at all the gates go green with the note "${NO_CI_CHECKS_NOTE}" (the merge stays a human step)` : ''}. To require exact names, set ship.requiredChecks in ${where}`);
     return { notes, warnings };
 }
-//# sourceMappingURL=required-checks.js.map

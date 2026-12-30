@@ -299,4 +299,3 @@ export declare function gateDefinitionSources(gate: readonly string[]): GateDefi
 export declare function gateDefinition(sources: readonly GateDefinitionSource[], read: (path: string) => string | undefined, list?: () => GateTree): string;
 /** What a gate change touches, for the park message: `package.json scripts lint` or the file path. */
 export declare const describeGateSources: (sources: readonly GateDefinitionSource[]) => string;
-//# sourceMappingURL=local-gate.d.ts.map

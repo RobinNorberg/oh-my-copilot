@@ -52,4 +52,3 @@ export interface WatchOptions extends SourceOptions {
 export declare function watchProgress(o: WatchOptions, deps: ProgressDeps): Promise<number>;
 export declare function progressCommand(overrides?: Partial<ProgressDeps>): Command;
 export {};
-//# sourceMappingURL=progress.d.ts.map

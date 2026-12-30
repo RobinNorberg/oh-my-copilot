@@ -63,4 +63,3 @@ export declare function ghSetTriage(exec: Exec, repo: ForgeRepo, issue: number, 
     detail: string;
 };
 export declare function githubTracker(exec: Exec, cwd: string, config: ResolvedForgeConfig): ForgeTracker;
-//# sourceMappingURL=tracker.d.ts.map

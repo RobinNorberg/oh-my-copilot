@@ -105,4 +105,3 @@ export declare function ciFixPrompt(s: FactoryRunState, lane?: LaneEnvironment |
  * finding naming its axis. Without them the prompt is the single-axis one.
  */
 export declare function reviewPrompt(s: FactoryRunState, head: string, diff: string, standards?: readonly string[], team?: TeamContext): string;
-//# sourceMappingURL=prompts.d.ts.map

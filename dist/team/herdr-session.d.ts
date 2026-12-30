@@ -170,18 +170,6 @@ export declare function isHerdrWorkerAlive(paneId: string, options?: {
     execFn?: HerdrExecOptions["execFn"];
 }): Promise<boolean>;
 export declare function buildWorkspacePaneListArgs(workspaceId: string): string[];
-export type HerdrWorkspaceExistence = "exists" | "unavailable";
-/**
- * Check if a Herdr workspace exists without requiring a specific pane.
- * Used for workspace-level operations like team resume verification.
- *
- *   - 'exists': the workspace query succeeded (panes list, even if empty)
- *   - 'unavailable': the query failed (server/binary/timeout)
- */
-export declare function herdrWorkspaceExists(workspaceId: string, options?: {
-    env?: NodeJS.ProcessEnv;
-    execFn?: HerdrExecOptions["execFn"];
-}): Promise<HerdrWorkspaceExistence>;
 export type HerdrPaneMembership = "member" | "foreign" | "unavailable";
 /**
  * Prove a pane still exists inside the configured workspace, without
@@ -237,4 +225,3 @@ export declare const herdrCloseWorkspace: (workspaceId: string, options?: {
     execFn?: HerdrExecOptions["execFn"];
 }) => Promise<void>;
 export {};
-//# sourceMappingURL=herdr-session.d.ts.map

@@ -207,4 +207,3 @@ export function scanXml(xml) {
         odd.add('an unclosed element');
     return { tags, text: text.join(' '), odd: [...odd] };
 }
-//# sourceMappingURL=xml-scan.js.map

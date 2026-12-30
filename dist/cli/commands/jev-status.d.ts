@@ -130,4 +130,3 @@ export declare function renderJevStatus(status: JevStatus, apiKey?: string | nul
 export declare function jevStatusCommand(options: {
     json?: boolean;
 }): Promise<number>;
-//# sourceMappingURL=jev-status.d.ts.map

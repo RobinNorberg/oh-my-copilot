@@ -88,4 +88,3 @@ export declare function resolveForgeConfig(trustedUser: unknown, base: unknown, 
  * (anyone can choose it).
  */
 export declare function isTrustedAdoAuthor(createdBy: unknown, trustedAuthors: readonly string[]): boolean;
-//# sourceMappingURL=config.d.ts.map

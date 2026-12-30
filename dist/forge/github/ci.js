@@ -66,4 +66,3 @@ export function githubCi(exec, cwd) {
         rerunIntent: githubRerunIntent,
     };
 }
-//# sourceMappingURL=ci.js.map

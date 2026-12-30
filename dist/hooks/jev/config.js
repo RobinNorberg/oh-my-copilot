@@ -103,6 +103,8 @@ export function parseJevCore(env = process.env) {
                 continue;
             const colon = token.lastIndexOf(':');
             const name = colon === -1 ? token : token.slice(0, colon);
+            if (name === 'intent')
+                continue;
             const isActive = colon !== -1 && token.slice(colon + 1) === 'active';
             const isOff = colon !== -1 && token.slice(colon + 1).trim().toLowerCase() === 'off';
             const isShadow = colon !== -1 && token.slice(colon + 1) === 'shadow';
@@ -237,7 +239,8 @@ export function isJevEnabled(config) {
 export function pointState(point, config, activated = ACTIVATED_POINTS) {
     if (!isJevEnabled(config))
         return 'off';
-    if (config.offPoints.has(point))
+    // Retired (#5039): `all` must not switch it on either.
+    if (point === 'intent' || config.offPoints.has(point))
         return 'off';
     const namedOnly = NAMED_ONLY_POINTS.has(point);
     if ((namedOnly || !config.allPoints) && !config.points.has(point))
@@ -276,4 +279,3 @@ function positiveInt(raw, fallback, max = Number.MAX_SAFE_INTEGER) {
     const parsed = Number(raw);
     return Number.isSafeInteger(parsed) && parsed <= max ? parsed : fallback;
 }
-//# sourceMappingURL=config.js.map

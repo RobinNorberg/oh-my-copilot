@@ -681,4 +681,3 @@ export function healCommand(deps) {
     }));
     return heal;
 }
-//# sourceMappingURL=cli.js.map

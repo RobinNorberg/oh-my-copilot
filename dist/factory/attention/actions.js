@@ -39,4 +39,3 @@ export function reminderCommand(key, gate) {
         return cancelCommand(key);
     return validRunKey(key) ? statusArgv(key).join(' ') : resumeCommand(key);
 }
-//# sourceMappingURL=actions.js.map

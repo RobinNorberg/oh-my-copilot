@@ -25,4 +25,3 @@ export declare function readOmpConfig(dir?: string): OmpConfig | null;
  * Config file values take precedence over auto-detected values.
  */
 export declare function getAdoConfig(dir?: string): AdoConfig;
-//# sourceMappingURL=ado-config.d.ts.map

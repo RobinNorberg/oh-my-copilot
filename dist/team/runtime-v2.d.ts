@@ -499,11 +499,6 @@ export declare function monitorTeamV2(teamName: string, cwd: string, expectedIns
  */
 export declare function cleanupStaleReservations(teamName: string, cwd: string): Promise<void>;
 /**
- * Clean up abandoned team state when config exists but has no valid instance_id.
- * This handles partial startup failures and ensures no state is left behind.
- */
-export declare function cleanupAbandonedTeamState(teamName: string, cwd: string): Promise<void>;
-/**
  * Graceful team shutdown:
  * 1. Shutdown gate check (unless force)
  * 2. Send shutdown request to all workers via inbox
@@ -512,10 +507,4 @@ export declare function cleanupAbandonedTeamState(teamName: string, cwd: string)
  * 5. Clean up state
  */
 export declare function shutdownTeamV2(teamName: string, cwd: string, options?: ShutdownOptionsV2): Promise<ShutdownTeamV2Result>;
-export declare function resumeTeamV2(teamName: string, cwd: string, 
-/** Filled with why the team is not resumable, when the caller wants to say so. */
-diagnostics?: {
-    reason?: string;
-}): Promise<TeamRuntimeV2 | null>;
 export declare function findActiveTeamsV2(cwd: string): Promise<string[]>;
-//# sourceMappingURL=runtime-v2.d.ts.map

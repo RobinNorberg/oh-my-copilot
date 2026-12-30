@@ -585,7 +585,7 @@ describe('filetools scenario (Copilot CLI 1.0.91 capture)', () => {
 
   it('the probe hooks mirror our generated PostToolUse matcher, one command entry per label', () => {
     const ours = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'copilot', 'hooks.json'), 'utf-8')) as { hooks: Record<string, Array<{ matcher?: string; args: string[] }>> };
-    const injector = ours.hooks.PostToolUse.find((h) => h.args.some((a) => a.endsWith('post-tool-directory-context-injector.mjs')));
+    const injector = ours.hooks.PostToolUse.find((h) => h.args.some((a) => a.endsWith('post-tool-rules-injector.mjs')));
     expect(injector?.matcher).toBe(FILE_TOOL_MATCHER);
     const probe = probeHooksJson('node', '/p/probe.cjs', '/p/log.jsonl') as { version: number; hooks: Record<string, Array<Record<string, unknown>>> };
     expect(probe.version).toBe(1);

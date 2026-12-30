@@ -43,4 +43,3 @@ export declare function modelMultiplier(models: readonly ModelEntry[], model: st
 export declare function multiplierRefusal(info: BenchModelInfo, allow: number | undefined, flag?: string): string | null;
 export declare function probeLaneModel(jobRoot: string, deps?: Pick<CopilotRunDeps, 'env' | 'platform' | 'loadSdk' | 'resolveBin' | 'userConfigDir' | 'killTree'>, requested?: string): Promise<BenchModelInfo>;
 export {};
-//# sourceMappingURL=model-probe.d.ts.map

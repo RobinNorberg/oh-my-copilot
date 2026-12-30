@@ -70,4 +70,3 @@ export const HISTORICAL_AGENT_OWNERSHIP = [
     { filename: "writer.agent.md", byteLength: 5469, sha256: '60ea42e5bcb8454fb2db2462d8894fef5e0da90935a065e5dee5b7b4a170534a', gitBlob: '4fe6481319f1429f0b3c215f956b59f1bc5b25fd', firstReleaseTag: 'v4.11.8', lastReleaseTag: 'v4.11.9' },
     { filename: "writer.agent.md", byteLength: 5602, sha256: '17df9e92dd53156ce5a88020ae289a690d255d596119adbd14603679edc3bc64', gitBlob: '6e58bbe4bfa899547e1f9a6071ffe352960f8c3b', firstReleaseTag: 'v4.13.21', lastReleaseTag: 'v4.13.102' },
 ];
-//# sourceMappingURL=historical-agent-ownership.js.map

@@ -891,4 +891,3 @@ export function conflictFixStart(repoRoot, head, base, message) {
         throw new Error(`git commit-tree printed ${JSON.stringify(sha.slice(0, 80))}`);
     return { sha, conflicted: [...new Set(conflicted)] };
 }
-//# sourceMappingURL=lane-commit.js.map

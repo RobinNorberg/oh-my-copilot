@@ -194,4 +194,3 @@ ${SECTIONS.map(([id, title]) => `<section id="${id}" aria-labelledby="h-${id}"><
 </main></body></html>
 `;
 }
-//# sourceMappingURL=render.js.map

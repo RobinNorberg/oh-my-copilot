@@ -9,4 +9,3 @@
 export declare const checkText: (s: string, max: number) => string;
 /** A check name in a code span, so markdown links, HTML and `owner/repo#1` cross-references stay literal text. */
 export declare const checkName: (s: string) => string;
-//# sourceMappingURL=check-name.d.ts.map

@@ -12,4 +12,3 @@ import type { RecentTool } from '../types.js';
  * Safe:   +Read:auth.ts | +Bash x3 | ~Edit:config.ts
  */
 export declare function renderRecentTools(tools: RecentTool[], max?: number, showTarget?: boolean, safeMode?: boolean): string | null;
-//# sourceMappingURL=recent-tools.d.ts.map

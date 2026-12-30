@@ -127,4 +127,3 @@ export declare function factoryRunLimits(timeoutMs: number): FactoryRunLimits;
 export declare function runFactoryRunScenario(input: FactoryRunScenarioInput): Promise<Omit<ScenarioRun, 'logText'> & {
     wedged: boolean;
 }>;
-//# sourceMappingURL=copilot-factory-run-scenario.d.ts.map

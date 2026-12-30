@@ -48,4 +48,3 @@ export declare function jevEnvironment(processEnv: NodeJS.ProcessEnv, settingsPa
     env: NodeJS.ProcessEnv;
     settingsFile: JevSettingsFile;
 };
-//# sourceMappingURL=live-state.d.ts.map

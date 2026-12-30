@@ -1413,4 +1413,3 @@ async function runScenario(client, input, name, model, modelLabel, eventsPath, b
         wedged,
     };
 }
-//# sourceMappingURL=copilot-sdk-driver.js.map

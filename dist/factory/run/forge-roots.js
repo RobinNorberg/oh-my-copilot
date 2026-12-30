@@ -335,4 +335,3 @@ export function originForgeKind(exec, root) {
         return 'github';
     }
 }
-//# sourceMappingURL=forge-roots.js.map

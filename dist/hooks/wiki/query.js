@@ -136,4 +136,3 @@ export function queryWiki(root, queryText, options = {}) {
     });
     return limited;
 }
-//# sourceMappingURL=query.js.map

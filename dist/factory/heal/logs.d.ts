@@ -53,4 +53,3 @@ export declare function parseJob(job: {
     name: string;
     failedSteps: string[];
 }, rawLog: string, known: readonly KnownFlakyTest[]): ParsedJob;
-//# sourceMappingURL=logs.d.ts.map

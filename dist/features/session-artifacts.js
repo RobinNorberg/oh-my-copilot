@@ -40,7 +40,7 @@ function fileSessionId(name, replay) {
         return undefined;
     }
 }
-function isProjectStateRoot(projectRoot, root) {
+export function isProjectStateRoot(projectRoot, root) {
     // getOmcRoot ignores sensitive workspace anchors only for local storage.
     const workspace = findWorkspaceRoot(projectRoot);
     if (workspace && (process.env.OMC_STATE_DIR || !isSensitiveStateLocation(workspace)))
@@ -119,4 +119,3 @@ export function sessionIdentity(target, entry) {
     const inferredProject = sessionId === target.fileSessionId ? target.artifactProject : undefined;
     return { sessionId, projectPath: projectPath ?? inferredProject };
 }
-//# sourceMappingURL=session-artifacts.js.map

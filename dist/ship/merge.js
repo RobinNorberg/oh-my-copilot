@@ -278,4 +278,3 @@ export function decideMerge({ state, pr, gate, commitsSinceReview, baseHistory, 
     }
     return { ok: reasons.length === 0, reasons, command: mergeCommand(pr.number, pr.headRefOid) };
 }
-//# sourceMappingURL=merge.js.map

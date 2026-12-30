@@ -211,4 +211,3 @@ export declare function tier2StoredLogin(env: NodeJS.ProcessEnv, configDir: stri
     token: string;
     envVar?: string;
 } | undefined;
-//# sourceMappingURL=copilot-smoke.d.ts.map

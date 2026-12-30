@@ -67,4 +67,3 @@ export function renderUltragoal(state) {
     const color = state.failed > 0 ? YELLOW : GREEN;
     return `goal:${color}${state.complete}/${state.total}${RESET}`;
 }
-//# sourceMappingURL=ultragoal.js.map

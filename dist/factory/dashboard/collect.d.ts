@@ -95,4 +95,3 @@ export declare function collectDashboard(root: string, o?: {
     since?: string;
     now?: () => Date;
 }): DashboardData;
-//# sourceMappingURL=collect.d.ts.map

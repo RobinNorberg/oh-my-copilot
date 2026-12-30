@@ -58,4 +58,3 @@ export async function sessionFrictionReportCommand(options, logger = console) {
     logger.log(options.json ? JSON.stringify(report, null, 2) : formatSessionFrictionReport(report, matchingSessions));
     return report;
 }
-//# sourceMappingURL=session-friction-report.js.map

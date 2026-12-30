@@ -105,4 +105,3 @@ export declare function syncLocalMirror(exec: Exec, root: string, mirror: string
  * (`omg factory listen`, `omg factory heal`), which refuse Azure DevOps.
  */
 export declare function originForgeKind(exec: Exec, root: string): ForgeKind;
-//# sourceMappingURL=forge-roots.d.ts.map

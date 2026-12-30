@@ -14,4 +14,3 @@ export interface PortCommandDeps {
     node?: string;
 }
 export declare function portCommand(deps?: PortCommandDeps): Command;
-//# sourceMappingURL=port.d.ts.map

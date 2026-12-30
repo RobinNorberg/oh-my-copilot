@@ -433,4 +433,3 @@ export function paneLooksReady(captured, provider) {
         return false;
     return signals.idlePrompt;
 }
-//# sourceMappingURL=pane-readiness.js.map

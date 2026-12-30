@@ -60,4 +60,3 @@ export declare function resolveCachedOmcUpdate(cached: {
     latestVersion: string;
     source: 'npm' | 'marketplace' | 'copilot-plugin';
 } | null;
-//# sourceMappingURL=update-hint.d.ts.map

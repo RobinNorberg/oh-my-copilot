@@ -137,6 +137,25 @@ function loadConfigForUpdate(): OMCConfig {
   }
 }
 
+// Deprecated commands stay runnable until the next major release; each run says so on stderr.
+const DEPRECATED_COMMAND_SUFFIX = ' (deprecated; removed in the next major)';
+function warnDeprecatedCommand(name: string, replacement?: string): void {
+  const instead = replacement ? ` Use \`${replacement}\` instead.` : '';
+  console.error(chalk.yellow(`[omc] \`omg ${name}\` is deprecated and will be removed in the next major.${instead}`));
+}
+
+// The session library is not bundled into the CLI and needs the npm dependencies,
+// which a plugin install does not have.
+async function importSessionLibrary(): Promise<typeof import('../index.js')> {
+  try {
+    return await import('../index.js');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ERR_MODULE_NOT_FOUND') throw error;
+    console.error(chalk.red('This command needs the npm install of oh-my-copilot: npm install -g oh-my-copilot'));
+    process.exit(1);
+  }
+}
+
 const program = new Command();
 
 // Win32 platform warning - OMC requires tmux which is not available on native Windows
@@ -467,6 +486,7 @@ Examples:
     }
 
     // Legacy (non-profile) path
+    console.error(chalk.yellow('Deprecated: omg config-stop-callback has no replacement command and will be removed in the next major release.'));
     const validTypes = ['file', 'telegram', 'discord', 'slack'];
     if (!validTypes.includes(type)) {
       console.error(chalk.red(`Invalid callback type: ${type}`));
@@ -700,13 +720,14 @@ Examples:
  * Info command - Show system information
  */
 program
-  .command('info')
-  .description('Show system and agent information')
+  .command('info', { hidden: true })
+  .description(`Show system and agent information${DEPRECATED_COMMAND_SUFFIX}`)
   .addHelpText('after', `
 Examples:
   $ omg info                     Show agents, features, and MCP servers`)
   .action(async () => {
-    const { createOmcSessionAsync } = await import('../index.js');
+    warnDeprecatedCommand('info');
+    const { createOmcSessionAsync } = await importSessionLibrary();
     const session = await createOmcSessionAsync();
 
     console.log(chalk.blue.bold('\nOh-My-Copilot System Information\n'));
@@ -747,14 +768,15 @@ Examples:
  * Test command - Test prompt enhancement
  */
 program
-  .command('test-prompt <prompt>')
-  .description('Test how a prompt would be enhanced')
+  .command('test-prompt <prompt>', { hidden: true })
+  .description(`Test how a prompt would be enhanced${DEPRECATED_COMMAND_SUFFIX}`)
   .addHelpText('after', `
 Examples:
   $ omg test-prompt "analyze this code"     See how magic keywords are detected
   $ omg test-prompt "analyze this code"     Test prompt enhancement`)
   .action(async (prompt: string) => {
-    const { createOmcSessionAsync } = await import('../index.js');
+    warnDeprecatedCommand('test-prompt');
+    const { createOmcSessionAsync } = await importSessionLibrary();
     const session = await createOmcSessionAsync();
 
     console.log(chalk.blue('Original prompt:'));
@@ -854,7 +876,7 @@ Examples:
  * Called automatically after npm install to ensure hooks/settings are updated with NEW code
  */
 program
-  .command('update-reconcile')
+  .command('update-reconcile', { hidden: true })
   .description('Internal: Reconcile runtime state after update (called by update command)')
   .option('-v, --verbose', 'Show detailed output')
   .option('--skip-grace-period', 'Bypass 24h grace period for cache purge')
@@ -930,7 +952,7 @@ function printPluginSetupHints(): void {
  */
 program
   .command('install')
-  .description('Install OMC agents and commands to Claude Code config directory (default: ~/.copilot/)')
+  .description(`Install OMC agents and commands to Claude Code config directory (default: ~/.copilot/)${DEPRECATED_COMMAND_SUFFIX}`)
   .option('-f, --force', 'Overwrite existing files')
   .option('-q, --quiet', 'Suppress output except for errors')
   .option('--skip-claude-check', 'Skip checking if Claude Code is installed')
@@ -942,6 +964,7 @@ Examples:
   $ COPILOT_HOME=$HOME/.claude-isolated-workspace omg install  Isolated config directory`)
   .action(async (options) => {
     if (!options.quiet) {
+      warnDeprecatedCommand('install', 'omg setup');
       console.log(chalk.blue('╔═══════════════════════════════════════════════════════════╗'));
       console.log(chalk.blue('║         Oh-My-Copilot Installer                        ║'));
       console.log(chalk.blue('║   Multi-Agent Orchestration for Claude Code               ║'));
@@ -1210,6 +1233,7 @@ sessionCmd
   .option('-s, --session <id>', 'Restrict search to a specific session id')
   .option('--since <duration|date>', 'Only include matches since a duration (e.g. 7d, 24h) or absolute date')
   .option('--project <scope>', 'Project scope. Defaults to current project. Use "all" to search all local projects')
+  .option('--workspace-only', 'Search only the active workspace history without parent or legacy fallback')
   .option('--json', 'Output results as JSON')
   .option('--case-sensitive', 'Match query case-sensitively')
   .option('--context <chars>', 'Approximate snippet context on each side of a match', integerOption(0), 120)
@@ -1223,6 +1247,7 @@ sessionCmd
       caseSensitive: options.caseSensitive,
       context: options.context,
       workingDirectory: process.cwd(),
+      workspaceOnly: options.workspaceOnly,
     });
   });
 
@@ -1617,31 +1642,6 @@ Examples:
   });
 
 /**
- * Postinstall command - Silent install for npm postinstall hook
- */
-program
-  .command('postinstall', { hidden: true })
-  .description('Run post-install setup (called automatically by npm)')
-  .action(async () => {
-    // Silent install - only show errors
-    const result = installOmc({
-      force: false,
-      verbose: false,
-      skipCopilotCheck: true
-    });
-
-    if (result.success) {
-      console.log(chalk.green('✓ Oh-My-Copilot installed successfully!'));
-      console.log(chalk.gray('  Run "oh-my-copilot info" to see available agents.'));
-      printPluginSetupHints();
-    } else {
-      // Don't fail the npm install, just warn
-      console.warn(chalk.yellow('⚠ Could not complete OMC setup:'), result.message);
-      console.warn(chalk.gray('  Run "oh-my-copilot install" manually to complete setup.'));
-    }
-  });
-
-/**
  * HUD command - Run the OMC HUD statusline renderer
  * In --watch mode, loops continuously for use in a tmux pane.
  */
@@ -1768,7 +1768,7 @@ program
  * Writes plan/ledger artifacts under .omg/ultragoal/ and prints model-facing
  * handoff text that tells the active Claude agent when to invoke /goal,
  * checkpoint progress, and gate final completion behind ai-slop-cleaner +
- * verification + $code-review evidence. The shell cannot mutate the Claude
+ * verification + final review evidence. The shell cannot mutate the Claude
  * session /goal directive; this command only persists durable state.
  */
 program
@@ -1788,7 +1788,7 @@ program
  * Read-only eligibility check + generated closure inventory. Never deletes files.
  */
 program
-  .command('alias-retirement')
+  .command('alias-retirement', { hidden: true })
   .description('Alias retirement verifier and generated-closure inventory (issue #3711)')
   .helpOption(false)
   .allowUnknownOption(true)
@@ -1825,22 +1825,25 @@ export function buildProgram(): Command {
   return program;
 }
 
-// Parse arguments — skipped only when an importing test explicitly opts out
-// via OMC_CLI_SKIP_PARSE. We do NOT key off process.env.VITEST because the
-// CLI is also spawned as a child process from tests (e.g. cli-boot.test.ts),
-// and child processes inherit VITEST from the parent vitest worker, which
-// would cause the CLI to silently exit with no output.
-// fork: hook mode (`node bridge/cli.cjs --hook=<type>`, used by persistent-mode and session-end).
-// hooks/bridge.ts used to reach this bundle through the session entry, which upstream #5055 now
-// keeps external, so without this the flag fell through to the default launch command. Importing
-// the module runs its main() through its own entry guard; commander must not parse the hook flag.
-// Hook callers set OMC_CLI_SKIP_PARSE, so hook mode does not depend on it. Only the first argument
-// counts, and only a plain hook name: a `--hook=` word later in a normal command (a prompt text, an
-// option value) is the user's text and goes to commander.
-const hookMode = /^--hook=[a-z-]+$/.test(process.argv[2] ?? '');
+// `--hook=<type>` goes to the hook bridge before Commander runs, so it works
+// without OMC_CLI_SKIP_PARSE, also inside a host session (where launch
+// refuses to run). The symbol tells the bridge not to auto-start main() again.
+// fork: only the first argument counts, and only a plain hook name: a `--hook=`
+// word in a normal command (a prompt text, an option value) is the user's text
+// and goes to Commander.
+const hookMode = /^--hook=[a-z-]*$/.test(process.argv[2] ?? '');
 if (hookMode) {
-  void import('../hooks/bridge.js');
+  (globalThis as unknown as Record<symbol, unknown>)[Symbol.for('omc.hookViaCli')] = true;
+  import('../hooks/bridge.js').then((m) => m.main()).catch((e) => {
+    console.error('[hook-bridge] Fatal error:', e);
+    process.exit(1);
+  });
 } else if (!process.env.OMC_CLI_SKIP_PARSE) {
+  // Parse arguments — skipped only when an importing test explicitly opts out
+  // via OMC_CLI_SKIP_PARSE. We do NOT key off process.env.VITEST because the
+  // CLI is also spawned as a child process from tests (e.g. cli-boot.test.ts),
+  // and child processes inherit VITEST from the parent vitest worker, which
+  // would cause the CLI to silently exit with no output.
   try {
     program.parse();
   } catch (error) {

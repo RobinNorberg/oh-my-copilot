@@ -64,4 +64,3 @@ export declare function sendAttentionNotice(n: AnyAttentionNotice, notify?: Noti
 /** Settles with `p`, or as soon as `signal` aborts (the promise is abandoned: its result is ignored). */
 export declare function untilAborted(p: Promise<unknown>, signal?: AbortSignal): Promise<void>;
 export {};
-//# sourceMappingURL=notify.d.ts.map

@@ -71,4 +71,3 @@ export declare function readFixtureMeta(dir: string): BenchFixtureMeta;
  * prepare checkouts) is unlinked first, then the rest goes.
  */
 export declare function removeBenchDir(dir: string): void;
-//# sourceMappingURL=fixture.d.ts.map

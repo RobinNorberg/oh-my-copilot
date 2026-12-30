@@ -48,4 +48,3 @@ export declare function verdictNotes(review: Extract<ParsedReview, {
 export declare function reviewComment(review: Extract<ParsedReview, {
     kind: 'valid';
 }>, reviewer: string): string;
-//# sourceMappingURL=review-output.d.ts.map

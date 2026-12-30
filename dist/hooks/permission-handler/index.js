@@ -466,4 +466,3 @@ export function processPermissionRequest(input) {
 export async function handlePermissionRequest(input) {
     return processPermissionRequest(input);
 }
-//# sourceMappingURL=index.js.map

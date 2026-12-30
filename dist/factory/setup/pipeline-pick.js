@@ -52,4 +52,3 @@ export async function pickHealPipeline(io, prompter, flag) {
     const picked = definitions.find((d) => label(d) === answer);
     return picked ? { definitionId: picked.id } : undefined;
 }
-//# sourceMappingURL=pipeline-pick.js.map

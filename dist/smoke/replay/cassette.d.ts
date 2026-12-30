@@ -207,4 +207,3 @@ export declare function verifyCassetteDir(dir: string, options?: GateOptions & {
 /** Every cassette dir (a dir holding manifest.json) under `root`, the root itself included. Does not follow symlinks. */
 export declare function findCassetteDirs(root: string): string[];
 export {};
-//# sourceMappingURL=cassette.d.ts.map

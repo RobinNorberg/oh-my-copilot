@@ -71,4 +71,3 @@ export interface DebugLaneOutcome {
 export declare function debugLaneProblems(exec: Exec, root: string, before: RepoSnapshot, result: LaneResult, startSha: string): string[];
 /** Start the debugger lane, wait for it, and run the tamper check around it. */
 export declare function runDebugLane(o: DebugLaneOptions): Promise<DebugLaneOutcome>;
-//# sourceMappingURL=debug-lane.d.ts.map

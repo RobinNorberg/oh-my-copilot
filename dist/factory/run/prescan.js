@@ -332,4 +332,3 @@ function oneReason(reasons) {
     const shown = reasons.slice(0, 3).join('; ');
     return reasons.length > 3 ? `${shown}; +${reasons.length - 3} more` : shown;
 }
-//# sourceMappingURL=prescan.js.map

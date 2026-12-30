@@ -35,6 +35,7 @@ const RECOVERY_ERROR_CODES = new Set([
     'worker_cleanup_incomplete', 'worker_startup_not_ready',
     'stale_state_revision', 'config_commit_failed',
 ]);
+/** @deprecated use `omg team api` operations instead; removal in the next major */
 export const LEGACY_TEAM_MCP_TOOLS = [
     'team_send_message',
     'team_broadcast',
@@ -410,6 +411,7 @@ export function resolveTeamApiOperation(name) {
     const normalized = normalizeTeamName(name);
     return TEAM_API_OPERATIONS.includes(normalized) ? normalized : null;
 }
+/** @deprecated No replacement; removal in the next major. */
 export function buildLegacyTeamDeprecationHint(legacyName, originalArgs, env = process.env) {
     const operation = resolveTeamApiOperation(legacyName);
     const payload = JSON.stringify(originalArgs ?? {});
@@ -1141,4 +1143,3 @@ export async function executeTeamApiOperation(operation, args, fallbackCwd) {
         };
     }
 }
-//# sourceMappingURL=api-interop.js.map

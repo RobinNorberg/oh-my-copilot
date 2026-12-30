@@ -254,4 +254,3 @@ export async function runChainScenario(input) {
         chain,
     };
 }
-//# sourceMappingURL=copilot-chain-scenario.js.map

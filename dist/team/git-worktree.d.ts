@@ -340,4 +340,3 @@ export declare function inspectTeamWorktreeCleanupSafety(teamName: string, repoR
  * are `retained` (kept on purpose, not a failure).
  */
 export declare function cleanupTeamWorktrees(teamName: string, repoRoot: string): CleanupTeamWorktreesResult;
-//# sourceMappingURL=git-worktree.d.ts.map

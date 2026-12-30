@@ -915,4 +915,3 @@ export function landPartner(meta, mirror, partner, issue, exec = defaultExec) {
     }
     return { head };
 }
-//# sourceMappingURL=runner.js.map

@@ -57,4 +57,3 @@ export declare function staleGateReminders(o: ReminderInput & {
     untrusted?: undefined;
 }): GateReminder[];
 export declare function staleGateReminders(o: ReminderInput): Reminder[];
-//# sourceMappingURL=reminders.d.ts.map

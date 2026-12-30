@@ -59,4 +59,3 @@ interface ReleaseCliOptions {
 export declare function releaseDriveArgv(version: string, o: ReleaseCliOptions, baseline?: string, bench?: string): string[];
 export declare function releaseCommand(overrides?: ReleaseCommandDeps): Command;
 export {};
-//# sourceMappingURL=release.d.ts.map

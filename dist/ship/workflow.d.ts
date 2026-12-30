@@ -28,4 +28,3 @@ export declare function parseWorkflow(text: string): {
 export declare function checkNames(job: WorkflowJob): string[];
 /** Job key -> the check names it reports (`test-shards` -> `Test shard 1 of 4` ... `Test shard 4 of 4`). */
 export declare function jobCheckNames(text: string): Map<string, string[]>;
-//# sourceMappingURL=workflow.d.ts.map

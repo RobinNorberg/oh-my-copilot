@@ -204,4 +204,3 @@ export function enumerateFrontier(mapNumber, records, mapRepo) {
     human.sort(byOrder);
     return { mapNumber, auto, human, malformedEdges };
 }
-//# sourceMappingURL=map-frontier.js.map

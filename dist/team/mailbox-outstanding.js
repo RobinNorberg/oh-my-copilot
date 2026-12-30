@@ -215,4 +215,3 @@ export async function readLeaderInbox(mailboxDir, leaderName = 'leader-fixed') {
     }
     return unread.sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0));
 }
-//# sourceMappingURL=mailbox-outstanding.js.map

@@ -283,4 +283,3 @@ export function appendLocalReview(storeDir, record) {
     noLinkPath(storeDir, path);
     withFileLock(path, () => appendNoFollow(storeDir, path, `${JSON.stringify(record)}\n`));
 }
-//# sourceMappingURL=store.js.map

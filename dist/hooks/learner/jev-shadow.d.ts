@@ -21,4 +21,3 @@ import type { ResolveResult } from '../jev/index.js';
  * degrade inside the resolver and fall back to the twin.
  */
 export declare function recordLearnerExtractionShadow(assistantMessage: string, userMessage?: string, fetchFn?: typeof fetch): Promise<ResolveResult<DetectionResult>>;
-//# sourceMappingURL=jev-shadow.d.ts.map

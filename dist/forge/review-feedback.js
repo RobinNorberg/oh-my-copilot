@@ -76,4 +76,3 @@ export const visibleText = (text) => text
     .replace(/(?![\t\n])\p{Cc}/gu, '');
 /** visibleText for a single-line sink: newline, carriage return and tab are shown as `<U+000A>` etc. too. */
 export const visibleLine = (text) => visibleText(text.replace(/[\n\r\t]/g, (c) => `<U+${c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}>`));
-//# sourceMappingURL=review-feedback.js.map

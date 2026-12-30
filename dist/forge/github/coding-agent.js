@@ -456,4 +456,3 @@ export function adoptPreconditions(status, want) {
         reasons.push(`PR #${pr.number} commit signatures are unknown (commit list cut or unreadable)`);
     return reasons.length > 0 || !pr.head ? { ok: false, reasons } : { ok: true, pr: pr.number, head: pr.head };
 }
-//# sourceMappingURL=coding-agent.js.map

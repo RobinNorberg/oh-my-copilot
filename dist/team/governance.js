@@ -77,4 +77,3 @@ export function resolveLifecycleProfile(config, manifest) {
         return config.lifecycle_profile;
     return 'default';
 }
-//# sourceMappingURL=governance.js.map

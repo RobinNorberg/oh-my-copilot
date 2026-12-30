@@ -22,4 +22,3 @@ export function getHostCliType() {
 export function getHostCliBinary() {
     return getContract(getHostCliType()).binary;
 }
-//# sourceMappingURL=host-detection.js.map

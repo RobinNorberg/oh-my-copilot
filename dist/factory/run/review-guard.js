@@ -749,4 +749,3 @@ export function verifyReviewWorktree(result, head, commonDir) {
         problems.push('the lane worktree is not clean (modified, deleted or untracked files)');
     return problems;
 }
-//# sourceMappingURL=review-guard.js.map

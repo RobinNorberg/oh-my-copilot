@@ -55,7 +55,6 @@ const REQUIRED_ENTRYPOINTS = Object.freeze([
   'bridge/claude-md-coordinator.cjs',
   'bridge/mcp-server.cjs',
   'bridge/runtime-cli.cjs',
-  'bridge/team.js',
   // Copilot CLI plugin surface: root manifest, hooks, agents, hook dispatcher and adapter.
   'plugin.json',
   'copilot/hooks.json',
@@ -342,20 +341,32 @@ function assertExactBins(packageJson) {
   }
 }
 
+export function isForbiddenOperationalArchivePath(path) {
+  const basenamePart = basename(path).toLowerCase();
+  return (
+    path === '.gjc' || path.startsWith('.gjc/') ||
+    path === '.omg' || path.startsWith('.omg/') ||
+    path === 'logs' || path.startsWith('logs/') ||
+    path === 'sessions' || path.startsWith('sessions/') ||
+    basenamePart.endsWith('.log') ||
+    /(?:^|\/)(?:release-)?evidence(?:[-_./]|$)/i.test(path) ||
+    /(?:^|\/)session(?:[-_.].*)?\.(?:json|log|txt)$/i.test(path)
+  );
+}
+
 export function assertForbiddenArchivePaths(entries) {
   for (const entry of entries) {
     const path = entry.path.slice('package/'.length);
-    const basenamePart = basename(path).toLowerCase();
-    if (
-      path === '.gjc' || path.startsWith('.gjc/') ||
-      path === '.omg' || path.startsWith('.omg/') ||
-      path === 'logs' || path.startsWith('logs/') ||
-      path === 'sessions' || path.startsWith('sessions/') ||
-      basenamePart.endsWith('.log') ||
-      /(?:^|\/)(?:release-)?evidence(?:[-_./]|$)/i.test(path) ||
-      /(?:^|\/)session(?:[-_.].*)?\.(?:json|log|txt)$/i.test(path)
-    ) {
+    if (isForbiddenOperationalArchivePath(path)) {
       fail(`archive contains forbidden operational artifact: package/${path}`);
+    }
+    if (
+      path.includes('__tests__/') ||
+      path.includes('.test.') ||
+      path.endsWith('.map') ||
+      path.startsWith('skills/statechart/scripts/test/')
+    ) {
+      fail(`archive contains compiled test, source map, or statechart test corpus: package/${path}`);
     }
   }
 }

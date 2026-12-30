@@ -978,4 +978,3 @@ export async function runSdkHostMain(specPath, loadInProcessTools) {
     }
     process.exit(code);
 }
-//# sourceMappingURL=sdk-host.js.map

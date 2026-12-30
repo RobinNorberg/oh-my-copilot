@@ -10,6 +10,7 @@ import { lspTools } from './lsp-tools.js';
 import { astTools } from './ast-tools.js';
 import { pythonReplTool } from './python-repl/index.js';
 import { taskListTool } from './task-list-tools.js';
+import { zodToJsonSchema } from './zod-json-schema.js';
 
 export { lspTools } from './lsp-tools.js';
 export { astTools } from './ast-tools.js';
@@ -75,92 +76,11 @@ export interface SdkToolFormat {
  * Convert our tool definitions to SDK format
  */
 export function toSdkToolFormat(tool: GenericToolDefinition): SdkToolFormat {
-  const zodSchema = z.object(tool.schema);
-  const jsonSchema = zodToJsonSchema(zodSchema);
+  const jsonSchema = zodToJsonSchema(tool.schema);
 
   return {
     name: tool.name,
     description: tool.description,
     inputSchema: jsonSchema
   };
-}
-
-/**
- * Simple Zod to JSON Schema converter for tool definitions
- */
-function zodToJsonSchema(schema: z.ZodObject<z.ZodRawShape>): {
-  type: 'object';
-  properties: Record<string, unknown>;
-  required: string[];
-} {
-  const shape = schema.shape;
-  const properties: Record<string, unknown> = {};
-  const required: string[] = [];
-
-  for (const [key, value] of Object.entries(shape)) {
-    const zodType = value as z.ZodTypeAny;
-    properties[key] = zodTypeToJsonSchema(zodType);
-
-    // Check if the field is required (not optional)
-    if (!zodType.isOptional()) {
-      required.push(key);
-    }
-  }
-
-  return {
-    type: 'object',
-    properties,
-    required
-  };
-}
-
-/**
- * Convert individual Zod types to JSON Schema
- */
-function zodTypeToJsonSchema(zodType: z.ZodTypeAny): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-
-  // Handle optional/default wrappers. `.optional()` / `.default()` normally run
-  // before `.describe()`, so the description sits on the wrapper and must be
-  // carried onto the unwrapped schema.
-  if (zodType instanceof z.ZodOptional) {
-    const inner = zodTypeToJsonSchema(zodType.unwrap() as z.ZodTypeAny);
-    if (zodType.description) inner.description = zodType.description;
-    return inner;
-  }
-
-  if (zodType instanceof z.ZodDefault) {
-    const inner = zodTypeToJsonSchema(zodType.unwrap() as z.ZodTypeAny);
-    inner.default = zodType.def.defaultValue;
-    if (zodType.description) inner.description = zodType.description;
-    return inner;
-  }
-
-  // Get description if available
-  const description = zodType.description;
-  if (description) {
-    result.description = description;
-  }
-
-  // Handle basic types
-  if (zodType instanceof z.ZodString) {
-    result.type = 'string';
-  } else if (zodType instanceof z.ZodNumber) {
-    result.type = zodType.isInt ? 'integer' : 'number';
-  } else if (zodType instanceof z.ZodBoolean) {
-    result.type = 'boolean';
-  } else if (zodType instanceof z.ZodArray) {
-    result.type = 'array';
-    result.items = zodTypeToJsonSchema(zodType.element as z.ZodTypeAny);
-  } else if (zodType instanceof z.ZodEnum) {
-    result.type = 'string';
-    result.enum = zodType.options;
-  } else if (zodType instanceof z.ZodObject) {
-    return zodToJsonSchema(zodType);
-  } else {
-    // Fallback for unknown types
-    result.type = 'string';
-  }
-
-  return result;
 }

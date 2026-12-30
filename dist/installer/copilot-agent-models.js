@@ -234,4 +234,3 @@ export function syncCopilotAgentModels(settingsFile, overrides, profileEntries =
         return { written: [], removed };
     return { written: changed ? Object.keys(overrides) : [], removed };
 }
-//# sourceMappingURL=copilot-agent-models.js.map

@@ -259,4 +259,3 @@ export declare function configuredProtectedPaths(root: string, onProblem?: (sour
  * head; LoadedShipConfig.trustedBaseCommit). No commit or no file = empty.
  */
 export declare function loadBaseKnownFlaky(exec: Exec, root: string, commit: string | undefined, file: string): KnownFlakyTest[];
-//# sourceMappingURL=config.d.ts.map

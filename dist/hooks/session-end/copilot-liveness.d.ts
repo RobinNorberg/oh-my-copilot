@@ -7,4 +7,3 @@ export declare function isCopilotSessionEndJob(job: SessionEndJobV1 | null): boo
  * COPILOT_SESSION_IDLE_MS, which keeps the pre-existing behaviour there.
  */
 export declare function isCopilotSessionLive(sessionId: string, now?: number, eventsPath?: string | null): boolean;
-//# sourceMappingURL=copilot-liveness.d.ts.map

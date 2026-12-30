@@ -1,15 +1,27 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeAll, beforeEach, afterAll, afterEach } from 'vitest';
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createTcpServer } from 'node:net';
 import type { Server as HttpServer } from 'node:http';
 import type { Server as TcpServer } from 'node:net';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { copyHookLibDir } from './helpers/hook-lib.js';
 
 const SCRIPT_PATH = join(__dirname, '..', '..', 'scripts', 'session-start.mjs');
-const TEMPLATE_SCRIPT_PATH = join(__dirname, '..', '..', 'templates', 'hooks', 'session-start.mjs');
+// The template runs from an installed hooks dir, with the hook lib the installer copies beside it.
+const TEMPLATE_ROOT = mkdtempSync(join(tmpdir(), 'omc-update-refresh-hooks-'));
+const TEMPLATE_HOOKS_DIR = join(TEMPLATE_ROOT, 'hooks');
+const TEMPLATE_SCRIPT_PATH = join(TEMPLATE_HOOKS_DIR, 'session-start.mjs');
+beforeAll(() => {
+  mkdirSync(TEMPLATE_HOOKS_DIR);
+  // The OMC check reads its version from the package.json above the hook.
+  copyFileSync(join(__dirname, '..', '..', 'package.json'), join(TEMPLATE_ROOT, 'package.json'));
+  copyFileSync(join(__dirname, '..', '..', 'templates', 'hooks', 'session-start.mjs'), TEMPLATE_SCRIPT_PATH);
+  copyHookLibDir(join(TEMPLATE_HOOKS_DIR, 'lib'));
+});
+afterAll(() => rmSync(TEMPLATE_ROOT, { recursive: true, force: true }));
 const NODE = process.execPath;
 /** Closed port: connections are refused immediately, so fetch fails offline. */
 const UNREACHABLE_REGISTRY = 'http://127.0.0.1:9';

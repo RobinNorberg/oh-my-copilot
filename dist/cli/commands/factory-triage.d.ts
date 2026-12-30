@@ -6,4 +6,3 @@
 import { Command } from 'commander';
 import { type FactoryCheckDeps } from '../../factory/check/cli.js';
 export declare function factoryTriageCommand(deps: FactoryCheckDeps): Command;
-//# sourceMappingURL=factory-triage.d.ts.map

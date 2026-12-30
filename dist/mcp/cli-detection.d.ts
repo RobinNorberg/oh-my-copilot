@@ -19,4 +19,3 @@ export declare function detectGeminiCli(useCache?: boolean): CliDetectionResult;
  * @deprecated Use detectCli() from src/team/cli-detection.ts which has no cache
  */
 export declare function resetDetectionCache(): void;
-//# sourceMappingURL=cli-detection.d.ts.map

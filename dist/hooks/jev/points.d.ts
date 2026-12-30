@@ -63,4 +63,3 @@ export interface RecordJudgmentCall<T> {
  * blocking flag; the caller supplies only the call-specific state and twin.
  */
 export declare function recordJudgment<T>(pointName: string, call: RecordJudgmentCall<T>): Promise<ResolveResult<T>>;
-//# sourceMappingURL=points.d.ts.map

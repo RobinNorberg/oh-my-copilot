@@ -48,4 +48,3 @@ export interface ChainStatus {
     stalled: StalledLink[];
 }
 export declare function readChainStatus(directory: string, now?: Date): ChainStatus;
-//# sourceMappingURL=status.d.ts.map

@@ -57,7 +57,8 @@ export declare function mergeWorkerBranch(workerBranch: string, baseBranch: stri
 /**
  * Merge all completed worker branches for a team.
  * Processes worktrees in order.
+ *
+ * @deprecated No replacement; removal in the next major.
  */
 export declare function mergeAllWorkerBranches(teamName: string, repoRoot: string, baseBranch?: string): MergeResult[];
 export {};
-//# sourceMappingURL=merge-coordinator.d.ts.map

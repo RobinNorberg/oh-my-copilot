@@ -83,4 +83,3 @@ export function createAzureDevOpsForge(exec, cwd, config, options) {
         capabilities: { heal: pipeline !== undefined, projectsV2: false, boardColumns: true, webhookIntake: false },
     };
 }
-//# sourceMappingURL=index.js.map

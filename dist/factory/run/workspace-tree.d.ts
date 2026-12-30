@@ -72,4 +72,3 @@ export declare function workspaceLinkTarget(entry: string, root: string, checkou
 } | {
     skip: string;
 };
-//# sourceMappingURL=workspace-tree.d.ts.map

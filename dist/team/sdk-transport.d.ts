@@ -190,4 +190,3 @@ export declare function stopSdkHost(attempt: WorkerLaunchAttempt, stateRoot: str
     kind?: 'stop' | 'shutdown';
     pollMs?: number;
 }): Promise<boolean>;
-//# sourceMappingURL=sdk-transport.d.ts.map

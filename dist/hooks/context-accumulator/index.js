@@ -134,4 +134,3 @@ export function getContextSummary(directory, sessionId) {
         phases: context.phases.map((p) => p.phaseName),
     };
 }
-//# sourceMappingURL=index.js.map

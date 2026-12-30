@@ -4,12 +4,13 @@
  * the same ralph hard max as src/lib/security-config.ts.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { spawnSync } from 'child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { provisionStandaloneStateLockBridge } from '../../../installer/index.js';
+import { clearSecurityConfigCache, getSecurityConfig } from '../../../lib/security-config.js';
 
 const REPO_ROOT = join(__dirname, '../../../..');
 const SCRIPT_HOOK_PATH = join(REPO_ROOT, 'scripts', 'persistent-mode.mjs');
@@ -18,19 +19,18 @@ const SESSION_ID = 'session-hard-max-script';
 let workRoot: string;
 let templateHookPath: string;
 
-// Stage the template the way the standalone installer does: template hook and
-// lib, config-dir from scripts/lib, and the state-lock bridge that the installer
-// provisions in place of the template's state-lock.mjs. The bridge imports the
+// Stage the template the way the standalone installer does: template hook, the
+// shared helpers copied from scripts/lib, and the state-lock bridge that the
+// installer provisions in place of the real state-lock.mjs. The bridge imports the
 // package's scripts/lib/state-lock.mjs, which imports regular-file.mjs beside it.
 function stageInstalledTemplateHook(root: string): string {
   const hooksDir = join(root, 'installed-hooks');
   const libDir = join(hooksDir, 'lib');
   mkdirSync(libDir, { recursive: true });
   copyFileSync(join(REPO_ROOT, 'templates', 'hooks', 'persistent-mode.mjs'), join(hooksDir, 'persistent-mode.mjs'));
-  for (const file of readdirSync(join(REPO_ROOT, 'templates', 'hooks', 'lib'))) {
-    copyFileSync(join(REPO_ROOT, 'templates', 'hooks', 'lib', file), join(libDir, file));
+  for (const file of readdirSync(join(REPO_ROOT, 'scripts', 'lib'))) {
+    copyFileSync(join(REPO_ROOT, 'scripts', 'lib', file), join(libDir, file));
   }
-  copyFileSync(join(REPO_ROOT, 'scripts', 'lib', 'config-dir.mjs'), join(libDir, 'config-dir.mjs'));
   provisionStandaloneStateLockBridge(REPO_ROOT, join(libDir, 'state-lock.mjs'));
   return join(hooksDir, 'persistent-mode.mjs');
 }
@@ -103,6 +103,8 @@ function runStopHook(hookPath: string, scenario: Scenario) {
   });
 
   return {
+    repo,
+    xdg,
     output: JSON.parse(result.stdout.trim()) as { decision?: string; reason?: string },
     state: JSON.parse(readFileSync(statePath, 'utf-8')) as { active: boolean; max_iterations: number },
   };
@@ -121,6 +123,50 @@ describe.each([
   ['scripts/persistent-mode.mjs', () => SCRIPT_HOOK_PATH],
   ['templates/hooks/persistent-mode.mjs (installed layout)', () => templateHookPath],
 ])('ralph hard max in %s', (_name, hookPath) => {
+  describe('matches getSecurityConfig()', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+      clearSecurityConfigCache();
+    });
+
+    const cases = [undefined, 0, 20, 1000].flatMap(user =>
+      [undefined, 0, 10, 700].flatMap(project => [false, true].map(strict => ({ user, project, strict }))));
+    it.each(cases)('user $user, project $project, strict $strict', ({ user, project, strict }) => {
+      const security = (value: number | undefined) =>
+        value === undefined ? undefined : JSON.stringify({ security: { hardMaxIterations: value } });
+      const { output, repo, xdg } = runStopHook(hookPath(), {
+        iteration: 5000,
+        maxIterations: 5000,
+        strict,
+        userConfig: security(user),
+        projectCanonicalConfig: security(project),
+      });
+
+      vi.stubEnv('XDG_CONFIG_HOME', xdg);
+      vi.stubEnv('APPDATA', xdg);
+      vi.stubEnv('OMC_SECURITY', strict ? 'strict' : '');
+      vi.spyOn(process, 'cwd').mockReturnValue(repo);
+      clearSecurityConfigCache();
+      const cap = getSecurityConfig().hardMaxIterations;
+
+      expect(output.reason).toContain(cap === 0 ? 'EXTENDED' : `(${cap})`);
+      if (cap === 0) expect(output.reason).not.toContain('HARD LIMIT');
+    });
+
+    it('does not let a project value of 0 lift a user cap of 20', () => {
+      const { output, state } = runStopHook(hookPath(), {
+        iteration: 20,
+        maxIterations: 100,
+        userConfig: JSON.stringify({ security: { hardMaxIterations: 20 } }),
+        projectCanonicalConfig: JSON.stringify({ security: { hardMaxIterations: 0 } }),
+      });
+      expect(output.reason).toContain('HARD LIMIT');
+      expect(output.reason).toContain('(20)');
+      expect(state.active).toBe(false);
+    });
+  });
+
   it('stops at the strict hard max even when max_iterations is higher', () => {
     const { output, state } = runStopHook(hookPath(), { iteration: 200, maxIterations: 1000, strict: true });
     expect(output.reason).toContain('HARD LIMIT');

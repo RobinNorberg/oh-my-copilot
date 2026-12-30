@@ -22,4 +22,3 @@ export function appendStrictModeGuidance(basePrompt, surface) {
     }
     return `${basePrompt}\n\n${guidance}`;
 }
-//# sourceMappingURL=strict-mode-guidance.js.map

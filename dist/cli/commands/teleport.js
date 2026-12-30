@@ -731,4 +731,3 @@ export async function teleportRemoveCommand(pathOrName, options) {
         return 1;
     }
 }
-//# sourceMappingURL=teleport.js.map

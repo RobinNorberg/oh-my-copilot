@@ -32,4 +32,3 @@ export declare const CLIENT_JS: string;
 export declare function dashboardPageHtml(nonce: string, o?: {
     allRepos?: boolean;
 }): string;
-//# sourceMappingURL=client.d.ts.map

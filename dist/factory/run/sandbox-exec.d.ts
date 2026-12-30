@@ -282,4 +282,3 @@ export declare const GATE_ENV_KEPT: readonly string[];
  * (the Windows Credential Manager, ~/.config/gh read by an absolute path).
  */
 export declare function gateEnv(env: NodeJS.ProcessEnv, home: string): NodeJS.ProcessEnv;
-//# sourceMappingURL=sandbox-exec.d.ts.map

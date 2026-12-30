@@ -271,4 +271,3 @@ export function formatProgressDuration(ms) {
         return `${m}m`;
     return `${Math.floor(m / 60)}h${m % 60 ? `${m % 60}m` : ''}`;
 }
-//# sourceMappingURL=agent-progress.js.map

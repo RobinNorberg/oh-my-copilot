@@ -156,4 +156,3 @@ export function factoryBenchCommand(deps = {}) {
     });
     return bench;
 }
-//# sourceMappingURL=factory-bench.js.map

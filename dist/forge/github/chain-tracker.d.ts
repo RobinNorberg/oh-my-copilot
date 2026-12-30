@@ -33,4 +33,3 @@ export interface GithubChainTracker {
     }, ticket: number, body: string): number | null;
 }
 export declare function createGithubChainTracker(gh: GhRunner, comment: ChainCommentRunner): GithubChainTracker;
-//# sourceMappingURL=chain-tracker.d.ts.map

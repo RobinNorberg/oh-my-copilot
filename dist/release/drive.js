@@ -253,4 +253,3 @@ export async function stopDriver(path, proc) {
     rmSync(path, { force: true });
     return { stopped: true, pid: lock.pid };
 }
-//# sourceMappingURL=drive.js.map

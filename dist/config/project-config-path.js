@@ -69,4 +69,3 @@ export function findLegacyProjectConfigs(directory = process.cwd()) {
     }
     return found;
 }
-//# sourceMappingURL=project-config-path.js.map

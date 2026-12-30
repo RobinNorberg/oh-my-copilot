@@ -523,4 +523,3 @@ export declare class CopilotRunManager {
     private run;
     private snapshot;
 }
-//# sourceMappingURL=job.d.ts.map

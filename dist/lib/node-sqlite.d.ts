@@ -17,4 +17,3 @@ export declare function loadDatabaseSync(): SqliteDatabaseConstructor;
  * (possibly extended) numeric result code in `errcode`.
  */
 export declare function sqliteErrorCode(error: unknown): string | undefined;
-//# sourceMappingURL=node-sqlite.d.ts.map

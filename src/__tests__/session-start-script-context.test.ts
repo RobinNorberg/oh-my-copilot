@@ -1362,13 +1362,13 @@ describe('session-start.mjs regression #1386', () => {
       expect(existsSync(join(fakeProject, '.omg', 'project-memory.json'))).toBe(false);
     });
 
-    // project-memory-session.mjs is the only writer (#4681); its team-worker
+    // The rescan step of session-start saves the memory (#4681); its team-worker
     // guard is covered in src/hooks/project-memory/__tests__/integration.test.ts.
-    it('leaves .omg/project-memory.json to the rescan hook when OMC_TEAM_WORKER is unset', () => {
+    it('saves .omg/project-memory.json through the rescan step when OMC_TEAM_WORKER is unset', () => {
       const context = runDetecting(undefined);
       expect(context).toContain('<project-memory-context>');
       expect(context).toContain('[Project Environment]');
-      expect(existsSync(join(fakeProject, '.omg', 'project-memory.json'))).toBe(false);
+      expect(existsSync(join(fakeProject, '.omg', 'project-memory.json'))).toBe(true);
     });
   });
 
@@ -1819,13 +1819,25 @@ ${'- oversized startup guidance\n'.repeat(700)}
     }
 
     it('reports CLAUDE.md drift when claudeMdEnabled is absent', () => {
-      const combined = runDriftSession(undefined);
+      const combined = runDriftSession(undefined, { 'CLAUDE.md': '<!-- OMC:START -->\n' });
       expect(combined).toContain('[OMC VERSION DRIFT DETECTED]');
       expect(combined).toContain('CLAUDE.md instructions: unknown (needs migration)');
     });
 
+    // A CLAUDE.md the user wrote without any OMC content is not sent to setup: it has no OMC version to compare.
+    it('does not report CLAUDE.md drift for the user\'s own CLAUDE.md without OMC content', () => {
+      const combined = runDriftSession(undefined);
+      expect(combined).not.toContain('CLAUDE.md instructions');
+      expect(combined).not.toContain('[OMC VERSION DRIFT DETECTED]');
+    });
+
+    it('reports a legacy OMC guide without markers as drift', () => {
+      const combined = runDriftSession(undefined, { 'CLAUDE.md': '# OMC Multi-Agent System\n\nold guide\n' });
+      expect(combined).toContain('CLAUDE.md instructions: unknown (needs migration)');
+    });
+
     it('reports CLAUDE.md drift when claudeMdEnabled is true', () => {
-      const combined = runDriftSession(true);
+      const combined = runDriftSession(true, { 'CLAUDE.md': '<!-- OMC:START -->\n' });
       expect(combined).toContain('CLAUDE.md instructions: unknown (needs migration)');
     });
 
@@ -1839,12 +1851,12 @@ ${'- oversized startup guidance\n'.repeat(700)}
 
     // A FIFO has no writer here: opening it for reading would wait for one, and the hook would end without any output at all.
     it.skipIf(process.platform === 'win32')('does not open a companion file that is a FIFO named CLAUDE-omc.md', () => {
-      const combined = runDriftSession(undefined, { 'CLAUDE.md': '# no marker\n' }, ['CLAUDE-omc.md']);
+      const combined = runDriftSession(undefined, { 'CLAUDE.md': '<!-- OMC:START -->\n' }, ['CLAUDE-omc.md']);
       expect(combined).toContain('CLAUDE.md instructions: unknown (needs migration)');
     });
 
     it.skipIf(process.platform === 'win32')('does not open a companion file that is a FIFO referenced by CLAUDE.md', () => {
-      const combined = runDriftSession(undefined, { 'CLAUDE.md': '@CLAUDE-other.md\n' }, ['CLAUDE-other.md']);
+      const combined = runDriftSession(undefined, { 'CLAUDE.md': '<!-- OMC:START -->\n@CLAUDE-other.md\n' }, ['CLAUDE-other.md']);
       expect(combined).toContain('CLAUDE.md instructions: unknown (needs migration)');
     });
 
@@ -1856,7 +1868,7 @@ ${'- oversized startup guidance\n'.repeat(700)}
     });
 
     it('does not scan other CLAUDE-*.md files when CLAUDE.md references one', () => {
-      const combined = runDriftSession(undefined, { 'CLAUDE.md': '@CLAUDE-empty.md\n', 'CLAUDE-empty.md': '# no marker\n', 'CLAUDE-custom.md': '<!-- OMC:VERSION:4.15.4 -->\n' });
+      const combined = runDriftSession(undefined, { 'CLAUDE.md': '<!-- OMC:START -->\n@CLAUDE-empty.md\n', 'CLAUDE-empty.md': '# no marker\n', 'CLAUDE-custom.md': '<!-- OMC:VERSION:4.15.4 -->\n' });
       expect(combined).toContain('CLAUDE.md instructions: unknown (needs migration)');
     });
 
@@ -1864,6 +1876,41 @@ ${'- oversized startup guidance\n'.repeat(700)}
       const combined = runDriftSession(false);
       expect(combined).not.toContain('CLAUDE.md instructions');
       expect(combined).not.toContain('[OMC VERSION DRIFT DETECTED]');
+    });
+  });
+
+  describe('HUD setup reminder', () => {
+    function runHudSession(sessionId: string, budget = 6000): string {
+      const pluginRoot = join(tempDir, 'local-plugin-hud');
+      mkdirSync(join(fakeHome, '.claude'), { recursive: true });
+      mkdirSync(pluginRoot, { recursive: true });
+      writeFileSync(join(pluginRoot, 'package.json'), JSON.stringify({ version: '4.15.4', type: 'module' }));
+      const result = spawnSync(NODE, [SCRIPT_PATH], {
+        input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: sessionId, cwd: fakeProject }),
+        encoding: 'utf-8',
+        env: {
+          ...process.env,
+          HOME: fakeHome,
+          USERPROFILE: fakeHome,
+          COPILOT_HOME: join(fakeHome, '.claude'),
+          OMC_SESSION_START_CONTEXT_BUDGET: String(budget),
+          CLAUDE_PLUGIN_ROOT: pluginRoot,
+          OMC_NOTIFY: '0',
+        },
+        timeout: 15000,
+      });
+      expect(result.status).toBe(0);
+      return result.stdout;
+    }
+
+    it('shows the HUD setup reminder once, then stays silent in later sessions', () => {
+      expect(runHudSession('hud-reminder-first')).toContain('[OMC] HUD not configured');
+      expect(runHudSession('hud-reminder-second')).not.toContain('[OMC] HUD not configured');
+    });
+
+    it('retries when the context budget omitted the reminder', () => {
+      expect(runHudSession('hud-budget-small', 40)).not.toContain('[OMC] HUD not configured');
+      expect(runHudSession('hud-budget-normal')).toContain('[OMC] HUD not configured');
     });
   });
 

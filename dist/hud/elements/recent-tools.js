@@ -60,4 +60,3 @@ export function renderRecentTools(tools, max = 5, showTarget = true, safeMode) {
     });
     return parts.join(dim(' | '));
 }
-//# sourceMappingURL=recent-tools.js.map

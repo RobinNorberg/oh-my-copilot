@@ -57,7 +57,6 @@ export const VERSION_STAMPS: ReadonlyArray<{ file: string; pattern: RegExp; repl
   { file: '.claude-plugin/marketplace.json', pattern: /"version": "[^"]*"/g, replace: (v) => `"version": "${v}"` },
   { file: 'docs/CLAUDE.md', pattern: /<!-- OMC:VERSION:[^ ]* -->/g, replace: (v) => `<!-- OMC:VERSION:${v} -->` },
   { file: 'CLAUDE.md', pattern: /<!-- OMC:VERSION:[^ ]* -->/g, replace: (v) => `<!-- OMC:VERSION:${v} -->` },
-  { file: '.github/CLAUDE.md', pattern: /<!-- OMC:VERSION:[^ ]* -->/g, replace: (v) => `<!-- OMC:VERSION:${v} -->` },
   { file: 'tests/fixtures/prompt-projection/claude-managed-block.golden', pattern: /<!-- OMC:VERSION:[^ ]* -->/g, replace: (v) => `<!-- OMC:VERSION:${v} -->` },
   { file: '.github/upstream-port.json', pattern: /"fork_version": "[^"]*"/g, replace: (v) => `"fork_version": "${v}"` },
 ];

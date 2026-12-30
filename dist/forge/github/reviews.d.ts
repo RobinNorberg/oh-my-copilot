@@ -82,4 +82,3 @@ export declare function githubReviews(exec: Exec, cwd: string, o?: {
     repo?: ForgeRepo;
     review?: ReviewTrust;
 }): ForgeReviews;
-//# sourceMappingURL=reviews.d.ts.map

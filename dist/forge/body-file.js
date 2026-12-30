@@ -56,4 +56,3 @@ export function readTrackerBody(path, fail) {
     }
     throw fail(reason);
 }
-//# sourceMappingURL=body-file.js.map

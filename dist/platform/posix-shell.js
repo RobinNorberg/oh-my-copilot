@@ -104,4 +104,3 @@ export function resolvePosixCommandInvocation(command) {
     // way the POSIX `sh -c` path does not. Same execution model on both platforms.
     return { file: shell, args: ['-c', command], shell: false };
 }
-//# sourceMappingURL=posix-shell.js.map

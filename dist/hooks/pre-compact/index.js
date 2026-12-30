@@ -13,7 +13,6 @@ import { createHash } from "crypto";
 import { join } from "path";
 import { getOmcRoot } from '../../lib/worktree-paths.js';
 import { readModeState } from '../../lib/mode-state-io.js';
-import { initJobDb, getActiveJobs, getRecentJobs, getJobStats } from '../../lib/job-state-db.js';
 import { findPrdPath, getPrdStatus, readPrdFromPath } from '../ralph/prd.js';
 import { readBoulderState, getPlanProgress } from '../../features/boulder-state/index.js';
 import { loadContextText } from '../../../scripts/lib/context-text-loader.mjs';
@@ -148,44 +147,6 @@ function readTodoSummary(directory) {
     return { pending: 0, in_progress: 0, completed: 0 };
 }
 /**
- * Get summary of active and recent background jobs from SQLite DB
- * Queries .omg/state/jobs.db for Codex/Gemini job statuses
- */
-async function getActiveJobsSummary(directory) {
-    try {
-        const dbReady = await initJobDb(directory);
-        if (!dbReady) {
-            return { activeJobs: [], recentJobs: [], stats: null };
-        }
-        const active = getActiveJobs(undefined, directory);
-        const recent = getRecentJobs(undefined, 5 * 60 * 1000, directory); // Last 5 minutes
-        // Filter recent to only completed/failed (not active ones which are already listed)
-        const recentCompleted = recent.filter(j => j.status === 'completed' || j.status === 'failed');
-        const stats = getJobStats(directory);
-        return {
-            activeJobs: active.map(j => ({
-                jobId: j.jobId,
-                provider: j.provider,
-                model: j.model,
-                agentRole: j.agentRole,
-                spawnedAt: j.spawnedAt,
-            })),
-            recentJobs: recentCompleted.slice(0, 10).map(j => ({
-                jobId: j.jobId,
-                provider: j.provider,
-                status: j.status,
-                agentRole: j.agentRole,
-                completedAt: j.completedAt,
-            })),
-            stats,
-        };
-    }
-    catch (error) {
-        console.error('[PreCompact] Error reading job state DB:', error);
-        return { activeJobs: [], recentJobs: [], stats: null };
-    }
-}
-/**
  * Collect durable plan anchors (issue #3730).
  *
  * Captures references to already-persisted plan artifacts so a restored
@@ -246,7 +207,6 @@ export function collectPlanRefs(directory, sessionId) {
 export async function createCompactCheckpoint(directory, trigger, sessionId) {
     const activeModes = await saveModeSummary(directory, sessionId);
     const todoSummary = readTodoSummary(directory);
-    const jobsSummary = await getActiveJobsSummary(directory);
     const planRefs = collectPlanRefs(directory, sessionId);
     return {
         created_at: new Date().toISOString(),
@@ -255,11 +215,6 @@ export async function createCompactCheckpoint(directory, trigger, sessionId) {
         active_modes: activeModes,
         todo_summary: todoSummary,
         wisdom_exported: false,
-        background_jobs: {
-            active: jobsSummary.activeJobs,
-            recent: jobsSummary.recentJobs,
-            stats: jobsSummary.stats,
-        },
         plan_refs: planRefs,
     };
 }
@@ -465,4 +420,3 @@ export function getCompactionQueueDepth(directory) {
 // Exports
 // ============================================================================
 export default processPreCompact;
-//# sourceMappingURL=index.js.map

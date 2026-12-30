@@ -40,4 +40,3 @@ export declare function mergeBodyDirProblem(dir: string, platform?: NodeJS.Platf
 /** Write the head-pinned body for `pr` and return its absolute path. */
 export declare function writeAdoMergeBody(ctx: Pick<AdoContext, 'repo'>, o: AdoMergeOptions, pr: number, headSha: string): string;
 export declare function adoMerge(ctx: AdoContext, o: AdoMergeOptions): ForgeMerge;
-//# sourceMappingURL=merge.d.ts.map

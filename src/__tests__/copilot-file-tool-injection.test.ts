@@ -76,37 +76,37 @@ describe('PostToolUse injectors on Copilot payloads', () => {
   const base = (sessionId: string) => ({ hook_event_name: 'PostToolUse', session_id: sessionId, cwd: project, tool_result: { result_type: 'success', text_result_for_llm: 'ok' } });
 
   it('directory context: a view payload ({path}) injects the README of its directory', () => {
-    const out = runScript('post-tool-directory-context-injector.mjs', { ...base('view'), tool_name: 'Read', tool_input: { path: join(project, 'filetools', 'notes.txt') } });
+    const out = runScript('post-tool-rules-injector.mjs', { ...base('view'), tool_name: 'Read', tool_input: { path: join(project, 'filetools', 'notes.txt') } });
     expect(out.hookSpecificOutput?.additionalContext).toContain('Context marker: read-side');
     expect(out.hookSpecificOutput?.additionalContext).not.toContain('write-side');
   });
 
   it('directory context: an apply_patch payload injects the README of every patched file (relative paths)', () => {
-    const out = runScript('post-tool-directory-context-injector.mjs', { ...base('patch-rel'), tool_name: 'Edit', tool_input: patch('filetools/notes.txt', 'filetools/new/created.txt') });
+    const out = runScript('post-tool-rules-injector.mjs', { ...base('patch-rel'), tool_name: 'Edit', tool_input: patch('filetools/notes.txt', 'filetools/new/created.txt') });
     expect(out.hookSpecificOutput?.additionalContext).toContain('Context marker: read-side');
     expect(out.hookSpecificOutput?.additionalContext).toContain('Context marker: write-side');
   });
 
   it('directory context: an apply_patch payload with absolute paths', () => {
     const input = patch(join(project, 'filetools', 'notes.txt'), join(project, 'filetools', 'new', 'created.txt'));
-    const out = runScript('post-tool-directory-context-injector.mjs', { ...base('patch-abs'), tool_name: 'Edit', tool_input: input });
+    const out = runScript('post-tool-rules-injector.mjs', { ...base('patch-abs'), tool_name: 'Edit', tool_input: input });
     expect(out.hookSpecificOutput?.additionalContext).toContain('Context marker: write-side');
   });
 
   it('directory context: a patch text naming no file injects nothing', () => {
-    expect(runScript('post-tool-directory-context-injector.mjs', { ...base('patch-none'), tool_name: 'Edit', tool_input: 'no patch here' })).toEqual({ continue: true });
+    expect(runScript('post-tool-rules-injector.mjs', { ...base('patch-none'), tool_name: 'Edit', tool_input: 'no patch here' })).toEqual({ continue: true });
   });
 
   it('directory context: a delete-only patch still injects the README of the deleted file directory', () => {
     const input = '*** Begin Patch\n*** Delete File: filetools/notes.txt\n*** End Patch\n';
-    const out = runScript('post-tool-directory-context-injector.mjs', { ...base('patch-delete'), tool_name: 'Edit', tool_input: input });
+    const out = runScript('post-tool-rules-injector.mjs', { ...base('patch-delete'), tool_name: 'Edit', tool_input: input });
     expect(out.hookSpecificOutput?.additionalContext).toContain('Context marker: read-side');
   });
 
   it('directory context: a ../ patch path behaves like an absolute path outside cwd (only the README beside the file, no walk further up)', () => {
     writeFileSync(join(root, 'README.md'), '# Outside\n\nContext marker: outside-cwd\n');
     const input = '*** Begin Patch\n*** Update File: ../outside.txt\n@@\n-a\n+b\n*** End Patch\n';
-    const out = runScript('post-tool-directory-context-injector.mjs', { ...base('patch-dotdot'), tool_name: 'Edit', tool_input: input });
+    const out = runScript('post-tool-rules-injector.mjs', { ...base('patch-dotdot'), tool_name: 'Edit', tool_input: input });
     expect(out.hookSpecificOutput?.additionalContext ?? '').toContain('outside-cwd');
   });
 
@@ -116,7 +116,7 @@ describe('PostToolUse injectors on Copilot payloads', () => {
       writeFileSync(join(project, `d${i}`, 'README.md'), `# D\n\nContext marker: dir-${i}-end\n`);
     }
     const input = `*** Begin Patch\n${Array.from({ length: 25 }, (_, i) => `*** Add File: d${i}/x.txt\n+x`).join('\n')}\n*** End Patch\n`;
-    const text = runScript('post-tool-directory-context-injector.mjs', { ...base('patch-many'), tool_name: 'Edit', tool_input: input }).hookSpecificOutput?.additionalContext ?? '';
+    const text = runScript('post-tool-rules-injector.mjs', { ...base('patch-many'), tool_name: 'Edit', tool_input: input }).hookSpecificOutput?.additionalContext ?? '';
     expect(text).toContain('dir-19-end');
     expect(text).not.toContain('dir-20-end');
   });

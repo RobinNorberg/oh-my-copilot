@@ -67,4 +67,3 @@ export function renderTeam(state) {
         parts.push(`+${state.otherTeams}`);
     return parts.join(' ');
 }
-//# sourceMappingURL=team.js.map

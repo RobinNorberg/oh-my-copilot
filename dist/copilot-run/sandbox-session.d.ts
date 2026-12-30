@@ -112,4 +112,3 @@ export declare class SessionSandboxController {
      */
     toolCompleted(data: Record<string, unknown>): string | null;
 }
-//# sourceMappingURL=sandbox-session.d.ts.map

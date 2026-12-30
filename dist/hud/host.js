@@ -48,4 +48,3 @@ export function detectHudHost(stdin, env = process.env) {
     }
     return detectHostCliSignal(env) ?? 'claude';
 }
-//# sourceMappingURL=host.js.map

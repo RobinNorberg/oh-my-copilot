@@ -22,4 +22,3 @@ export function warnIfWin32(argv = process.argv) {
         console.warn('');
     }
 }
-//# sourceMappingURL=win32-warning.js.map

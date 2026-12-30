@@ -4789,4 +4789,3 @@ export async function killTeamSession(sessionName, workerPaneIds, leaderPaneId, 
         return true;
     return (await observeTmuxServerIdentity(identity)) === "dead";
 }
-//# sourceMappingURL=tmux-session.js.map

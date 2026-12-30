@@ -165,4 +165,3 @@ export function resolveSkillSlash(name, options) {
     warn(`copilot skill list has no skill named "${name}"; /${name} may be rejected as an unknown command.`);
     return `/${name}`;
 }
-//# sourceMappingURL=skill-registry.js.map

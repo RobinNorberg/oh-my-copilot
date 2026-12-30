@@ -186,7 +186,7 @@ describe('every Node entry point hardens the Windows executable search', () => {
 
   it('finds the known entry points', () => {
     const found = entryPoints();
-    for (const known of ['scripts/run.cjs', 'src/cli/index.ts', 'src/cli/team.ts', 'src/mcp/standalone-server.ts', 'src/mcp/team-server.ts',
+    for (const known of ['scripts/run.cjs', 'src/cli/index.ts', 'src/mcp/standalone-server.ts', 'src/mcp/team-server.ts',
       'src/team/runtime-cli.ts', 'scripts/cleanup-orphans.mjs', 'templates/hooks/pre-tool-use.mjs']) {
       expect(found).toContain(known);
     }
@@ -207,9 +207,6 @@ describe('every Node entry point hardens the Windows executable search', () => {
     expect(entryPoints().filter((rel) => !hardens(rel))).toEqual([]);
   });
 
-  it('the installed hook copy of the helper matches scripts/lib', () => {
-    expect(read('templates/hooks/lib/windows-search.mjs')).toBe(read('scripts/lib/windows-search.mjs'));
-  });
 });
 
 describe('resolveBareExe PATHEXT filtering', () => {

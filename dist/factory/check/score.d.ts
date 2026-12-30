@@ -92,4 +92,3 @@ export interface CheckPreviewRow {
  * Readiness is the bucket and its reason, e.g. `blocked: pr-exists`.
  */
 export declare function factoryCheckPreview(env: CheckEnv): (forge: Forge, ids: readonly number[]) => CheckPreviewRow[];
-//# sourceMappingURL=score.d.ts.map

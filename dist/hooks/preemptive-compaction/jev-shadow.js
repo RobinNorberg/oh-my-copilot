@@ -74,4 +74,3 @@ export function recordContextPruningShadow(args) {
         fetchFn: args.fetchFn,
     });
 }
-//# sourceMappingURL=jev-shadow.js.map

@@ -22,4 +22,3 @@ export interface ShellAllowlistContext {
 }
 /** Approve a review session's shell request only when every rule of §4.1 passes. */
 export declare function reviewShellAllowlist(req: SdkPermissionRequest, ctx: ShellAllowlistContext): SdkPermissionDecision;
-//# sourceMappingURL=shell-allowlist.d.ts.map

@@ -66,25 +66,6 @@ export function formatSessionStart(payload) {
     return lines.join("\n");
 }
 /**
- * Format session-stop notification message.
- * Sent when persistent mode blocks a stop (mode is still active).
- */
-export function formatSessionStop(payload) {
-    const lines = [`# Session Continuing`, ""];
-    if (payload.activeMode) {
-        lines.push(`**Mode:** ${payload.activeMode}`);
-    }
-    if (payload.iteration != null && payload.maxIterations != null) {
-        lines.push(`**Iteration:** ${payload.iteration}/${payload.maxIterations}`);
-    }
-    if (payload.incompleteTasks != null && payload.incompleteTasks > 0) {
-        lines.push(`**Incomplete tasks:** ${payload.incompleteTasks}`);
-    }
-    lines.push("");
-    lines.push(buildFooter(payload, true));
-    return lines.join("\n");
-}
-/**
  * Format session-end notification message.
  * Full summary with duration, agents, modes, and context.
  */
@@ -422,8 +403,6 @@ export function formatNotification(payload) {
     switch (payload.event) {
         case "session-start":
             return formatSessionStart(payload);
-        case "session-stop":
-            return formatSessionStop(payload);
         case "session-end":
             return formatSessionEnd(payload);
         case "session-idle":
@@ -469,17 +448,6 @@ export function formatTeamsAdaptiveCard(payload, tagList) {
                 facts.push({ title: "tmux", value: payload.tmuxSession });
             }
             break;
-        case "session-stop":
-            if (payload.activeMode) {
-                facts.push({ title: "Mode", value: payload.activeMode });
-            }
-            if (payload.iteration != null && payload.maxIterations != null) {
-                facts.push({ title: "Iteration", value: `${payload.iteration}/${payload.maxIterations}` });
-            }
-            if (payload.incompleteTasks != null && payload.incompleteTasks > 0) {
-                facts.push({ title: "Incomplete tasks", value: String(payload.incompleteTasks) });
-            }
-            break;
         case "session-end":
             facts.push({ title: "Session", value: payload.sessionId });
             facts.push({ title: "Duration", value: formatDuration(payload.durationMs) });
@@ -521,7 +489,6 @@ export function formatTeamsAdaptiveCard(payload, tagList) {
     // Map event to title and color
     const eventTitles = {
         "session-start": { title: "Session Started", style: "good" },
-        "session-stop": { title: "Session Continuing", style: "attention" },
         "session-end": { title: "Session Ended", style: "default" },
         "session-idle": { title: "Session Idle", style: "warning" },
         "ask-user-question": { title: "Input Needed", style: "attention" },
@@ -619,4 +586,3 @@ export function formatTeamsAdaptiveCard(payload, tagList) {
     };
     return JSON.stringify(card);
 }
-//# sourceMappingURL=formatter.js.map

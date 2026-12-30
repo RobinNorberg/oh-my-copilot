@@ -474,4 +474,3 @@ export function getCopilotTokenUsage(stdin) {
         sessionTotal: totalIn === null && totalOut === null ? null : (totalIn ?? 0) + (totalOut ?? 0),
     };
 }
-//# sourceMappingURL=stdin.js.map

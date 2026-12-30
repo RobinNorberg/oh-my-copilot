@@ -71,4 +71,3 @@ export function adoHtmlToText(html) {
     }
     return out.join('\n');
 }
-//# sourceMappingURL=html.js.map

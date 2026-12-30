@@ -55,4 +55,3 @@ export { checkName } from '../../ship/check-name.js';
 export declare function mergeDecision(exec: Exec, root: string, ship: ShipState, view: MergeView, config: ShipConfig, known: readonly KnownFlakyTest[], forge?: Pick<Forge, 'checks' | 'reviews' | 'merge'>, reads?: GateHeadReads): FactoryMergeDecision;
 /** The PR comment of the merge gate: the decision and the exact command a human runs. */
 export declare function mergeComment(issue: FactoryRunKey, decision: FactoryMergeDecision, resume?: string): string;
-//# sourceMappingURL=merge-policy.d.ts.map

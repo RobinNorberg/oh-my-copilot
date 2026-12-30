@@ -154,4 +154,3 @@ export function cleanDotnetBuildOutput(checkout, keep, platform = process.platfo
     walk(checkout, '');
     return result;
 }
-//# sourceMappingURL=dotnet-clean.js.map

@@ -144,4 +144,3 @@ export interface DaemonResponse {
     state?: DaemonState;
     error?: string;
 }
-//# sourceMappingURL=types.d.ts.map

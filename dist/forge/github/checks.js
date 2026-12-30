@@ -291,4 +291,3 @@ export function ghCommitCheckNames(exec, repoArg, ref, cwd, both = false) {
             names.add(s.context);
     return [...names];
 }
-//# sourceMappingURL=checks.js.map

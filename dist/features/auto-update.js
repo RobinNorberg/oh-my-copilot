@@ -458,6 +458,7 @@ export function getOMCConfig() {
             taskToolConfig: config.taskToolConfig,
             setupCompleted: config.setupCompleted,
             setupVersion: config.setupVersion,
+            pendingLegacyMigration: config.pendingLegacyMigration,
             stopHookCallbacks: config.stopHookCallbacks,
             notifications: config.notifications,
             notificationProfiles: config.notificationProfiles,
@@ -1164,6 +1165,8 @@ function silentLog(message, logFile) {
  *
  * @param config - Silent update configuration
  * @returns Promise resolving to update result or null if skipped
+ *
+ * @deprecated Use `omg update` for manual updates; removal in the next major.
  */
 export async function silentAutoUpdate(config = {}) {
     const { checkIntervalHours = 24, autoApply = true, logFile = join(COPILOT_HOME, '.omc-update.log'), maxRetries = 3 } = config;
@@ -1243,6 +1246,8 @@ export async function silentAutoUpdate(config = {}) {
 }
 /**
  * Check if there's a pending restart after a silent update
+ *
+ * @deprecated No replacement; removal in the next major.
  */
 export function hasPendingUpdateRestart() {
     const state = getSilentUpdateState();
@@ -1250,6 +1255,8 @@ export function hasPendingUpdateRestart() {
 }
 /**
  * Clear the pending restart flag (call after notifying user or restart)
+ *
+ * @deprecated No replacement; removal in the next major.
  */
 export function clearPendingUpdateRestart() {
     const state = getSilentUpdateState();
@@ -1258,6 +1265,8 @@ export function clearPendingUpdateRestart() {
 }
 /**
  * Get the version that was silently updated to (if pending restart)
+ *
+ * @deprecated No replacement; removal in the next major.
  */
 export function getPendingUpdateVersion() {
     const state = getSilentUpdateState();
@@ -1271,6 +1280,8 @@ export function getPendingUpdateVersion() {
  * It runs the update check completely in the background without blocking.
  *
  * @param config - Silent update configuration
+ *
+ * @deprecated Use `omg update` for manual updates; removal in the next major.
  */
 export function initSilentAutoUpdate(config = {}) {
     // Run update check in background without blocking
@@ -1278,4 +1289,3 @@ export function initSilentAutoUpdate(config = {}) {
         // Silently ignore any errors - they're already logged
     });
 }
-//# sourceMappingURL=auto-update.js.map

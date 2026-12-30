@@ -103,4 +103,3 @@ export declare const localReviewsPath: (storeDir: string, pr: number) => string;
 export declare function readLocalReviews(storeDir: string, pr: number): LocalReviewRecord[];
 /** Append one review record under the file's lock, without following a link below `storeDir`. */
 export declare function appendLocalReview(storeDir: string, record: LocalReviewRecord): void;
-//# sourceMappingURL=store.d.ts.map

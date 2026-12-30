@@ -27,80 +27,27 @@ Note: All `~/.copilot/...` paths in this guide respect `COPILOT_HOME` when that 
 
 ## Auto-Setup
 
-When you run `/hud` or `/hud setup`, the system will automatically:
-1. Check if `~/.copilot/hud/omg-hud.mjs` exists
-2. Check if `statusLine` is configured in `~/.copilot/settings.json`
-3. If missing, create the HUD wrapper script and configure settings
-4. Report status and prompt to restart Claude Code if changes were made
+`<plugin-root>` is two levels above the directory the host shows as `Base directory for this skill` (`CLAUDE_PLUGIN_ROOT` or `OMC_PLUGIN_ROOT` when no base directory is shown). Write it as a literal absolute path.
 
-**IMPORTANT**: If the argument is `setup` OR if the HUD script doesn't exist at `~/.copilot/hud/omg-hud.mjs`, you MUST create the HUD files directly using the instructions below.
+Always run the setup script below for `/hud setup`. For plain `/hud`, check the config directory (`<copilot-home>` means COPILOT_HOME if set, else `~/.copilot`). Run setup if `hud/omg-hud.mjs` is missing **or** `settings.json` is missing or has no `statusLine`. Check only whether the setting exists; do not print the settings file. After setup, report the script output and tell the user to restart Copilot CLI (or Claude Code).
 
-### Setup Instructions (Run These Commands)
+**IMPORTANT**: Run the script. Do NOT write the wrapper or edit `settings.json` by hand.
 
-**Step 1:** Check if setup is needed:
-```bash
-node -e "const p=require('path'),f=require('fs'),d=process.env.COPILOT_HOME||p.join(require('os').homedir(),'.copilot');console.log(f.existsSync(p.join(d,'hud','omg-hud.mjs'))?'EXISTS':'MISSING')"
-```
-
-**Step 2:** Verify the plugin is installed:
-```bash
-node -e "const p=require('path'),f=require('fs'),d=process.env.COPILOT_HOME||p.join(require('os').homedir(),'.copilot'),b=p.join(d,'plugins','cache','omc','oh-my-copilot');try{const v=f.readdirSync(b).filter(x=>/^\d/.test(x)).sort((a,c)=>a.localeCompare(c,void 0,{numeric:true}));if(v.length===0){console.log('Plugin not installed - run: /plugin install oh-my-copilot');process.exit()}const l=v[v.length-1],h=p.join(b,l,'dist','hud','index.js');console.log('Version:',l);console.log(f.existsSync(h)?'READY':'NOT_FOUND - try reinstalling: /plugin install oh-my-copilot')}catch{console.log('Plugin not installed - run: /plugin install oh-my-copilot')}"
-```
-
-**Step 3:** If omg-hud.mjs is MISSING or argument is `setup`, install the HUD wrapper and its dependency from the canonical template:
+### Setup (One Command)
 
 ```bash
-node -e "const p=require('path'),f=require('fs'),d=process.env.COPILOT_HOME||p.join(require('os').homedir(),'.copilot'),r=process.env.CLAUDE_PLUGIN_ROOT;if(r===undefined||r===''){console.error('ERROR: CLAUDE_PLUGIN_ROOT is not set');process.exit(1)}const hud=p.join(d,'hud');f.mkdirSync(p.join(hud,'lib'),{recursive:true});f.copyFileSync(p.join(r,'scripts','lib','hud-wrapper-template.txt'),p.join(hud,'omg-hud.mjs'));f.copyFileSync(p.join(r,'scripts','lib','config-dir.mjs'),p.join(hud,'lib','config-dir.mjs'));console.log('Installed HUD wrapper to '+p.join(hud,'omg-hud.mjs'))"
+node "<plugin-root>/scripts/hud-setup.mjs"
 ```
 
-**IMPORTANT:** Always copy from the canonical template at `scripts/lib/hud-wrapper-template.txt`. Do NOT write the wrapper content inline — the template is the single source of truth and is guarded by drift tests (`src/__tests__/hud-wrapper-template-sync.test.ts`, `src/__tests__/paths-consistency.test.ts`).
+The script:
+- copies the canonical wrapper `scripts/lib/hud-wrapper-template.txt` to `<copilot-home>/hud/omg-hud.mjs`, with its helpers (`omg-hud-cache.sh`, `find-node.sh`, `lib/config-dir.*`); the template is the single source of truth and is guarded by drift tests (`src/__tests__/hud-wrapper-template-sync.test.ts`, `src/__tests__/paths-consistency.test.ts`);
+- sets `statusLine` to the same cached command the installer writes, so the HUD refreshes at most every 15 seconds per session. It replaces a missing `statusLine`, a legacy string, or an existing OMC `statusLine`;
+- leaves a `statusLine` owned by another tool unchanged and reports it;
+- removes the superseded wrappers (`omg-hud.js`, `omcp-hud.mjs`, `omcp-hud.js`, `omcp-hud-cache.sh`).
 
-**Step 4:** Make it executable (Unix only, skip on Windows):
-```bash
-node -e "if(process.platform==='win32'){console.log('Skipped (Windows)')}else{require('fs').chmodSync(require('path').join(process.env.COPILOT_HOME||require('path').join(require('os').homedir(),'.copilot'),'hud','omg-hud.mjs'),0o755);console.log('Done')}"
-```
+The command uses forward slashes and works on Windows as well.
 
-**Step 5:** Update settings.json to use the HUD:
-
-Read `<copilot-home>/settings.json`, then update/add the `statusLine` field.
-
-**IMPORTANT:** Do not use `~` in the command. On Unix, use `$HOME` to keep the path portable across machines. On Windows, use an absolute path because Windows does not expand `~` in shell commands.
-
-If you are on Windows, first determine the correct path:
-```bash
-node -e "const p=require('path').join(require('os').homedir(),'.copilot','hud','omg-hud.mjs').split(require('path').sep).join('/');console.log(JSON.stringify(p))"
-```
-
-**IMPORTANT:** The command path MUST use forward slashes on all platforms. Claude Code executes statusLine commands via bash, which interprets backslashes as escape characters and breaks the path.
-
-Then set the `statusLine` field. On Unix it should stay portable and look like:
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "node ${COPILOT_HOME:-$HOME/.copilot}/hud/omg-hud.mjs"
-  }
-}
-```
-
-On Windows the path uses forward slashes (not backslashes):
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "node C:/Users/username/.copilot/hud/omg-hud.mjs"
-  }
-}
-```
-
-Use the Edit tool to add/update this field while preserving other settings.
-
-**Step 6:** Clean up old HUD scripts (if any):
-```bash
-node -e "const p=require('path'),f=require('fs'),d=process.env.COPILOT_HOME||p.join(require('os').homedir(),'.copilot'),h=p.join(d,'hud'),names=['omcp-hud.mjs','omcp-hud.js','omg-hud.js','omcp-hud-cache.sh'],removed=[];for(const n of names){const t=p.join(h,n);try{if(f.existsSync(t)){f.unlinkSync(t);removed.push(n)}}catch{}}console.log(removed.length===0?'No legacy script found':'Removed legacy '+removed.join(', '))"
-```
-
-**Step 7:** Tell the user to restart Claude Code for changes to take effect.
+To disable the 15-second refresh throttle, set `OMC_HUD_MIN_REFRESH_SECONDS=0` in the environment of Claude Code.
 
 ## Display Presets
 
@@ -169,6 +116,10 @@ When agents are running, the HUD shows detailed information on separate lines:
 | `todos:2/5` | Todo completion |
 | `jev:1 active 0 shadow` | Jev judgment points that run, and an open breaker; nothing while Jev is off |
 
+## Usage Limits
+
+The five-hour and weekly limit values come from the `rate_limits` field that Claude Code sends on stdin. When stdin has none, the HUD reads them from the usage API with the OAuth token. A token without the `user:profile` scope (for example a `claude setup-token` token in headless setups, `CLAUDE_CODE_OAUTH_TOKEN`) gets no data from that API, so those values stay blank unless stdin carries `rate_limits`.
+
 ## Color Coding
 
 - **Green**: Normal/healthy
@@ -228,6 +179,10 @@ You can manually edit the config file. Each option can be set individually - any
   }
 }
 ```
+
+### Stop guard
+
+`omcHud.thresholds` and `omcHud.contextLimitWarning` control the HUD, not the Stop hook that asks you to run `/compact`. Set `OMC_CONTEXT_GUARD_THRESHOLD` to an integer from 1 to 94 (default 75%). Values of 95 or higher fall back to 75, not off. To disable just this hook, add `context-guard-stop` to the comma-separated `OMC_SKIP_HOOKS` environment variable.
 
 Copilot notes: `thinking`, `todos` and `apiKeySource` above are ignored on Copilot. `effort` is off on Copilot by default and not in this example; add `"effort": true` to show it (Claude Code shows it by default).
 ### Call counts

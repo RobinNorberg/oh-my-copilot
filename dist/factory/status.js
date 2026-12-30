@@ -131,4 +131,3 @@ export function readChainStatus(directory, now) {
         stalled: detectStalledLinks(factoryDir, now ? { now } : {}),
     };
 }
-//# sourceMappingURL=status.js.map

@@ -22,4 +22,3 @@ export { localPrUrl } from './reviews.js';
  */
 export declare function localForgeLimitations(base?: string): string[];
 export declare const createLocalForge: ForgeFactory;
-//# sourceMappingURL=index.d.ts.map

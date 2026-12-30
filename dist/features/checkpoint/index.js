@@ -184,4 +184,3 @@ export function rollbackToCheckpoint(cwd, checkpointId, force = false) {
     git([...CONTENT_FIDELITY, "restore", "--source", full, "--staged", "--worktree", ":/"], { cwd: toplevel });
     git(["clean", "-fd"], { cwd: toplevel });
 }
-//# sourceMappingURL=index.js.map

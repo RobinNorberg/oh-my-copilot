@@ -8781,4 +8781,3 @@ export async function runFactoryEngine(o) {
 export function sharedLayoutSealed(s) {
     return s.layout !== 2 && (s.lanes.length > 0 || s.codingAgent !== undefined);
 }
-//# sourceMappingURL=engine.js.map

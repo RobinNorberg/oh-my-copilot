@@ -61,4 +61,3 @@ export declare function paneHasStartupBanner(captured: string, provider?: CliAge
 export declare function startupActivitySignal(provider?: CliAgentType): StartupActivitySignal | null;
 export declare function paneHasActiveTask(captured: string, provider?: CliAgentType): boolean;
 export declare function paneLooksReady(captured: string, provider?: CliAgentType): boolean;
-//# sourceMappingURL=pane-readiness.d.ts.map

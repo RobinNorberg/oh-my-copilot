@@ -56,4 +56,3 @@ export declare function renderAttention(d: AttentionData, o?: {
     verbose?: boolean;
     columns?: number;
 }): string;
-//# sourceMappingURL=render.d.ts.map

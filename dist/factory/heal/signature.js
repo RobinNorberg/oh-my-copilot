@@ -32,4 +32,3 @@ export function runSignature(jobs) {
     const signature = createHash('sha256').update(sigs.join('\u0000')).digest('hex');
     return { signature, sig8: signature.slice(0, 8), jobs: sigs };
 }
-//# sourceMappingURL=signature.js.map

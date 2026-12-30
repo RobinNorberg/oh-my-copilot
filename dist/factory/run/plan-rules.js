@@ -54,4 +54,3 @@ export function findPlanLink(body, comments = [], bodyAuthorTrusted = false) {
 export function hasAcceptanceCriteria(body) {
     return ACCEPTANCE.test(body);
 }
-//# sourceMappingURL=plan-rules.js.map

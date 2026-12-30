@@ -171,4 +171,3 @@ export declare function pointState(point: string, config: JevCoreConfig, activat
  * definitions are static text and are not bounded.
  */
 export declare function boundExcerpts(value: unknown, max: number): unknown;
-//# sourceMappingURL=config.d.ts.map

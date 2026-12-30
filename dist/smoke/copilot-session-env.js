@@ -346,4 +346,3 @@ function tokenValue(value, now) {
     }
     return v.token.trim();
 }
-//# sourceMappingURL=copilot-session-env.js.map

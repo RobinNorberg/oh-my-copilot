@@ -164,4 +164,3 @@ function detectStructuralContradictions(pages, issues) {
         }
     }
 }
-//# sourceMappingURL=lint.js.map

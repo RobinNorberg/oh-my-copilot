@@ -30,4 +30,3 @@ export function ghJson(exec, args, cwd) {
         throw new GhCommandError(`gh ${args.join(' ')} returned no JSON`);
     }
 }
-//# sourceMappingURL=gh.js.map

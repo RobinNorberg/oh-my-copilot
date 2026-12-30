@@ -458,4 +458,3 @@ export interface LockfileRule {
  * what a read there obeys (review-481 HIGH-1).
  */
 export declare function lockfileUnchanged(p: PrivateRepo, baseSha: string, headSha: string, ctx: PrivateStoreContext): LockfileRule;
-//# sourceMappingURL=private-store.d.ts.map

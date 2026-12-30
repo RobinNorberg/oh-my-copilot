@@ -138,4 +138,3 @@ export function recordJudgment(pointName, call) {
         fetchFn: call.fetchFn,
     });
 }
-//# sourceMappingURL=points.js.map

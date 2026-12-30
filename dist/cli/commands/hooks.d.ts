@@ -72,4 +72,3 @@ export interface HooksDoctorCliOptions {
 }
 export declare function hooksDoctorCommand(cli: HooksDoctorCliOptions): Promise<number>;
 export declare function hooksCommand(program: Command): Command;
-//# sourceMappingURL=hooks.d.ts.map

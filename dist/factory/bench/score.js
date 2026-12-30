@@ -900,4 +900,3 @@ export function renderRegressions(v) {
         lines.push('', ...v.notes.map((n) => `- note: ${n}`));
     return `${lines.join('\n')}\n`;
 }
-//# sourceMappingURL=score.js.map

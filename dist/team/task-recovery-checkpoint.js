@@ -274,4 +274,3 @@ export async function readTaskRecoveryCheckpoint(path) {
     const checkpoint = await readCheckpoint(path);
     return checkpoint ? { ok: true, checkpoint, path } : { ok: false, error: existsSync(path) ? 'malformed' : 'missing' };
 }
-//# sourceMappingURL=task-recovery-checkpoint.js.map

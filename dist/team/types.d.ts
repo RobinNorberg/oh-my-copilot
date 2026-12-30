@@ -759,4 +759,3 @@ export interface WorkerHeartbeat {
 }
 export declare const DEFAULT_MAX_WORKERS = 20;
 export declare const ABSOLUTE_MAX_WORKERS = 20;
-//# sourceMappingURL=types.d.ts.map

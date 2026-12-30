@@ -161,4 +161,3 @@ export declare function teamWorkspaceHash(cwd: string, teamName: string): string
 export declare function assertTeamStatePathSafe(cwd: string, path: string): Promise<void>;
 /** Synchronous preflight variant used before acquiring a lifecycle lock. */
 export declare function assertTeamStatePathSafeSync(cwd: string, path: string): void;
-//# sourceMappingURL=state-paths.d.ts.map

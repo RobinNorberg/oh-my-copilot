@@ -35,4 +35,3 @@ export declare function githubCommitReadArgs(repo: string, sha: string): string[
 export declare function isGithubCommitReadArgs(args: readonly string[], repo: string | undefined): boolean;
 /** The factory guard's test: exactly githubAutoMergeArgs of the engine's current step; no step = refused. */
 export declare function isGithubAutoMergeArgs(args: readonly string[], step: GithubAutoMergeStep | undefined): boolean;
-//# sourceMappingURL=merge.d.ts.map

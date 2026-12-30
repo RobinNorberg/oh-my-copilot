@@ -302,4 +302,3 @@ export function readJevStateForHud(processEnv = process.env, now = Date.now(), s
         return null;
     }
 }
-//# sourceMappingURL=omc-state.js.map

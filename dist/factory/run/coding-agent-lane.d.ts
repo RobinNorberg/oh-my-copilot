@@ -278,4 +278,3 @@ export declare function releaseCodingAgentSession(s: Pick<CodingAgentSession, 'l
  * definite case.)
  */
 export declare function isDefiniteAssignRefusal(message: string): boolean;
-//# sourceMappingURL=coding-agent-lane.d.ts.map

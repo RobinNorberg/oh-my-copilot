@@ -37,4 +37,3 @@ export declare function computeSimplifierTriggerTwin(stateDir: string, files: st
  * degrade inside the resolver and fall back to the twin.
  */
 export declare function recordSimplifierTriggerShadow(args: SimplifierTriggerShadowArgs): Promise<ResolveResult<boolean>>;
-//# sourceMappingURL=jev-shadow.d.ts.map

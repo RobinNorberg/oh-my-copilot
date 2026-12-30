@@ -28,4 +28,3 @@ export declare function formatSdkLaunchBreakdown(session: SdkLaunchSession | nul
  * failed. A stop before that writes the breakdown so far.
  */
 export declare function startSdkLaunchProgress(stateRoot: string, workerName: string, write: (line: string) => void, options?: SdkLaunchProgressOptions): () => void;
-//# sourceMappingURL=sdk-launch-progress.d.ts.map

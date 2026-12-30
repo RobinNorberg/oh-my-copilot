@@ -9,4 +9,3 @@ import { type HostCheckDeps } from '../../factory/host-check.js';
 export declare function ttyConfirm(question: string): Promise<boolean>;
 export declare function defaultFactoryCheckDeps(base: (root: string) => string): FactoryCheckDeps;
 export declare function factoryCheckCommand(deps: FactoryCheckDeps, hostDeps?: () => HostCheckDeps): Command;
-//# sourceMappingURL=factory-check.d.ts.map

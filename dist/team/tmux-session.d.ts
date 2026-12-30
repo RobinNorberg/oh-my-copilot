@@ -579,4 +579,3 @@ export declare function killTeamSession(sessionName: string, workerPaneIds?: str
     sessionMode?: TeamSessionMode;
     tmuxServerIdentity?: TmuxServerIdentity;
 }): Promise<boolean>;
-//# sourceMappingURL=tmux-session.d.ts.map

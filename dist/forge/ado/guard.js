@@ -312,4 +312,3 @@ export function runGuardedAdo(exec, cmd, args, opts, ctx, policy, fail, writes) 
         rmSync(dir, { recursive: true, force: true });
     }
 }
-//# sourceMappingURL=guard.js.map

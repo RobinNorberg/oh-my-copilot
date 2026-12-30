@@ -26,19 +26,19 @@ declare const hostSmokeSchema: {
     scenarios: z.ZodOptional<z.ZodArray<z.ZodEnum<{
         team: "team";
         ultragoal: "ultragoal";
-        skill: "skill";
         events: "events";
-        all: "all";
         "factory-run": "factory-run";
         "factory-run-fix": "factory-run-fix";
         continuation: "continuation";
         "prompt-context": "prompt-context";
         smoke: "smoke";
         guardrail: "guardrail";
+        skill: "skill";
         delegate: "delegate";
         filetools: "filetools";
         chain: "chain";
         "sandbox-lane": "sandbox-lane";
+        all: "all";
     }>>>;
     pluginRoot: z.ZodOptional<z.ZodString>;
     model: z.ZodOptional<z.ZodString>;
@@ -51,4 +51,3 @@ declare const hostSmokeSchema: {
 };
 export declare const hostSmokeTool: ToolDefinition<typeof hostSmokeSchema>;
 export {};
-//# sourceMappingURL=host-smoke-tool.d.ts.map

@@ -81,4 +81,3 @@ export declare function acceptanceItems(text: string): string[];
 export declare const isVague: (acItem: string) => boolean;
 /** The bucket of one item: the first §5 rule that hits. */
 export declare function evaluateItem(item: ForgeItem, kind: ForgeKind, config: RuleConfig, look: RuleLookups): RuleVerdict;
-//# sourceMappingURL=rules.d.ts.map

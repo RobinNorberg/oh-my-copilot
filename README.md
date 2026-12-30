@@ -244,7 +244,7 @@ Other skills load these; invoke one directly to apply it to your own work.
 
 </details>
 
-The [Full Reference](docs/REFERENCE.md#skills-96-total) lists every skill with
+The [Full Reference](docs/REFERENCE.md#skills-101-total) lists every skill with
 its arguments.
 
 ### Magic keywords
@@ -253,7 +253,7 @@ Type these in a normal prompt; no slash needed.
 
 | Keyword                                      | Category | Starts             |
 | -------------------------------------------- | -------- | ------------------ |
-| `autopilot`, `build me an app`, `end to end` | ![execution](https://img.shields.io/badge/execution-green) | autopilot          |
+| `autopilot`, `build me an app`               | ![execution](https://img.shields.io/badge/execution-green) | autopilot          |
 | `ralph`                                      | ![loops](https://img.shields.io/badge/loops-yellow) | ralph              |
 | `ralplan`                                    | ![planning](https://img.shields.io/badge/planning-orange) | ralplan            |
 | `deep interview`                             | ![planning](https://img.shields.io/badge/planning-orange) | deep-interview     |
@@ -261,7 +261,7 @@ Type these in a normal prompt; no slash needed.
 | `deslop`, `anti-slop`                        | ![review](https://img.shields.io/badge/review-purple) | ai-slop-cleaner    |
 | `tdd`, `test first`                          | ![execution](https://img.shields.io/badge/execution-green) | tdd                |
 | `code review`, `security review`             | ![review](https://img.shields.io/badge/review-purple) | review mode        |
-| `ultrathink`, `think hard`                   | ![analysis](https://img.shields.io/badge/analysis-purple) | extended reasoning |
+| `ultrathink` (Copilot CLI)                   | ![analysis](https://img.shields.io/badge/analysis-purple) | extended reasoning |
 | `deepsearch`, `search the codebase`          | ![analysis](https://img.shields.io/badge/analysis-purple) | codebase search    |
 | `deep-analyze`                               | ![analysis](https://img.shields.io/badge/analysis-purple) | analysis mode      |
 | `wiki`                                       | ![utility](https://img.shields.io/badge/utility-lightgray) | wiki               |

@@ -32,4 +32,3 @@ export function isStrictMode() {
     _cachedStrictMode = config.strictMode === true;
     return _cachedStrictMode;
 }
-//# sourceMappingURL=strict-mode.js.map

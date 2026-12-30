@@ -434,4 +434,3 @@ function cleanGateContainers(o, result) {
     if (r.problem)
         result.kept.push({ worktree: `${container.runtime} ${CONTAINER_NAME_PREFIX}${label}-*`, reason: r.problem });
 }
-//# sourceMappingURL=clean.js.map

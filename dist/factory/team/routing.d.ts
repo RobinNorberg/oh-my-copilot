@@ -32,4 +32,3 @@ export declare function parseRouting(text: string): {
  * de-duplicated, in path order. No paths means the catch-all rows (`**`).
  */
 export declare function routeFor(routes: readonly TeamRoute[], paths: readonly string[]): TeamRoute[];
-//# sourceMappingURL=routing.d.ts.map

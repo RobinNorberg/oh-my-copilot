@@ -140,4 +140,3 @@ export declare function commandText(argv: readonly string[], platform?: NodeJS.P
 export declare function rootWord(root: string, platform?: NodeJS.Platform): string | null;
 /** commandText as one phrase: the line, or "in the repository root: <line>". */
 export declare function humanCommand(argv: readonly string[], platform?: NodeJS.Platform): string;
-//# sourceMappingURL=gate-next.d.ts.map

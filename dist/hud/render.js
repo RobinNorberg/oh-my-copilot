@@ -462,7 +462,7 @@ export async function render(context, config) {
             rendered.set("prd", prd);
     }
     if (enabledElements.activeSkills) {
-        const skills = isolate(() => renderSkills(context.ultrawork, context.ralph, (enabledElements.lastSkill ?? true) ? context.lastSkill : null));
+        const skills = isolate(() => renderSkills(context.ralph, (enabledElements.lastSkill ?? true) ? context.lastSkill : null));
         if (skills)
             rendered.set("skills", skills);
     }
@@ -643,4 +643,3 @@ export async function render(context, config) {
         : limitedLines;
     return finalLines.join("\n");
 }
-//# sourceMappingURL=render.js.map

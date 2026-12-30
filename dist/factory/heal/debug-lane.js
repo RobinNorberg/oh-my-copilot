@@ -145,4 +145,3 @@ export async function runDebugLane(o) {
     const status = result.state === 'completed' ? 'completed' : result.state === 'timeout' ? 'timeout' : result.state === 'cancelled' ? 'cancelled' : 'failed';
     return { status, result, remoteId, usage, problems, confinement: confinement.name, ...(result.error ? { error: result.error } : {}) };
 }
-//# sourceMappingURL=debug-lane.js.map

@@ -479,4 +479,3 @@ export type FactoryPollDeps = FactoryBoardDeps & {
 };
 /** Run the poller until a stop signal (or one tick with --once); returns the exit code. */
 export declare function runFactoryPoll(o: FactoryPollOptions, deps: FactoryPollDeps): Promise<number>;
-//# sourceMappingURL=poll.d.ts.map

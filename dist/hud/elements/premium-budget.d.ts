@@ -16,4 +16,3 @@ export interface SessionAiUsed {
  *   no budget limit is configured. Claude passes nothing and keeps the old rule.
  */
 export declare function renderPremiumBudget(cwd: string, sessionAiUsed?: SessionAiUsed | null): string | null;
-//# sourceMappingURL=premium-budget.d.ts.map

@@ -200,4 +200,3 @@ export function factoryPrCommand(deps) {
         .action(action('review', deps)));
     return cmd;
 }
-//# sourceMappingURL=factory-pr.js.map

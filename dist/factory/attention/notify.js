@@ -92,4 +92,3 @@ export function untilAborted(p, signal) {
         p.then(done, (error) => { signal.removeEventListener('abort', done); reject(error); });
     });
 }
-//# sourceMappingURL=notify.js.map

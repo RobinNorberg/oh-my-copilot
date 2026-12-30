@@ -78,4 +78,3 @@ export function outcomePosts(s, event, parent, forge) {
     }
     return posts;
 }
-//# sourceMappingURL=outcome.js.map

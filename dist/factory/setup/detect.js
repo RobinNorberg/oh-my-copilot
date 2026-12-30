@@ -117,4 +117,3 @@ export function listenForgeRefusal(exec, cwd, trustedUser) {
         return undefined;
     return 'refused: omg factory listen receives GitHub webhooks only, and this repository\'s forge.kind is azure-devops. On Azure DevOps run `omg factory poll`, which polls the tracker, the PRs and CI instead (service hooks need a public endpoint); start work with `omg factory run`.';
 }
-//# sourceMappingURL=detect.js.map

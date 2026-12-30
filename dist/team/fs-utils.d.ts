@@ -5,4 +5,3 @@ export declare function ensureDirWithMode(dirPath: string, mode?: number): void;
 /** Validate that a resolved path is under the expected base directory. Throws if not.
  *  Uses realpathSync to resolve symlinks, preventing symlink-based escapes. */
 export declare function validateResolvedPath(resolvedPath: string, expectedBase: string): void;
-//# sourceMappingURL=fs-utils.d.ts.map

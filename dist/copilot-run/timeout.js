@@ -10,4 +10,3 @@ export function withTimeout(promise, ms, label) {
         new Promise((_, reject) => { timer = setTimeout(() => reject(new TimeoutError(`${label} timed out after ${ms} ms`)), ms); }),
     ]).finally(() => clearTimeout(timer));
 }
-//# sourceMappingURL=timeout.js.map

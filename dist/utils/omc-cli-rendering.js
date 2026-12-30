@@ -43,4 +43,3 @@ export function rewriteOmcCliInvocations(text, options = {}) {
         .replace(/`omc ([^`\r\n]+)`/g, (_match, suffix) => `\`${prefix} ${suffix}\``)
         .replace(/(^|\n)([ \t>*-]*)omc ([^\n]+)/g, (_match, lineStart, leader, suffix) => `${lineStart}${leader}${prefix} ${suffix}`);
 }
-//# sourceMappingURL=omc-cli-rendering.js.map

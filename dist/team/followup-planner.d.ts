@@ -32,4 +32,3 @@ export declare function isShortRalphFollowupRequest(text: string): boolean;
  * 5. The text matches a short follow-up for the given mode
  */
 export declare function isApprovedExecutionFollowupShortcut(mode: FollowupMode, text: string, context: ApprovedExecutionFollowupContext): boolean;
-//# sourceMappingURL=followup-planner.d.ts.map

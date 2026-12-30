@@ -72,4 +72,3 @@ export declare function syncCopilotAgentModels(settingsFile: string, overrides: 
     removed: string[];
     error?: string;
 };
-//# sourceMappingURL=copilot-agent-models.d.ts.map

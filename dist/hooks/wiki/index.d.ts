@@ -10,4 +10,3 @@ export { getWikiDir, ensureWikiDir, withWikiLock, readPage, listPages, readAllPa
 export { ingestKnowledge } from './ingest.js';
 export { queryWiki, tokenize } from './query.js';
 export { lintWiki } from './lint.js';
-//# sourceMappingURL=index.d.ts.map

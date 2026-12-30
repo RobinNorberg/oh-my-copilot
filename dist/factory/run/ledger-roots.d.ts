@@ -111,4 +111,3 @@ export declare function checkPinnedRoot(path: string, platform?: NodeJS.Platform
 /** Every repository the engine ledger of this host records (or the pinned ones), validated; read-only. */
 export declare function discoverLedgerRoots(o: DiscoverOptions): Promise<LedgerRoots>;
 export {};
-//# sourceMappingURL=ledger-roots.d.ts.map

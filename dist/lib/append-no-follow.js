@@ -90,4 +90,3 @@ function lstatOrNull(file) {
         throw err;
     }
 }
-//# sourceMappingURL=append-no-follow.js.map

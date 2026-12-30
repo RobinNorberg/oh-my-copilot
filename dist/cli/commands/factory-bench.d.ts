@@ -17,4 +17,3 @@ export declare const benchRunExitCode: (r: Pick<BenchResults, "stopped" | "total
 export declare function factoryBenchCommand(deps?: {
     sandboxProblem?: () => string | null;
 }): Command;
-//# sourceMappingURL=factory-bench.d.ts.map

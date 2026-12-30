@@ -509,4 +509,3 @@ async function detectGitBranch(projectRoot) {
     }
     return null;
 }
-//# sourceMappingURL=detector.js.map

@@ -131,4 +131,3 @@ export function adoCi(ctx, pipeline) {
         rerunIntent: (runId) => `Rerun failed jobs on ${adoBuildUrl(ctx.repo, runId)}`,
     };
 }
-//# sourceMappingURL=ci.js.map

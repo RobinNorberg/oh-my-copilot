@@ -166,4 +166,3 @@ export declare function laneBudget(state: HealSignatureState, others: readonly H
  */
 export declare function closeHeal(root: string, sig8: string, deps: Pick<HealRunDeps, 'ledgerDir' | 'now'>, lockTimeoutMs?: number): HealSignatureState;
 export declare function runHeal(o: HealRunOptions, deps: HealRunDeps): Promise<HealRunOutcome>;
-//# sourceMappingURL=run.d.ts.map

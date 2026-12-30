@@ -28,4 +28,3 @@ export declare function prUrl(forge: ForgeKind, repoUrl: string, pr: number): st
  * (terminal events only) and the rollup line on `parent` (when there is one).
  */
 export declare function outcomePosts(s: FactoryRunState, event: OutcomeEvent, parent: number | undefined, forge: ForgeKind): OutcomePost[];
-//# sourceMappingURL=outcome.d.ts.map

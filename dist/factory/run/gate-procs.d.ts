@@ -85,4 +85,3 @@ export declare function liveGateProcs(dir: string, deps?: Pick<GateProcDeps, 'id
  * otherwise keep its leftovers alive).
  */
 export declare function sweepGateProcs(dir: string, deps?: GateProcDeps): Promise<void>;
-//# sourceMappingURL=gate-procs.d.ts.map

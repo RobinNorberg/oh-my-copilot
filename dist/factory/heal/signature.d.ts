@@ -16,4 +16,3 @@ export interface RunSignature {
     jobs: string[];
 }
 export declare function runSignature(jobs: readonly Pick<ParsedJob, 'name' | 'failingTests' | 'failedSteps' | 'firstError'>[]): RunSignature;
-//# sourceMappingURL=signature.d.ts.map

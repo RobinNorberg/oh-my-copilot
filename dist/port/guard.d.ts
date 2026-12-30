@@ -29,4 +29,3 @@ export declare function filterNeutralizers(exec: Exec, cwd: string | undefined):
 export declare function portGuardExec(exec: Exec, hooksDir: string): Exec;
 /** Env for repo scripts whose own git must not run hooks or fsmonitor (the drift script, the inventory generator). */
 export declare function hardenedScriptEnv(hooksDir: string): Record<string, string>;
-//# sourceMappingURL=guard.d.ts.map

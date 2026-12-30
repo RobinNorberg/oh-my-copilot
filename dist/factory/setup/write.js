@@ -301,4 +301,3 @@ export function parsedAfter(planned, path) {
     const text = w ? w.after : readText(path);
     return (text.startsWith(BOM) ? text.slice(1) : text).trim() === '' ? undefined : parseStrict(text, path);
 }
-//# sourceMappingURL=write.js.map

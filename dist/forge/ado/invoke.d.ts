@@ -43,4 +43,3 @@ export declare const isObject: (v: unknown) => v is Record<string, unknown>;
 /** `value` of a REST list response, [] when absent. */
 export declare const listValue: (v: unknown) => unknown[];
 export declare const str: (v: unknown) => string | undefined;
-//# sourceMappingURL=invoke.d.ts.map

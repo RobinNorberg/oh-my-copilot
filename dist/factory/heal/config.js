@@ -84,4 +84,3 @@ export function resolveHealConfig(trustedUser, project) {
     }
     return { config, warnings };
 }
-//# sourceMappingURL=config.js.map

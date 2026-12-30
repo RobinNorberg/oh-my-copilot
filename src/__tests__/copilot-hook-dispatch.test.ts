@@ -662,14 +662,14 @@ describe('lane hook set (OMC_LANE_HOOKS=minimal)', () => {
     // it is a guard.
     expect(dropped).toEqual({
       UserPromptSubmit: ['keyword-detector.mjs', 'skill-injector.mjs', 'premium-budget.mjs'],
-      SessionStart: ['session-start.mjs', 'project-memory-session.mjs', 'wiki-session-start.mjs', 'stale-run-reporter.mjs', 'runs-reconciler.mjs', 'premium-budget.mjs'],
-      PostToolUse: ['post-tool-verifier.mjs', 'project-memory-posttool.mjs', 'post-tool-rules-injector.mjs', 'post-tool-directory-context-injector.mjs'],
+      SessionStart: ['session-start.mjs', 'premium-budget.mjs'],
+      PostToolUse: ['post-tool-verifier.mjs', 'project-memory-posttool.mjs', 'post-tool-rules-injector.mjs'],
       PostToolUseFailure: ['post-tool-use-failure.mjs'],
       SubagentStart: ['subagent-tracker.mjs'],
-      SubagentStop: ['subagent-tracker.mjs', 'verify-deliverables.mjs'],
-      PreCompact: ['pre-compact.mjs', 'project-memory-precompact.mjs', 'wiki-pre-compact.mjs'],
+      SubagentStop: ['subagent-tracker.mjs'],
+      PreCompact: ['pre-compact.mjs'],
       Stop: ['context-guard-stop.mjs', 'workflow-drift-guard.mjs', 'persistent-mode.mjs', 'budget-guard.mjs', 'premium-budget.mjs', 'code-simplifier.mjs'],
-      SessionEnd: ['session-end.mjs', 'wiki-session-end.mjs'],
+      SessionEnd: ['session-end.mjs'],
       Notification: ['notification.mjs'],
     });
   });

@@ -30,9 +30,11 @@ import { hostSmokeTool } from '../tools/host-smoke-tool.js';
 import { copilotRunTools } from '../tools/copilot-run-tools.js';
 import { skillsTools } from '../tools/skills-tools.js';
 import { taskListTool } from '../tools/task-list-tools.js';
+import { isSharedMemoryEnabled } from '../lib/shared-memory.js';
 import { TOOL_CATEGORIES, type ToolCategory } from '../constants/index.js';
 import { filterDisabledTools, tagCategory } from './disable-tools.js';
 import { z } from 'zod';
+import { zodToJsonSchema } from '../tools/zod-json-schema.js';
 
 /** Minimal tool definition shape shared across all tool families. */
 export interface ToolDef {
@@ -60,7 +62,10 @@ export const allTools: ToolDef[] = [
   ...tagCategory(notepadTools as unknown as ToolDef[], TOOL_CATEGORIES.NOTEPAD),
   ...tagCategory(memoryTools as unknown as ToolDef[], TOOL_CATEGORIES.MEMORY),
   ...tagCategory(traceTools as unknown as ToolDef[], TOOL_CATEGORIES.TRACE),
-  ...tagCategory(sharedMemoryTools as unknown as ToolDef[], TOOL_CATEGORIES.SHARED_MEMORY),
+  // Opt-out: agents.sharedMemory.enabled=false in the OMC config leaves the shared_memory_* tools out when the server starts.
+  ...(isSharedMemoryEnabled()
+    ? tagCategory(sharedMemoryTools as unknown as ToolDef[], TOOL_CATEGORIES.SHARED_MEMORY)
+    : []),
   { ...(deepinitManifestTool as unknown as ToolDef), category: TOOL_CATEGORIES.DEEPINIT },
   ...tagCategory(wikiTools as unknown as ToolDef[], TOOL_CATEGORIES.WIKI),
   ...tagCategory(skillsTools as unknown as ToolDef[], TOOL_CATEGORIES.SKILLS),
@@ -116,94 +121,6 @@ export async function callTool(
     };
   }
 }
-
-// ---------------------------------------------------------------------------
-// Zod → JSON Schema helpers (mirrors what the MCP server sends over the wire)
-// ---------------------------------------------------------------------------
-
-function zodTypeToJsonSchema(zodType: z.ZodTypeAny): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-
-  if (!zodType || !zodType._def) {
-    return { type: 'string' };
-  }
-
-  // `.optional()` / `.default()` are usually applied before `.describe()`, so the
-  // description lives on the wrapper. Carry it onto the unwrapped schema instead
-  // of dropping the parameter documentation MCP clients render.
-  if (zodType instanceof z.ZodOptional) {
-    const inner = zodTypeToJsonSchema(zodType.unwrap() as z.ZodTypeAny);
-    if (zodType.description) inner.description = zodType.description;
-    return inner;
-  }
-
-  if (zodType instanceof z.ZodDefault) {
-    const inner = zodTypeToJsonSchema(zodType.unwrap() as z.ZodTypeAny);
-    inner.default = zodType.def.defaultValue;
-    if (zodType.description) inner.description = zodType.description;
-    return inner;
-  }
-
-  const description = zodType.description;
-  if (description) {
-    result.description = description;
-  }
-
-  if (zodType instanceof z.ZodUnknown) {
-    // A schema without validation keywords accepts any JSON value.
-    return result;
-  }
-
-  if (zodType instanceof z.ZodString) {
-    result.type = 'string';
-  } else if (zodType instanceof z.ZodNumber) {
-    result.type = zodType.isInt ? 'integer' : 'number';
-  } else if (zodType instanceof z.ZodBoolean) {
-    result.type = 'boolean';
-  } else if (zodType instanceof z.ZodArray) {
-    result.type = 'array';
-    result.items = zodType.element ? zodTypeToJsonSchema(zodType.element as z.ZodTypeAny) : { type: 'string' };
-  } else if (zodType instanceof z.ZodEnum) {
-    result.type = 'string';
-    result.enum = zodType.options;
-  } else if (zodType instanceof z.ZodObject) {
-    return zodToJsonSchema(zodType.shape);
-  } else if (zodType instanceof z.ZodRecord) {
-    result.type = 'object';
-    if (zodType.def.valueType) {
-      result.additionalProperties = zodTypeToJsonSchema(zodType.def.valueType as z.ZodTypeAny);
-    }
-  } else {
-    result.type = 'string';
-  }
-
-  return result;
-}
-
-export function zodToJsonSchema(schema: z.ZodRawShape | z.ZodObject<z.ZodRawShape>): {
-  type: 'object';
-  properties: Record<string, unknown>;
-  required: string[];
-} {
-  const rawShape = schema instanceof z.ZodObject ? schema.shape : schema;
-
-  const properties: Record<string, unknown> = {};
-  const required: string[] = [];
-
-  for (const [key, value] of Object.entries(rawShape)) {
-    const zodType = value as z.ZodTypeAny;
-    properties[key] = zodTypeToJsonSchema(zodType);
-
-    const isOptional =
-      zodType && typeof zodType.isOptional === 'function' && zodType.isOptional();
-    if (!isOptional) {
-      required.push(key);
-    }
-  }
-
-  return { type: 'object', properties, required };
-}
-
 /** The exact payload returned by the ListTools MCP handler. */
 export interface ListToolsEntry {
   name: string;

@@ -350,4 +350,3 @@ export async function doctorJevCommand(options, env, fetchFn = fetch) {
     console.log(options.json ? shownJson({ checks }, apiKey) : renderChecks(checks, apiKey));
     return 0;
 }
-//# sourceMappingURL=doctor-jev.js.map

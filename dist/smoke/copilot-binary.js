@@ -56,4 +56,3 @@ export function parseCopilotVersion(output) {
     const match = /(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/.exec(output);
     return match ? match[1] : null;
 }
-//# sourceMappingURL=copilot-binary.js.map

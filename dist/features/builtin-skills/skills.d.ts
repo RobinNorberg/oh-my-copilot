@@ -11,6 +11,7 @@
 import type { BuiltinSkill } from './types.js';
 import { type OmcCliRenderOptions } from '../../utils/omc-cli-rendering.js';
 export declare function isPathInsideOrEqual(parentPath: string, candidatePath: string): boolean;
+export declare function readBundledSkillBody(skillPath: string, metadata: Record<string, unknown>, fallbackBody: string): string;
 export declare function renderBundledSkillBody(skillName: string, body: string, cliOptions?: OmcCliRenderOptions): string;
 /**
  * Get all builtin skills
@@ -40,4 +41,3 @@ export declare function clearSkillsCache(): void;
  * Get the skills directory path (useful for debugging)
  */
 export declare function getSkillsDir(): string;
-//# sourceMappingURL=skills.d.ts.map

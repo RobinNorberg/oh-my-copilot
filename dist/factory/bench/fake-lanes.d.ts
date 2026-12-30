@@ -43,4 +43,3 @@ export declare class BenchFakeLanes implements LaneBackend {
 }
 /** The fake lanes' process seam: every lane child is already gone. */
 export declare const BENCH_FAKE_PROCESSES: LaneProcessOps;
-//# sourceMappingURL=fake-lanes.d.ts.map

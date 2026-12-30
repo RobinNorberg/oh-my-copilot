@@ -770,4 +770,3 @@ export function gateDefinition(sources, read, list) {
 }
 /** What a gate change touches, for the park message: `package.json scripts lint` or the file path. */
 export const describeGateSources = (sources) => sources.map((s) => (s.scripts ? `${s.path} scripts ${s.scripts.join('/')}` : s.pattern ? `**/${s.path}` : s.path)).join(', ');
-//# sourceMappingURL=local-gate.js.map

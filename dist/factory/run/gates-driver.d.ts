@@ -95,4 +95,3 @@ export declare function staleRead(exec: Exec, pr: number, head: string, report: 
 /** `file > title` of the failing tests in the failed checks' job logs (at most MAX_FAILED_LOGS jobs, MAX_FAILING_TITLES titles). */
 export declare function failingTestTitles(exec: Exec, report: GateReport, cwd: string, forge?: GateForge): string[];
 export declare function driveGates(o: GatesDriverInput): Promise<GatesOutcome>;
-//# sourceMappingURL=gates-driver.d.ts.map

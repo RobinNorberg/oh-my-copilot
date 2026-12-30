@@ -35,4 +35,3 @@ export declare function runFactoryPr(action: 'list' | 'view' | 'diff' | 'review'
     head?: string;
 }, deps: FactoryPrDeps): Promise<number>;
 export declare function factoryPrCommand(deps: FactoryPrDeps): Command;
-//# sourceMappingURL=factory-pr.d.ts.map

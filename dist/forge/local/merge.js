@@ -15,4 +15,3 @@ export function localMerge(root) {
         blockingPolicies: () => [],
     };
 }
-//# sourceMappingURL=merge.js.map

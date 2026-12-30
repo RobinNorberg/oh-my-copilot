@@ -363,4 +363,3 @@ function hasWorkflowRun(event) {
 function hasCheckSuite(event) {
     return event.check_suite !== undefined;
 }
-//# sourceMappingURL=listener.js.map

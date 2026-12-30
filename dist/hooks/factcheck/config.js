@@ -131,4 +131,3 @@ export function shouldUseStrictMode(projectName, patterns) {
     }
     return false;
 }
-//# sourceMappingURL=config.js.map

@@ -30,4 +30,3 @@ export declare function adoGuardContext(config: ResolvedForgeConfig, entry: AzEn
  */
 export declare function adoReadGuardContext(config: ResolvedForgeConfig, entry: AzEntry): AdoGuardContext;
 export declare function createAzureDevOpsForge(exec: Exec, cwd: string, config: ResolvedForgeConfig, options: AzureDevOpsForgeOptions): Forge;
-//# sourceMappingURL=index.d.ts.map

@@ -133,4 +133,3 @@ export declare function adoHealFor(config: ResolvedForgeConfig, resolveAz: () =>
 /** `omg factory heal scan|status|run` (experimental; no GitHub writes). */
 export declare function healCommand(deps: HealDeps): Command;
 export {};
-//# sourceMappingURL=cli.d.ts.map

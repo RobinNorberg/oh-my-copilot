@@ -126,4 +126,3 @@ export type LaneCapDecision = {
 export declare function nextLaneCap(state: Pick<FactoryRunState, 'lanes'>, limits: FactoryRunLimits): LaneCapDecision;
 /** Null while the run is within its credit limit; otherwise why it stops. */
 export declare function runCreditsExceeded(state: Pick<FactoryRunState, 'lanes'>, limits: FactoryRunLimits): string | null;
-//# sourceMappingURL=budget.d.ts.map

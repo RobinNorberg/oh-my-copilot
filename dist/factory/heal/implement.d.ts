@@ -93,4 +93,3 @@ export interface KnownFlakyProposal {
 export declare function knownFlakyProposal(s: HealSignatureState): KnownFlakyProposal | null;
 /** The proposal as printed text (the caller makes it terminal-safe). */
 export declare function renderKnownFlakyProposal(p: KnownFlakyProposal): string;
-//# sourceMappingURL=implement.d.ts.map

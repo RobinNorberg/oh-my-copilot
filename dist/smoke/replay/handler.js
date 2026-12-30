@@ -700,4 +700,3 @@ export function withCassette(loaded, env = process.env, options = {}) {
         module: { ...loaded.module, CopilotClient: CassetteClient, RuntimeConnection },
     };
 }
-//# sourceMappingURL=handler.js.map

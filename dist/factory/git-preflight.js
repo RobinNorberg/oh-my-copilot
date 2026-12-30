@@ -34,4 +34,3 @@ export function factoryGitProblem(exec = defaultExec, platform = process.platfor
     const hint = platform === 'linux' ? ' On Ubuntu: sudo add-apt-repository ppa:git-core/ppa && sudo apt-get update && sudo apt-get install git' : '';
     return `git ${full} is too old for the factory: it needs git >= ${want} ${NEED}.${hint}`;
 }
-//# sourceMappingURL=git-preflight.js.map

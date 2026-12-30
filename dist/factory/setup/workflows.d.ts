@@ -43,4 +43,3 @@ export declare function heartbeatPath(forge: HeartbeatForge): string;
 export declare function renderHeartbeat(forge: HeartbeatForge, o: Pick<HeartbeatOptions, 'mode' | 'cron' | 'version' | 'branch'>): string;
 /** Plans the one file. Throws SetupError(5) when a file we did not write is in the way and force is off. */
 export declare function planHeartbeat(root: string, forge: HeartbeatForge, o: HeartbeatOptions): HeartbeatPlan;
-//# sourceMappingURL=workflows.d.ts.map

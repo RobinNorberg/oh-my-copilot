@@ -467,4 +467,3 @@ export function resolveStoredLinks(page, getPage) {
             return isReplaced ? moved : [link, ...moved];
         }))];
 }
-//# sourceMappingURL=storage.js.map

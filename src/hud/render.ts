@@ -566,7 +566,6 @@ export async function render(
 
   if (enabledElements.activeSkills) {
     const skills = isolate(() => renderSkills(
-      context.ultrawork,
       context.ralph,
       (enabledElements.lastSkill ?? true) ? context.lastSkill : null,
     ));

@@ -41,4 +41,3 @@ export declare function issueAuthorTrusted(v: {
  */
 export declare function findPlanLink(body: string, comments?: ReadonlyArray<IssueComment>, bodyAuthorTrusted?: boolean): string | undefined;
 export declare function hasAcceptanceCriteria(body: string): boolean;
-//# sourceMappingURL=plan-rules.d.ts.map

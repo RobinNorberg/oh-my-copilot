@@ -32,4 +32,3 @@ export declare function truncateUtf8(text: string, maxBytes?: number): string;
  * length its pattern needs.
  */
 export declare function diskDelta(text: string, redactor: Redactor, maxBytes?: number): string;
-//# sourceMappingURL=normalize.d.ts.map

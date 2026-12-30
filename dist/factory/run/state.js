@@ -959,4 +959,3 @@ export function claimOwner(path, now, deps, busy, fields = {}) {
     const relabel = (run) => { whileMine((owner) => atomicWriteFileSync(path, `${JSON.stringify({ ...owner, run })}\n`)); };
     return { release, relabel, ...(tookOver ? { tookOver } : {}) };
 }
-//# sourceMappingURL=state.js.map

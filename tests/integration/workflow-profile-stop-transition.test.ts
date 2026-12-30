@@ -3,13 +3,13 @@ import { execFileSync, spawn } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { getProcessStartIdentitySync } from '../../src/platform/process-utils.js';
 import { provisionStandaloneStateLockBridge } from '../../src/installer/index.js';
 import { isWorkflowRuntimeSupported, selectWorkflowProfile } from '../../scripts/lib/workflow-profile-runtime.mjs';
 import { resolveCanonicalWorkflowStagePrompt } from '../../scripts/lib/workflow-stage-prompts.mjs';
-import { resolveCanonicalWorkflowStagePrompt as resolveInstalledWorkflowStagePrompt } from '../../templates/hooks/lib/workflow-stage-prompts.mjs';
+import { copyHookLibDir } from '../../src/__tests__/helpers/hook-lib.js';
 
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -27,6 +27,12 @@ function canonicalJson(value: unknown): string {
 const workflowTask = 'ship the release';
 // The plugin copy resolves skill slashes per host; the installed-template copy
 // always resolves the bare name (standalone skills live in the user skills dir).
+const installedPromptsDir = mkdtempSync(join(tmpdir(), 'workflow-installed-prompts-'));
+copyHookLibDir(installedPromptsDir);
+const { resolveCanonicalWorkflowStagePrompt: resolveInstalledWorkflowStagePrompt } = await import(
+  pathToFileURL(join(installedPromptsDir, 'workflow-stage-prompts.mjs')).href
+);
+afterAll(() => rmSync(installedPromptsDir, { recursive: true, force: true }));
 function expectedStagePrompt(stage, kind = 'plugin') {
   const resolve = kind === 'installed-template' ? resolveInstalledWorkflowStagePrompt : resolveCanonicalWorkflowStagePrompt;
   return resolve(stage, workflowTask);
@@ -43,10 +49,6 @@ describe('canonical workflow stage prompt serialization', () => {
       `prompt=${JSON.stringify(`REQUIREMENTS ANALYSIS for: ${normalizedTask}\n\nExtract and document:\n1. Functional requirements (what it must do)\n2. Non-functional requirements (performance, UX, etc.)\n3. Implicit requirements (things user didn't say but needs)\n4. Out of scope items\n\nOutput as structured markdown with clear sections.`)}`,
     );
     expect(prompt).not.toContain('prompt=REQUIREMENTS ANALYSIS for:');
-    expect(
-      readFileSync(join(root, 'scripts/lib/workflow-stage-prompts.mjs'), 'utf8')
-        .replace("import { skillSlash } from './skill-slash.mjs';\n", 'const skillSlash = (name) => `/${name}`;\n'),
-    ).toBe(readFileSync(join(root, 'templates/hooks/lib/workflow-stage-prompts.mjs'), 'utf8'));
     for (const stage of ['ralplan', 'execution', 'ralph', 'qa']) {
       const installed = resolveInstalledWorkflowStagePrompt(stage, task);
       expect(installed).not.toContain('__OMC_SKILL_SLASH_');
@@ -89,6 +91,7 @@ function fixture(kind) {
   let hook = pluginHook;
   if (kind === 'installed-template') {
     const hooks = join(dir, 'installed-hooks');
+    copyHookLibDir(join(hooks, 'lib'));
     cpSync(join(root, 'templates', 'hooks'), hooks, { recursive: true });
     provisionStandaloneStateLockBridge(root, join(hooks, 'lib', 'state-lock.mjs'));
     hook = join(hooks, 'persistent-mode.mjs');
@@ -1452,7 +1455,7 @@ describe.each(['plugin', 'installed-template'])('workflow profile stop transitio
 describe('workflow profile shipped hook parity', () => {
   it('uses identical runtime helper payloads for plugin and installed-template execution', () => {
     const pluginHelper = readFileSync(join(root, 'scripts', 'lib', 'workflow-profile-runtime.mjs'), 'utf8');
-    const templateHelper = readFileSync(join(root, 'templates', 'hooks', 'lib', 'workflow-profile-runtime.mjs'), 'utf8');
+    const templateHelper = readFileSync(join(root, 'scripts', 'lib', 'workflow-profile-runtime.mjs'), 'utf8');
     for (const contractTerm of ['selectWorkflowProfile', 'createWorkflowState', 'advanceWorkflowOnStop', 'profileHash', 'pipelineTracking', 'completionObservations', 'O_NOFOLLOW', '/proc/self/fd']) {
       expect(pluginHelper).toContain(contractTerm);
       expect(templateHelper).toContain(contractTerm);

@@ -22,4 +22,3 @@ export function redactAdoSecrets(text) {
         .replace(AZDO_PAT, REDACTED)
         .replace(CLASSIC_PAT, REDACTED);
 }
-//# sourceMappingURL=redact.js.map

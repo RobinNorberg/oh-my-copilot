@@ -250,4 +250,3 @@ export function runCreditsExceeded(state, limits) {
     const spent = runCredits(state);
     return spent >= limits.maxRunCredits ? `run spent ${spent.toFixed(2)} AI credits, at or above factory.run.maxRunCredits ${limits.maxRunCredits}` : null;
 }
-//# sourceMappingURL=budget.js.map

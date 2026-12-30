@@ -461,4 +461,3 @@ export const wikiTools = [
     wikiReadTool,
     wikiDeleteTool,
 ];
-//# sourceMappingURL=wiki-tools.js.map

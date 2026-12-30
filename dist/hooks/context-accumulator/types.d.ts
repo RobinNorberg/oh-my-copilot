@@ -41,4 +41,3 @@ export declare const CONTEXT_ACCUMULATOR_CONFIG: {
     /** Maximum number of phases to retain */
     readonly maxPhases: 10;
 };
-//# sourceMappingURL=types.d.ts.map

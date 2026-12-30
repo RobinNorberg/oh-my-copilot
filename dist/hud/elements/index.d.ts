@@ -28,4 +28,3 @@ export { renderSessionSummary, type SessionSummaryState } from './session-summar
 export { renderLastTool } from './last-tool.js';
 export { renderHostname } from './hostname.js';
 export { renderFactory, readFactoryStateForHud, type FactoryStateForHud } from './factory.js';
-//# sourceMappingURL=index.d.ts.map

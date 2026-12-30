@@ -34,4 +34,3 @@ export declare function readFactoryStateForHud(directory: string, load?: () => P
 }>): Promise<FactoryStateForHud | null>;
 export declare function renderFactory(state: FactoryStateForHud | null | undefined): string | null;
 export {};
-//# sourceMappingURL=factory.d.ts.map

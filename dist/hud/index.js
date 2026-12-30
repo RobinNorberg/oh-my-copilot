@@ -9,6 +9,7 @@ import { hardenWindowsExeSearch } from "../utils/windows-search.js";
 import { readStdin, writeStdinCache, readStdinCache, getContextPercent, getModelId, getEffortLevel, getModelName, getRateLimitsFromStdin, stabilizeContextPercent, getAiUsed, getCopilotContextPercent, getCopilotModelName, getCopilotTokenUsage, getSessionDurationMs, } from "./stdin.js";
 import { parseTranscript } from "./transcript.js";
 import { readCopilotEvents, resolveCopilotEventsPath } from "./copilot-events.js";
+import { hudTodos } from "../lib/task-list-read.js";
 import { readHudState, readHudConfig, readHudConfigWithSettings, getRunningTasks, writeHudState, initializeHUDState, } from "./state.js";
 import { readRalphStateForHud, readPrdStateForHud, readAutopilotStateForHud, readJevStateForHud, } from "./omc-state.js";
 import { getUsage, getSubscriptionInfo } from "./usage-api.js";
@@ -207,7 +208,6 @@ async function calculateSessionHealth(sessionStart, contextPercent, reportedDura
 function showDiagnostic() {
     const version = getRuntimePackageVersion();
     const configDir = getCopilotConfigDir();
-    const hudScript = join(configDir, "hud", HUD_SCRIPT_NAMES[0]);
     const settingsFile = join(configDir, "settings.json");
     // Detection accepts every wrapper name we have shipped into this config dir so
     // an install that predates the omg rename still reports as installed; only
@@ -302,6 +302,8 @@ async function mainImpl(watchMode = false, skipInit = false) {
             callCountStatePath: getCallCountStatePath(cwd, currentSessionId),
         });
         const copilotTokens = isCopilotHost ? getCopilotTokenUsage(stdin) : null;
+        // Todos fall back to the agent's task list when the transcript has none (opt-in: OMC_TASK_LIST=1)
+        const todos = await hudTodos(transcriptData.todos, cwd, currentSessionId, settings);
         // Initialize HUD state (cleanup stale/orphaned tasks)
         // Must happen after cwd resolution so cleanup targets the correct project directory
         if (!skipInit) {
@@ -454,11 +456,10 @@ async function mainImpl(watchMode = false, skipInit = false) {
             modelId: getModelId(stdin),
             effortLevel: copilotEvents ? copilotEvents.reasoningEffort : getEffortLevel(stdin),
             ralph,
-            ultrawork: null,
             prd,
             autopilot,
             activeAgents: transcriptData.agents.filter((a) => a.status === "running"),
-            todos: transcriptData.todos,
+            todos,
             backgroundTasks: getRunningTasks(hudState),
             cwd,
             missionBoard,
@@ -589,4 +590,3 @@ function main(watchMode = false, skipInit = false) {
 export { main };
 // Auto-run (unconditional so dynamic import() via omg-hud.mjs wrapper works correctly)
 main();
-//# sourceMappingURL=index.js.map

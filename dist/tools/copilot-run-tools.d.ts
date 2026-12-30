@@ -76,4 +76,3 @@ export declare const copilotRunTools: (ToolDefinition<{
     timeoutMs: z.ZodOptional<z.ZodNumber>;
 }>)[];
 export {};
-//# sourceMappingURL=copilot-run-tools.d.ts.map

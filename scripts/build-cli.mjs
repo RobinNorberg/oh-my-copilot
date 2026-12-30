@@ -16,8 +16,6 @@ const sharedExternal = [
   '@ast-grep/napi', 'node:sqlite',
   // Optional, undeclared package lazy-loaded by graph agent nodes; never bundle it
   '@anthropic-ai/claude-agent-sdk',
-  // Avoid bundling jsonc-parser's UMD internals
-  'jsonc-parser',
   // Avoid bundling the Agent SDK and its vulnerable fast-uri in the CLI bundle.
   '@anthropic-ai/claude-agent-sdk',
 ];
@@ -49,31 +47,18 @@ const cliConfig = {
   define: {
     'import.meta.url': 'importMetaUrl',
   },
-  alias: { 'zod/v4': 'zod' },
-  external: sharedExternal,
-};
-
-const teamOutfile = 'bridge/team.js';
-const teamConfig = {
-  entryPoints: ['src/cli/team.ts'],
-  bundle: true,
-  preserveSymlinks: true,
-  platform: 'node',
-  target: 'node18',
-  format: 'esm',
-  outfile: teamOutfile,
+  // Prefer ESM entry points: jsonc-parser's UMD entry hides its requires from
+  // esbuild. It must be bundled, a plugin install has no node_modules.
+  mainFields: ['module', 'main'],
   alias: { 'zod/v4': 'zod' },
   external: sharedExternal,
 };
 
 if (watchMode) {
   const cliCtx = await esbuild.context(cliConfig);
-  const teamCtx = await esbuild.context(teamConfig);
-  await Promise.all([cliCtx.watch(), teamCtx.watch()]);
-  console.error(`Watching ${outfile} and ${teamOutfile}...`);
+  await cliCtx.watch();
+  console.error(`Watching ${outfile}...`);
 } else {
   await esbuild.build(cliConfig);
   console.error(`Built ${outfile}`);
-  await esbuild.build(teamConfig);
-  console.error(`Built ${teamOutfile}`);
 }

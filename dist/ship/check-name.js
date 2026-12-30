@@ -10,4 +10,3 @@ export const checkText = (s, max) => Array.from(s.replace(/\p{Cf}/gu, '').replac
     .replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, max).join('') || '(unnamed)';
 /** A check name in a code span, so markdown links, HTML and `owner/repo#1` cross-references stay literal text. */
 export const checkName = (s) => `\`${checkText(s, 80)}\``;
-//# sourceMappingURL=check-name.js.map

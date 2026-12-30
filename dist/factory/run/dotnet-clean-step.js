@@ -10,4 +10,3 @@ import { cleanDotnetBuildOutput } from './dotnet-clean.js';
 const r = cleanDotnetBuildOutput(process.cwd(), process.argv.slice(2));
 process.stdout.write(`removed ${r.removed}\n${r.errors.map((e) => `error ${e}\n`).join('')}`);
 process.exitCode = r.errors.length > 0 ? 1 : 0;
-//# sourceMappingURL=dotnet-clean-step.js.map

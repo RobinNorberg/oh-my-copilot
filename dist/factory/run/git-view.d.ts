@@ -36,4 +36,3 @@ export type GitViewGit = (cwd: string, args: readonly string[], input?: Buffer) 
  * Throws on any failure; the caller removes `dir` (or its `.git`).
  */
 export declare function buildGitView(dir: string, sha: string, source: GitViewSource, git: GitViewGit, maxBytes?: number): string;
-//# sourceMappingURL=git-view.d.ts.map

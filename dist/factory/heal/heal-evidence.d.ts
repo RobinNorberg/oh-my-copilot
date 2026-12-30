@@ -95,4 +95,3 @@ export declare function changedEvidence(root: string, sig8: string, hashes: Read
  * `ci` builds the forge's CI reads over that guarded exec (default GitHub).
  */
 export declare function collectEvidence(exec: Exec, root: string, classification: HealClassification, ignoreJobs: readonly string[], ci?: (exec: Exec, root: string) => ForgeCi): EvidenceInput;
-//# sourceMappingURL=heal-evidence.d.ts.map

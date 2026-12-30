@@ -13,4 +13,3 @@ export const CONTEXT_ACCUMULATOR_CONFIG = {
     /** Maximum number of phases to retain */
     maxPhases: 10,
 };
-//# sourceMappingURL=types.js.map

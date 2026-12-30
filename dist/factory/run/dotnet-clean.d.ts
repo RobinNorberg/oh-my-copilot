@@ -31,4 +31,3 @@ export interface DotnetCleanResult {
  * (Windows, macOS).
  */
 export declare function cleanDotnetBuildOutput(checkout: string, keep: readonly string[], platform?: NodeJS.Platform): DotnetCleanResult;
-//# sourceMappingURL=dotnet-clean.d.ts.map

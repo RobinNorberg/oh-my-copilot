@@ -9,4 +9,3 @@
  */
 import type { HudRenderContext } from '../types.js';
 export declare function renderCopilotMode(mode: HudRenderContext['copilotMode'], allowAll: boolean | undefined): string | null;
-//# sourceMappingURL=copilot-mode.d.ts.map

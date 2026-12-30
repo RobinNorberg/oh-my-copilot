@@ -80,4 +80,3 @@ export declare function runTeamScenario(input: TeamScenarioInput): Promise<Omit<
     wedged: boolean;
 }>;
 export {};
-//# sourceMappingURL=copilot-team-scenario.d.ts.map

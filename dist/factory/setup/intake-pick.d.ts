@@ -61,4 +61,3 @@ export declare const READINESS_PLACEHOLDER = "readiness: run `omg factory check`
 export declare const listOnlyPreview: PreviewCheck;
 export declare const PREVIEW_LIMIT = 10;
 export declare function previewIntake(forge: Forge, source: IntakeSource, check?: PreviewCheck): PreviewRow[];
-//# sourceMappingURL=intake-pick.d.ts.map

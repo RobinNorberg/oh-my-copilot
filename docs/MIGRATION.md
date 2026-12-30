@@ -1,6 +1,8 @@
 # Migration Guide
 
-This guide covers all migration paths for oh-my-copilot. Find your current version below.
+Notes for versions before 4.0 (v2.x and v3.x) are in [MIGRATION-ARCHIVE.md](MIGRATION-ARCHIVE.md).
+
+This guide covers migrations from v4.x onward. Find your current version below.
 
 ---
 
@@ -16,6 +18,9 @@ This guide covers all migration paths for oh-my-copilot. Find your current versi
 - [Unreleased: Budget Unit Is AI Credits](#unreleased-budget-unit-is-ai-credits)
 - [Unreleased: HUD Host Detection and Copilot Defaults](#unreleased-hud-host-detection-and-copilot-defaults)
 - [v5.19.5 → v5.19.6: Team Bridge Exports Removed from `oh-my-copilot/team`](#v5195--v5196-team-bridge-exports-removed-from-oh-my-copilotteam)
+- [Unreleased: Deprecated APIs](#unreleased-deprecated-apis)
+- [Unreleased: Colloquial Keyword Triggers Removed](#unreleased-colloquial-keyword-triggers-removed)
+- [Unreleased: Ralph Planning Gate](#unreleased-ralph-planning-gate)
 - [Unreleased: Host Load Gate Threshold Values](#unreleased-host-load-gate-threshold-values)
 - [v5.12.2 → v5.13.0: Chained Stop Continuation on Copilot](#v5122--v5130-chained-stop-continuation-on-copilot)
 - [v5.11.0 → v5.12.0: Merge-readiness MCP Tools Removed](#v5110--v5120-merge-readiness-mcp-tools-removed)
@@ -37,11 +42,45 @@ This guide covers all migration paths for oh-my-copilot. Find your current versi
 - [Unreleased: Team MCP Runtime Deprecation (CLI-Only)](#unreleased-team-mcp-runtime-deprecation-cli-only)
 - [Unreleased: Native Team Worktree Mode (Opt-In)](#unreleased-native-team-worktree-mode-opt-in)
 - [Unreleased: Git-less State Root Recovery](#unreleased-git-less-state-root-recovery)
-- [v3.5.3 → v3.5.5: Test Fixes & Cleanup](#v353--v355-test-fixes--cleanup)
-- [v3.5.2 → v3.5.3: Skill Consolidation](#v352--v353-skill-consolidation)
-- [v2.x → v3.0: Package Rename & Auto-Activation](#v2x--v30-package-rename--auto-activation)
-- [v3.0 → v3.1: Notepad Wisdom & Enhanced Features](#v30--v31-notepad-wisdom--enhanced-features)
-- [v3.x → v4.0: Major Architecture Overhaul](#v3x--v40-major-architecture-overhaul)
+
+---
+
+## Unreleased: Deprecated APIs
+
+These symbols are deprecated in this release, and nothing below is removed yet. Each one is marked `@deprecated` in the source, except `omg config-stop-callback` and the Jev `intent` settings, which print a deprecation notice at runtime. Unless its row says otherwise, each is removed in the next major. Where an export is renamed, the declared name is in parentheses.
+
+| Deprecated | Replacement | PR |
+| --- | --- | --- |
+| Think mode (22): `createThinkModeHook`, `clearThinkModeState`, `getThinkModeState`, `isThinkModeActive`, `processThinkMode`, `shouldActivateThinkMode`, `shouldActivateUltrathink`, `detectThinkKeyword`, `detectUltrathinkKeyword`, `removeThinkCodeBlocks` (`removeCodeBlocks`), `extractThinkPromptText` (`extractPromptText`), `getHighVariant`, `isAlreadyHighVariant`, `getThinkingConfig`, `getClaudeThinkingConfig`, `THINKING_CONFIGS`, `ThinkModeState`, `ModelRef`, `MessageWithModel`, `ThinkModeInput`, `ClaudeThinkingConfig`, `ThinkingConfig` | no replacement; removed in the next major | #5435 |
+| Auto slash command (24): `createAutoSlashCommandHook`, `processSlashCommand`, `detectSlashCommand`, `extractSlashPromptText` (`extractPromptText`), `parseSlashCommand`, `removeSlashCodeBlocks` (`removeCodeBlocks`), `isExcludedCommand`, `executeSlashCommand`, `findCommand`, `discoverAllCommands`, `listAvailableCommands`, `AUTO_SLASH_COMMAND_HOOK_NAME` (`HOOK_NAME`), `AUTO_SLASH_COMMAND_TAG_OPEN`, `AUTO_SLASH_COMMAND_TAG_CLOSE`, `SLASH_COMMAND_PATTERN`, `EXCLUDED_COMMANDS`, `AutoSlashCommandHookInput`, `AutoSlashCommandHookOutput`, `ParsedSlashCommand`, `AutoSlashCommandResult`, `CommandInfo` (the hook-local type; the root CommandInfo export from ./commands is a different type and is not deprecated), `CommandMetadata`, `CommandScope`, `ExecuteResult` | no replacement; removed in the next major | #5440 |
+| Background agent (10, internal: not exported from the package root or its exports map): `BackgroundManager`, `ConcurrencyManager`, `getBackgroundManager`, `resetBackgroundManager`, `BackgroundTask`, `BackgroundTaskStatus`, `BackgroundTaskConfig`, `LaunchInput`, `ResumeInput`, `TaskProgress` | no replacement; removed in the next major | #5442 |
+| Background notification hook (10): `createBackgroundNotificationHook`, `processBackgroundNotification`, `processBackgroundNotificationHook`, `checkBackgroundNotifications`, `handleBackgroundEvent`, `BACKGROUND_NOTIFICATION_HOOK_NAME` (`HOOK_NAME`), `BackgroundNotificationHookConfig`, `BackgroundNotificationHookInput`, `BackgroundNotificationHookOutput`, `NotificationCheckResult` | no replacement; removed in the next major | #5442 |
+| `silentAutoUpdate`, `initSilentAutoUpdate` (internal: not exported from the package root or its exports map; the `@deprecated` tag is for maintainers) | use `omg update` for manual updates; removed in the next major | #5444 |
+| `SilentUpdateConfig`, `hasPendingUpdateRestart`, `clearPendingUpdateRestart`, `getPendingUpdateVersion` (internal, as above) | no replacement; removed in the next major | #5444 |
+| `LEGACY_TEAM_MCP_TOOLS` | use `omg team api` operations; removed in the next major | #5445 |
+| `LayoutStabilizer`, `LayoutStabilizerOptions`, `mergeAllWorkerBranches`, `buildLegacyTeamDeprecationHint`, `checkLeaderStaleness`, `maybeNudgeLeader`, `TmuxRunner` | no replacement; removed in the next major | #5445 |
+| `scaleUp`, `scaleDown` | no replacement; removed in the next major | #5446 |
+| `startTeam` | `omg team --task "<task>"`; removed in the next major | #5449 |
+| `monitorTeam` | `omg team status <team-name>`; removed in the next major | #5449 |
+| `shutdownTeam` | `omg team shutdown <team-name>`; removed in the next major | #5449 |
+| `resumeTeam` | `omg team status <team-name>` (read-only); removed in the next major | #5449 |
+| `TeamConfig`, `TeamRuntime`, `RuntimeWorkerStatus` (`WorkerStatus`), `TeamSnapshot`; `ActiveWorkerState` is marked internal and is not exported from `./team` | no replacement; removed in the next major | #5449 |
+| `StopHookCallbacksConfig`, `OMCConfig.stopHookCallbacks`, CLI `omg config-stop-callback` without `--profile` (named profiles are not deprecated) | use the `notifications` config (the CLI has no replacement command); removed in the next major | #5451 |
+| CLI `omg install` (prints a deprecation note unless `--quiet`) | use `omg setup`; removed in the next major | #5453 |
+| CLI `omg info`, CLI `omg test-prompt` (both hidden; each run prints a deprecation note on stderr) | no replacement command; removed in the next major | #5504 |
+| Recovery hook (52): `createRecoveryHook`, `handleRecovery`, `detectRecoverableError`, `handleContextWindowRecovery`, `detectContextLimitError`, `detectContextLimitErrorInText`, `parseContextLimitError`, `parseTokenLimitError`, `containsTokenLimitError`, `handleEditErrorRecovery`, `detectEditError`, `detectEditErrorInOutput`, `detectEditErrorInText`, `processEditOutput`, `handleSessionRecovery`, `detectSessionErrorType` (`detectErrorType`), `isRecoverableError`, `isSessionRecoverable`, `readRecoveryMessages` (`readMessages`), `readRecoveryParts` (`readParts`), `findRecoveryEmptyMessages` (`findEmptyMessages`), `findRecoveryThinkingBlocks` (`findMessagesWithThinkingBlocks`), `findRecoveryOrphanThinking` (`findMessagesWithOrphanThinking`), `injectRecoveryTextPart` (`injectTextPart`), `prependRecoveryThinkingPart` (`prependThinkingPart`), `stripRecoveryThinkingParts` (`stripThinkingParts`), `replaceRecoveryEmptyTextParts` (`replaceEmptyTextParts`), `TOKEN_LIMIT_PATTERNS`, `TOKEN_LIMIT_KEYWORDS`, `CONTEXT_LIMIT_RECOVERY_MESSAGE`, `CONTEXT_LIMIT_SHORT_MESSAGE`, `NON_EMPTY_CONTENT_RECOVERY_MESSAGE`, `TRUNCATION_APPLIED_MESSAGE`, `RECOVERY_FAILED_MESSAGE`, `EDIT_ERROR_PATTERNS`, `EDIT_ERROR_REMINDER`, `RETRY_CONFIG`, `TRUNCATE_CONFIG`, `RECOVERY_MESSAGES`, `RECOVERY_PLACEHOLDER_TEXT` (`PLACEHOLDER_TEXT`), `ParsedTokenLimitError`, `RetryState`, `TruncateState`, `RecoveryResult`, `RecoveryConfig`, `RecoveryErrorType`, `RecoveryMessageData` (`MessageData`), `RecoveryStoredMessageMeta` (`StoredMessageMeta`), `RecoveryStoredTextPart` (`StoredTextPart`), `RecoveryStoredToolPart` (`StoredToolPart`), `RecoveryStoredReasoningPart` (`StoredReasoningPart`), `RecoveryStoredPart` (`StoredPart`) | no replacement; removed in the next major | #5456 |
+| Agent usage reminder hook (8): `createAgentUsageReminderHook`, `loadAgentUsageState`, `saveAgentUsageState`, `clearAgentUsageState`, `TARGET_TOOLS`, `AGENT_TOOLS`, `REMINDER_MESSAGE`, `AgentUsageState` | no replacement; removed in the next major | #5461 |
+| Comment checker hook (12): `createCommentCheckerHook`, `checkForComments`, `applyCommentFilters` (`applyFilters`), `BDD_KEYWORDS`, `TYPE_CHECKER_PREFIXES`, `COMMENT_CHECKER_MESSAGE_HEADER` (`HOOK_MESSAGE_HEADER`), `LINE_COMMENT_PATTERNS`, `EXTENSION_TO_LANGUAGE`, `CommentInfo`, `CommentCheckResult`, `CommentPendingCall` (`PendingCall`), `CommentCheckerConfig` | no replacement; removed in the next major | #5461 |
+| Empty message sanitizer hook (17): `createEmptyMessageSanitizerHook`, `sanitizeMessages`, `sanitizeMessage`, `hasTextContent`, `isToolPart`, `hasValidContent`, `PLACEHOLDER_TEXT`, `TOOL_PART_TYPES`, `EMPTY_MESSAGE_SANITIZER_HOOK_NAME` (`HOOK_NAME`), `EMPTY_MESSAGE_SANITIZER_DEBUG_PREFIX` (`DEBUG_PREFIX`), `EMPTY_MESSAGE_SANITIZER_ERROR_PATTERNS` (`ERROR_PATTERNS`), `MessagePart`, `MessageInfo`, `MessageWithParts`, `EmptyMessageSanitizerInput`, `EmptyMessageSanitizerOutput`, `EmptyMessageSanitizerConfig` | no replacement; removed in the next major | #5461 |
+| Non-interactive env hook (7): `nonInteractiveEnvHook`, `isNonInteractive`, `NON_INTERACTIVE_ENV_HOOK_NAME` (`HOOK_NAME`), `NON_INTERACTIVE_ENV`, `SHELL_COMMAND_PATTERNS`, `NonInteractiveEnvConfig`, `ShellHook` | no replacement; removed in the next major | #5461 |
+| Plugin patterns (16): `getFormatter`, `isFormatterAvailable`, `formatFile`, `getLinter`, `lintFile`, `validateCommitMessage`, `runTypeCheck`, `runTests`, `runLint`, `runPreCommitChecks`, `getPreCommitReminderMessage`, `getAutoFormatMessage`, `FormatConfig`, `LintConfig`, `CommitConfig`, `PreCommitResult` | no replacement; removed in the next major | #5461 |
+| Thinking block validator hook (23): `createThinkingBlockValidatorHook`, `isExtendedThinkingModel`, `hasContentParts`, `startsWithThinkingBlock`, `findPreviousThinkingContent`, `prependThinkingBlock`, `validateMessage`, `validateMessages`, `getValidationStats`, `THINKING_BLOCK_VALIDATOR_HOOK_NAME` (`HOOK_NAME`), `CONTENT_PART_TYPES`, `THINKING_PART_TYPES`, `THINKING_MODEL_PATTERNS`, `DEFAULT_THINKING_CONTENT`, `SYNTHETIC_THINKING_ID_PREFIX`, `PREVENTED_ERROR`, `ThinkingValidatorMessagePart` (`MessagePart`), `ThinkingValidatorMessageInfo` (`MessageInfo`), `ThinkingValidatorMessageWithParts` (`MessageWithParts`), `MessagesTransformInput`, `MessagesTransformOutput`, `MessagesTransformHook`, `ValidationResult` | no replacement; removed in the next major | #5461 |
+| Preemptive compaction hook (16): `createPreemptiveCompactionHook`, `estimateTokens`, `analyzeContextUsage`, `getSessionTokenEstimate`, `resetSessionTokenEstimate`, `clearRapidFireDebounce`, `RAPID_FIRE_DEBOUNCE_MS`, `PREEMPTIVE_DEFAULT_THRESHOLD` (`DEFAULT_THRESHOLD`), `CRITICAL_THRESHOLD`, `COMPACTION_COOLDOWN_MS`, `MAX_WARNINGS`, `CHARS_PER_TOKEN`, `CONTEXT_WARNING_MESSAGE`, `CONTEXT_CRITICAL_MESSAGE`, `ContextUsageResult`, `PreemptiveCompactionConfig` | no replacement; removed in the next major | #5465 |
+| PreCompact restore (6): `findLatestCheckpointForRestore`, `formatCheckpointRestoreContext`, `markCheckpointRestored`, `CHECKPOINT_MAX_AGE_MS`, `CHECKPOINT_MAX_BYTES`, `RestoreCandidate` | no replacement; removed in the next major | #5466 |
+| Learner detection hook (5): `processResponseForDetection`, `getLastDetection`, `clearDetectionState`, `getDetectionStats`, `DetectionConfig` | no replacement; removed in the next major | #5503 |
+| `PersistentModeResult.mode` value `'todo-continuation'`, `PersistentModeResult.metadata.todoContinuationAttempts` | no replacement; `'todo-continuation'` is no longer produced and the metadata field is no longer set; both removed in the next major | #5507 |
+| `OMC_JEV=intent` (Jev point), `OMC_JEV_INTENT_APPLY` (env var) | no replacement; the intent point is retired (#5039), so both settings are ignored; SessionStart prints one notice per session (not from the HUD or per prompt); removed two minor releases after this release | #5474 |
+| Project memory helpers (3): `inferDirectiveFromPattern` (internal: not exported from the package root or its exports map), `updateDirectoryAccess`, `decayHotPaths` (the last two are exported from the package root) | no replacement; removed in the next major | #5523 |
 
 ---
 
@@ -328,6 +367,21 @@ Under the Copilot CLI host, `omg team` without `--transport` now starts headless
 - **Launch concurrency.** SDK hosts start in parallel, 4 at a time by default (`team.sdk.launchConcurrency`, env `OMC_TEAM_SDK_LAUNCH_CONCURRENCY`; 1 restores serial launch).
 - **Worker worktrees.** Team shutdown no longer preserves a worker worktree whose only untracked files are its own `.omg/` runtime state, such as the SessionEnd job records a copilot worker leaves. Any other untracked or modified file still preserves the worktree.
 
+## Unreleased: Colloquial Keyword Triggers Removed
+
+Behavior change: these phrases no longer start a mode, so prompts that relied on them need the keyword instead.
+
+- `handle it all`, `end to end`, `e2e this` no longer start autopilot. Use `autopilot` or `/autopilot`.
+- `think hard` and `think deeply` no longer start ultrathink. Use `ultrathink`, which acts only on Copilot CLI: Claude Code handles the word itself, so the hook adds nothing there.
+
+## Unreleased: Ralph Planning Gate
+
+Behavior change: `ralph` in ordinary prose with a short, unscoped task (15 words or fewer, with no file, symbol, issue number, test command or similar anchor) now starts `ralplan` instead of ralph, and the hook says so.
+
+- **The command is never gated.** A prompt that starts with `/ralph` (or `/oh-my-copilot:ralph`) runs ralph as before. `omg ralph afk`, `omg ralph from-map --launch` and factory chain links use that form.
+- **To bypass the gate in prose**, start the prompt with `force:` or `!` (`force: ralph fix this`, `!ralph fix this`), or name a concrete anchor (`ralph fix the bug in src/auth.ts`).
+- **With `ralplan` disabled** in `keywordDetector.disabled`, the hook holds ralph back with a note; other keywords in the prompt still apply.
+
 ## Unreleased: Rule Glob Brace Alternation
 
 Rule frontmatter `globs` and Claude Code `paths` now treat unescaped `{a,b}`
@@ -430,7 +484,10 @@ identity path.
 
 The legacy mutation exports `watchdogCliWorkers`, `spawnWorkerForTask`,
 `killWorkerPane`, `assignTask`, and `killWorkerPanes` have been removed. Use the instance-bound v2
-startup, dispatch, recovery, scaling, and shutdown APIs instead. The former
+startup, dispatch, recovery, and shutdown APIs instead. The scaling entries are the
+`scaleUp` and `scaleDown` functions exported from the team module; they are deprecated with
+no supported replacement and are removed in the next major. They run only with
+`OMC_TEAM_SCALING_ENABLED=1`, and no command or skill starts them. The former
 `done.json` watchdog, five automatic pane-death retries, lowest-index scheduling,
 and watchdog timer `stop()` contract are retired, not recreated inside v2.
 
@@ -556,7 +613,7 @@ To opt in for every team, set it in `.copilot/omg.jsonc`:
   `security-reviewer`, `test-engineer`). Keep those teams on `pane`.
 
 Details are in
-[Headless SDK workers](./REFERENCE.md#headless-sdk-workers---transport-sdk-experimental).
+[Headless SDK workers](./REFERENCE.md#headless-sdk-workers---transport-sdk-the-default-under-copilot-cli).
 
 ### Factory chains on Copilot
 
@@ -1158,7 +1215,7 @@ Seven command files were removed alongside their skills: `ccg.md`,
 The canonical chain is now `plan → execute → review → verify`. Three skills
 are newly adopted: `execute`, `research`, and `review`. `review` installs as
 `omc-review` (it would otherwise collide with a native Claude Code command
-name). A new `/oh-my-copilot:compact` command is also added — it does not
+name). A new `/compact` command is also added — it does not
 trigger Claude Code's native `/compact` itself, it prepares OMC context and
 hands you the bare `/compact` command to run.
 
@@ -1359,830 +1416,6 @@ omg team api list-tasks --input '{"team_name":"review-auth-flow"}' --json
 
 See [Native Team Worktree Mode](TEAM-WORKTREE-MODE.md) for the full rollout contract and verification checklist.
 
-## v3.5.3 → v3.5.5: Test Fixes & Cleanup
-
-### TL;DR
-
-Maintenance release fixing test suite issues and continuing skill consolidation from v3.5.3.
-
-### What Changed
-
-**Test Fixes:**
-
-- Delegation-enforcer tests marked as skipped (implementation pending)
-- Analytics expectations corrected for agent attribution
-- All remaining tests now pass cleanly
-
-**Skill Consolidation:**
-
-- Continued cleanup from v3.5.3
-- Removed deprecated `cancel-*` skills (use `/cancel` instead)
-- Final skill count: 37 core skills
-
-### Migration Steps
-
-1. **No breaking changes** - All functionality preserved
-2. **Test suite** now runs cleanly with `npm run test:run`
-3. **Deprecated skills** removed (already replaced in v3.5.3)
-
-### For Developers
-
-If you were depending on deprecated `cancel-*` skills, update to use the unified `/cancel` command which auto-detects the active mode.
-
----
-
-## v3.5.2 → v3.5.3: Skill Consolidation
-
-### TL;DR
-
-8 deprecated skills have been removed. The unified `/cancel` and `/omc-setup` commands replace them.
-
-### Removed Skills
-
-The following skills have been **completely removed** in v3.5.3:
-
-| Removed Skill        | Replacement                            |
-| -------------------- | -------------------------------------- |
-| `cancel-autopilot`   | `/cancel`             |
-| `cancel-ralph`       | `/cancel`             |
-| `cancel-ultrawork`   | `/cancel`             |
-| `cancel-ultraqa`     | `/cancel`             |
-| `omc-default`        | `/omc-setup --local`  |
-| `omc-default-global` | `/omc-setup --global` |
-| `planner`            | `/omc-plan`               |
-
-### What Changed
-
-**Before v3.5.3:**
-
-```bash
-/cancel-ralph      # Cancel ralph specifically
-/omc-default       # Configure local project
-/planner "task"    # Start planning
-```
-
-**After v3.5.3:**
-
-```bash
-/cancel            # Auto-detects and cancels any active mode
-/omc-setup --local # Configure local project
-/omc-plan "task"       # Start planning (includes interview mode)
-```
-
-### New Features
-
-**New skill: `/learn-about-omc`**
-
-- Analyzes your OMC usage patterns
-- Provides personalized recommendations
-- Identifies underutilized features
-
-**Plan skill now supports consensus mode:**
-
-```bash
-/omc-plan --consensus "task"  # Iterative planning with Critic review
-/ralplan "task"           # Alias for plan --consensus
-```
-
-### Migration Steps
-
-1. **No action required** - The unified `/cancel` command already worked in v3.5
-2. **Update any scripts** that reference removed commands
-3. **Re-run `/omc-setup`** if you want to update your CLAUDE.md configuration
-
-### Skill Count
-
-- v3.5: 42 skills
-- v3.5.3: 37 skills (8 removed, 3 added)
-
----
-
-## v2.x → v3.0: Package Rename & Auto-Activation
-
-### TL;DR
-
-Your old commands still work! But now you don't need them.
-
-**Before 3.0:** Explicitly invoke 25+ commands like `/ralph "task"`, `/ultrawork "task"`
-
-**After 3.0:** Just work naturally - Claude auto-activates the right behaviors. One-time setup: just say "setup omc"
-
-### Project Rebrand
-
-The project was rebranded to better reflect its purpose and improve discoverability.
-
-- **Project/brand name**: `oh-my-copilot` (GitHub repo, plugin name, commands)
-- **npm package name**: `oh-my-copilot` (unchanged)
-
-> **Why the difference?** The npm package name `oh-my-copilot` was kept for backward compatibility with existing installations. The project, GitHub repository, plugin, and all commands use `oh-my-copilot`.
-
-#### NPM Install Command (unchanged)
-
-```bash
-npm i -g oh-my-copilot@latest
-```
-
-### What Changed
-
-#### Before (2.x): Explicit Commands
-
-You had to remember and explicitly invoke specific commands for each mode:
-
-```bash
-# 2.x workflow: Multiple commands, lots to remember
-/ralph "implement user authentication"       # Persistence mode
-/ultrawork "refactor the API layer"          # Maximum parallelism
-/planner "plan the new dashboard"            # Planning interview
-/deepsearch "find database schema files"     # Deep search
-/git-master "commit these changes"           # Git expertise
-/deepinit ./src                              # Index codebase
-/analyze "why is this test failing?"         # Deep analysis
-```
-
-#### After (3.0): Auto-Activation + Keywords
-
-Work naturally. Claude detects intent and activates behaviors automatically:
-
-```bash
-# 3.0 workflow: Just talk naturally OR use optional keywords
-"don't stop until user auth is done"                # Auto-activates ralph-loop
-"fast: refactor the entire API layer"               # Auto-activates ultrawork
-"plan: design the new dashboard"                    # Auto-activates planning
-"ralph ulw: migrate the database"                   # Combined: persistence + parallelism
-"find all database schema files"                    # Auto-activates search mode
-"commit these changes properly"                     # Auto-activates git expertise
-```
-
-### Agent Naming Standard
-
-Agent naming is now strictly descriptive and role-based (for example: `architect`, `planner`, `analyst`, `critic`, `document-specialist`, `designer`, `writer`, `vision`, `executor`).
-
-Use canonical role names across prompts, commands, docs, and scripts. Avoid introducing alternate myth-style or legacy aliases in new content.
-
-### Directory and Environment Migration
-
-No directory rename is required for the current OMC state paths. Keep existing `.omg/` project state and `~/.omg/` global state directories in place.
-
-Only update genuinely legacy or custom paths that predate the OMC layout:
-
-| Area | Old | New |
-| ---- | --- | --- |
-| Config file | `~/.claude/omc/mnemosyne.json` | `~/.claude/omc/learner.json` |
-
-Environment variables that already use the `OMC_` prefix do not need renaming. Continue using the existing documented variables such as `OMC_LSP_TOOLS`, `OMC_PARALLEL_EXECUTION`, and `OMC_DEBUG`.
-
-### Command Mapping
-
-All 2.x commands continue to work. Here's what changed:
-
-| 2.x Command                            | 3.0 Equivalent                                     | Works?                 |
-| -------------------------------------- | -------------------------------------------------- | ---------------------- |
-| `/ralph "task"`       | Say "don't stop until done" OR use `ralph` keyword | ✅ YES (both ways)     |
-| `/ultrawork "task"`   | Say "fast" or "parallel" OR use `ulw` keyword      | ✅ YES (both ways)     |
-| `/ultrawork-ralph`    | Say "ralph ulw:" prefix                            | ✅ YES (keyword combo) |
-| `/planner "task"`     | Say "plan this" OR use `plan` keyword              | ✅ YES (both ways)     |
-| `/omc-plan "description"` | Start planning naturally                           | ✅ YES                 |
-| `/omc-review [path]`      | Invoke normally                                    | ✅ YES (unchanged)     |
-| `/deepsearch "query"` | Say "find" or "search"                             | ✅ YES (auto-detect)   |
-| `/analyze "target"`   | Say "analyze" — routes to debugger/architect agent | ✅ YES (keyword route) |
-| `/deepinit [path]`    | Invoke normally                                    | ✅ YES (unchanged)     |
-| `/git-master`         | Say "git", "commit", "atomic commit"               | ✅ YES (auto-detect)   |
-| `/frontend-ui-ux`     | Say "UI", "styling", "component", "design"         | ✅ YES (auto-detect)   |
-| `/note "content"`     | Say "remember this" or "save this"                 | ✅ YES (auto-detect)   |
-| `/cancel-ralph`       | Say "stop", "cancel", or "abort"                   | ✅ YES (auto-detect)   |
-| `/omc-doctor`         | Invoke normally                                    | ✅ YES (unchanged)     |
-| All other commands                     | Work exactly as before                             | ✅ YES                 |
-
-### Magic Keywords
-
-Include these anywhere in your message to explicitly activate behaviors. Use keywords when you want explicit control (optional):
-
-| Keyword             | Effect                                   | Example                           |
-| ------------------- | ---------------------------------------- | --------------------------------- |
-| `ralph`             | Persistence mode - won't stop until done | "ralph: refactor the auth system" |
-| `ralplan`           | Iterative planning with consensus        | "ralplan: add OAuth support"      |
-| `ulw` / `ultrawork` | Maximum parallel execution               | "ulw: fix all type errors"        |
-| `plan`              | Planning interview                       | "plan: new API design"            |
-
-**ralph includes ultrawork:**
-
-```
-ralph: migrate the entire database
-    ↓
-Persistence (won't stop) + Ultrawork (maximum parallelism) built-in
-```
-
-**No keywords?** Claude still auto-detects:
-
-```
-"don't stop until this works"      # Triggers ralph
-"fast, I'm in a hurry"             # Triggers ultrawork
-"help me design the dashboard"     # Triggers planning
-```
-
-### Natural Cancellation
-
-Say any of these to stop:
-
-- "stop"
-- "cancel"
-- "abort"
-- "nevermind"
-- "enough"
-- "halt"
-
-Claude intelligently determines what to stop:
-
-```
-If in ralph-loop     → Exit persistence loop
-If in ultrawork      → Return to normal mode
-If in planning       → End planning interview
-If multiple active   → Stop the most recent
-```
-
-No more `/cancel-ralph` - just say "cancel"!
-
-### Migration Steps
-
-Follow these steps to migrate your existing setup:
-
-#### 1. Uninstall Old Package (if installed via npm)
-
-```bash
-npm uninstall -g oh-my-copilot
-```
-
-#### 2. Install via Plugin System
-
-```bash
-# In Claude Code:
-/plugin marketplace add https://github.com/RobinNorberg/oh-my-copilot
-/plugin install oh-my-copilot
-```
-
-> **Note**: npm/bun global installs no longer provide the in-session plugin surface by themselves. Use the plugin system for slash commands, hooks, and skills; use the published npm package `oh-my-copilot` when you need the terminal `omg` CLI.
-
-#### 3. Preserve Existing OMC Directories
-
-Do not rename current OMC directories. Existing project state in `.omg/` and global state in `~/.omg/` are already on the current paths.
-
-#### 4. Update Legacy Config Names
-
-If you still have the pre-3.0 learner config filename, rename only that file:
-
-```bash
-mv ~/.claude/omc/mnemosyne.json ~/.claude/omc/learner.json
-```
-
-#### 5. Review Scripts and Configurations
-
-Search your local scripts and docs for stale references to removed commands or the old config filename. Keep the npm package name as `oh-my-copilot` for npm/bun installs; do not rewrite it to the project/plugin brand name.
-
-#### 6. Run One-Time Setup
-
-In Claude Code, just say "setup omc", "omc setup", or any natural language equivalent.
-
-This:
-
-- Downloads latest CLAUDE.md
-- Configures 32 agents
-- Enables auto-behavior detection
-- Activates continuation enforcement
-- Sets up skill composition
-
-### Verification
-
-After migration, verify your setup:
-
-1. **Check CLI installation, if you use the npm CLI surface**:
-
-   ```bash
-   npm list -g oh-my-copilot
-   ```
-
-2. **Verify directories exist**:
-
-   ```bash
-   ls -la .omg/  # In project directory
-   ls -la ~/.omg/  # Global directory
-   ```
-
-3. **Test a simple command**:
-   Run `/oh-my-copilot:omc-help` in Claude Code to ensure the plugin is loaded correctly.
-
-### New Features in 3.0
-
-#### 1. Zero-Learning-Curve Operation
-
-**No commands to memorize.** Work naturally:
-
-```
-Before: "OK, I need to use /ultrawork for speed..."
-After:  "I'm in a hurry, go fast!"
-        ↓
-        Claude: "I'm activating ultrawork mode..."
-```
-
-#### 2. Delegate Always (Automatic)
-
-Complex work auto-routes to specialist agents:
-
-```
-Your request              Claude's action
-────────────────────     ────────────────────
-"Refactor the database"   → Delegates to architect
-"Fix the UI colors"       → Delegates to designer
-"Document this API"       → Delegates to writer
-"Search for all errors"   → Delegates to explore
-"Debug this crash"        → Delegates to architect
-```
-
-You don't ask for delegation - it happens automatically.
-
-#### 3. Learned Skills (`/skillify`)
-
-Extract reusable insights from problem-solving. `/learner` remains as a deprecated compatibility alias:
-
-```bash
-# After solving a tricky bug:
-"Extract this as a skill"
-    ↓
-Claude learns the pattern and stores it
-    ↓
-Next time keywords match → Solution auto-injects
-```
-
-Storage:
-
-- **Project-level**: `.omg/skills/` (intended to be committed with the repo; uncommitted worktree-local skills disappear when that worktree is removed)
-- **User-level**: `~/.claude/skills/omc-learned/` (portable)
-
-#### 4. HUD Statusline (Real-Time Orchestration)
-
-See what Claude is doing in the status bar:
-
-```
-[OMC] ralph:3/10 | US-002 | ultrawork skill:planner | ctx:67% | agents:2 | todos:2/5
-```
-
-Run `/hud setup` to install. Presets: minimal, focused, full.
-
-#### 5. Three-Tier Memory System
-
-Critical knowledge survives context compaction:
-
-```
-<remember priority>API client at src/api/client.ts</remember>
-    ↓
-Permanently loaded on session start
-    ↓
-Never lost through compaction
-```
-
-Or use `/note` to save discoveries manually:
-
-```bash
-/note Project uses PostgreSQL with Prisma ORM
-```
-
-#### 6. Structured Task Tracking (PRD Support)
-
-**Ralph Loop now uses Product Requirements Documents:**
-
-```bash
-/ralph-init "implement OAuth with multiple providers"
-    ↓
-Auto-creates PRD with user stories
-    ↓
-Each story: description + acceptance criteria + pass/fail
-    ↓
-Ralph loops until ALL stories pass
-```
-
-#### 7. Intelligent Continuation
-
-**Tasks complete before Claude stops:**
-
-```
-You: "Implement user dashboard"
-    ↓
-Claude: "I'm activating ralph-loop to ensure completion"
-    ↓
-Creates todo list, works through each item
-    ↓
-Only stops when EVERYTHING is verified complete
-```
-
-### Backward Compatibility Note
-
-**Note**: v3.0 does not maintain backward compatibility with v2.x naming. You must complete the migration steps above for the new version to work correctly.
-
----
-
-## v3.0 → v3.1: Notepad Wisdom & Enhanced Features
-
-### Overview
-
-Version 3.1 is a minor release adding powerful new features while maintaining full backward compatibility with v3.0.
-
-### What's New
-
-#### 1. Notepad Wisdom System
-
-Plan-scoped wisdom capture for learnings, decisions, issues, and problems.
-
-**Location:** `.omg/notepads/{plan-name}/`
-
-| File           | Purpose                            |
-| -------------- | ---------------------------------- |
-| `learnings.md` | Technical discoveries and patterns |
-| `decisions.md` | Architectural and design decisions |
-| `issues.md`    | Known issues and workarounds       |
-| `problems.md`  | Blockers and challenges            |
-
-**API:**
-
-- `initPlanNotepad()` - Initialize notepad for a plan
-- `addLearning()` - Record technical discoveries
-- `addDecision()` - Record architectural choices
-- `addIssue()` - Record known issues
-- `addProblem()` - Record blockers
-- `getWisdomSummary()` - Get summary of all wisdom
-- `readPlanWisdom()` - Read full wisdom for context
-
-#### 2. Delegation Categories
-
-Semantic task categorization that auto-maps to model tier, temperature, and thinking budget.
-
-| Category             | Tier   | Temperature | Thinking | Use For                                         |
-| -------------------- | ------ | ----------- | -------- | ----------------------------------------------- |
-| `visual-engineering` | HIGH   | 0.7         | high     | UI/UX, frontend, design systems                 |
-| `ultrabrain`         | HIGH   | 0.3         | max      | Complex reasoning, architecture, deep debugging |
-| `artistry`           | MEDIUM | 0.9         | medium   | Creative solutions, brainstorming               |
-| `quick`              | LOW    | 0.1         | low      | Simple lookups, basic operations                |
-| `writing`            | MEDIUM | 0.5         | medium   | Documentation, technical writing                |
-
-**Auto-detection:** Categories detect from prompt keywords automatically.
-
-#### 3. Directory Diagnostics Tool
-
-Project-level type checking via `lsp_diagnostics_directory` tool.
-
-**Strategies:**
-
-- `auto` (default) - Auto-selects best strategy, prefers tsc when tsconfig.json exists
-- `tsc` - Fast, uses TypeScript compiler
-- `lsp` - Fallback, iterates files via Language Server
-
-**Usage:** Check entire project for errors before commits or after refactoring.
-
-#### 4. Session Resume
-
-Background agents can be resumed with full context via `resume-session` tool.
-
-### Migration Steps
-
-Version 3.1 is a drop-in upgrade. No migration required!
-
-```bash
-npm update -g oh-my-copilot
-```
-
-All existing configurations, plans, and workflows continue working unchanged.
-
-### New Tools Available
-
-Once upgraded, agents automatically gain access to:
-
-- Notepad wisdom APIs (read/write wisdom during execution)
-- Delegation categories (automatic categorization)
-- Directory diagnostics (project-level type checking)
-- Session resume (recover background agent state)
-
----
-
-## v3.3.x → v3.4.0: Parallel Execution & Advanced Workflows
-
-### Overview
-
-Version 3.4.0 introduces powerful parallel execution modes and advanced workflow orchestration while maintaining full backward compatibility with v3.3.x.
-
-### What's New
-
-#### 1. Pipeline: Sequential Agent Chaining
-
-Chain agents with data passing between stages:
-
-```bash
-/pipeline explore:haiku -> architect:opus -> executor:sonnet
-```
-
-**Built-in Presets:**
-
-- `review` - explore → architect → critic → executor
-- `implement` - planner → executor → tdd-guide
-- `debug` - explore → architect → debugger
-- `research` - parallel(document-specialist, explore) → architect → writer
-- `refactor` - explore → architect → executor (with model="opus") → qa-tester
-- `security` - explore → security-reviewer → executor
-
-#### 4. Unified Cancel Command
-
-Smart cancellation that auto-detects active mode:
-
-```bash
-/cancel
-# Or just say: "stop", "cancel", "abort"
-```
-
-**Auto-detects and cancels:** autopilot, ralph, ultrawork, pipeline (ultraqa is retired; stale pre-5.0.0 `ultraqa-state.json` is still cleared)
-
-**Deprecation Notice:**
-Individual cancel commands are deprecated but still work:
-
-- `/cancel-ralph` (deprecated)
-- `/cancel-ultraqa` (deprecated)
-- `/cancel-ultrawork` (deprecated)
-- `/cancel-autopilot` (deprecated)
-
-Use `/cancel` instead.
-
-#### 6. Explore-High Agent
-
-Opus-powered architectural search for complex codebase exploration:
-
-```typescript
-Task(
-  (subagent_type = "oh-my-copilot:explore"),
-  (model = "opus"),
-  (prompt = "Find all authentication-related code patterns..."),
-);
-```
-
-**Best for:** Architectural analysis, cross-cutting concerns, complex refactoring planning
-
-#### 7. State Management Standardization
-
-State files now use standardized paths:
-
-**Standard paths:**
-
-- Local: `.omg/state/{name}.json`
-- Global: `~/.omg/state/{name}.json`
-
-Legacy locations are auto-migrated on read.
-
-#### 8. Keyword Conflict Resolution
-
-When multiple execution mode keywords are present:
-
-**Conflict Resolution Priority:**
-| Priority | Condition | Result |
-|----------|-----------|--------|
-| 1 (highest) | Single explicit keyword | That mode wins |
-| 2 | Generic "fast"/"parallel" only | Read from config (`defaultExecutionMode`) |
-| 3 (lowest) | No config file | Default to `ultrawork` |
-
-**Explicit mode keywords:** `ulw`, `ultrawork`
-**Generic keywords:** `fast`, `parallel`
-
-Users set their default mode preference via `/omc-setup`.
-
-### Migration Steps
-
-Version 3.4.0 is a drop-in upgrade. No migration required!
-
-```bash
-npm update -g oh-my-copilot
-```
-
-All existing configurations, plans, and workflows continue working unchanged.
-
-### New Configuration Options
-
-#### Default Execution Mode
-
-Set your preferred execution mode in `${COPILOT_HOME:-~/.copilot}/.omc-config.json`:
-
-```json
-{
-  "defaultExecutionMode": "ultrawork"
-}
-```
-
-When you use generic keywords like "fast" or "parallel" without explicit mode keywords, this setting determines which mode activates.
-
-### Breaking Changes
-
-None. All v3.3.x features and commands continue to work in v3.4.0.
-
-### New Tools Available
-
-Once upgraded, you automatically gain access to:
-
-- Ultrapilot (parallel autopilot)
-- Swarm coordination
-- Pipeline workflows
-- Unified cancel command
-- Explore-high agent
-
-### Best Practices for v3.4.0
-
-#### When to Use Each Mode
-
-| Scenario                | Recommended Mode | Why                                            |
-| ----------------------- | ---------------- | ---------------------------------------------- |
-| Multi-component systems | `team N:executor` | Parallel workers handle independent components |
-| Many small fixes        | `team N:executor` | Atomic task claiming prevents duplicate work   |
-| Sequential dependencies | `pipeline`        | Data passes between stages                     |
-| Single complex task     | `autopilot`      | Full autonomous execution                      |
-| Must complete           | `ralph`          | Persistence guarantee                          |
-
-#### Keyword Usage
-
-**Explicit mode control (v3.4.0):**
-
-```bash
-"ulw: fix all errors"           # ultrawork (explicit)
-"fast: implement feature"       # reads defaultExecutionMode config
-```
-
-**Natural language (still works):**
-
-```bash
-"don't stop until done"         # ralph
-"parallel execution"            # reads defaultExecutionMode
-"build me a todo app"           # autopilot
-```
-
-### Verification
-
-After upgrading, verify new features:
-
-1. **Check CLI installation, if you use the npm CLI surface**:
-
-   ```bash
-   npm list -g oh-my-copilot
-   ```
-
-2. **Test unified cancel**:
-
-   ```bash
-   /cancel
-   ```
-
-3. **Check state directory**:
-   ```bash
-   ls -la .omg/state/
-   ```
-
----
-
-## v3.x → v4.0: Major Architecture Overhaul
-
-### Overview
-
-Version 4.0 is a complete architectural redesign focusing on scalability, maintainability, and developer experience.
-
-### What's Coming
-
-⚠️ **This section is under active development as v4.0 is being built.**
-
-#### Planned Changes
-
-1. **Modular Architecture**
-   - Plugin system for extensibility
-   - Core/extension separation
-   - Better dependency management
-
-2. **Enhanced Agent System**
-   - Improved agent lifecycle management
-   - Better error recovery
-   - Performance optimizations
-
-3. **Improved Configuration**
-   - Unified config schema
-   - Better validation
-   - Migration tooling
-
-4. **Breaking Changes**
-   - TBD based on development progress
-   - Full migration guide will be provided
-
-### Migration Path (Coming Soon)
-
-Detailed migration instructions will be provided when v4.0 reaches release candidate status.
-
-Expected timeline: Q1 2026
-
-### Stay Updated
-
-- Watch the [GitHub repository](https://github.com/RobinNorberg/oh-my-copilot) for announcements
-- Check [CHANGELOG.md](../CHANGELOG.md) for detailed release notes
-- Join discussions in GitHub Issues
-
----
-
-## Common Scenarios Across Versions
-
-### Scenario 1: Quick Implementation Task
-
-**2.x Workflow:**
-
-```
-/ultrawork "implement the todo list feature"
-```
-
-**3.0+ Workflow:**
-
-```
-"implement the todo list feature quickly"
-    ↓
-Claude: "I'm activating ultrawork for maximum parallelism"
-```
-
-**Result:** Same outcome, more natural interaction.
-
-### Scenario 2: Complex Debugging
-
-**2.x Workflow:**
-
-```
-/ralph "debug the memory leak"
-```
-
-**3.0+ Workflow:**
-
-```
-"there's a memory leak in the worker process - don't stop until we fix it"
-    ↓
-Claude: "I'm activating ralph-loop to ensure completion"
-```
-
-**Result:** Ralph-loop with more context from your natural language.
-
-### Scenario 3: Strategic Planning
-
-**2.x Workflow:**
-
-```
-/planner "design the new authentication system"
-```
-
-**3.0+ Workflow:**
-
-```
-"plan the new authentication system"
-    ↓
-Claude: "I'm starting a planning session"
-    ↓
-Interview begins automatically
-```
-
-**Result:** Planning interview triggered by natural language.
-
-### Scenario 4: Stopping Work
-
-**2.x Workflow:**
-
-```
-/cancel-ralph
-```
-
-**3.0+ Workflow:**
-
-```
-"stop"
-```
-
-**Result:** Claude intelligently cancels the active operation.
-
----
-
-## Configuration Options
-
-### Project-Scoped Configuration (Recommended)
-
-Apply oh-my-copilot to current project only:
-
-```
-/omc-default
-```
-
-Creates: `./.claude/CLAUDE.md`
-
-### Global Configuration
-
-Apply to all Claude Code sessions:
-
-```
-/omc-default-global
-```
-
-Creates: `~/.claude/CLAUDE.md`
-
-**Precedence:** Project config overrides global if both exist.
-
 ---
 
 ## FAQ
@@ -2191,10 +1424,10 @@ Creates: `~/.claude/CLAUDE.md`
 A: No. Keywords are optional shortcuts. Claude auto-detects intent without them.
 
 **Q: Will my old commands break?**
-A: No. All commands continue to work across minor versions (3.0 → 3.1). Major version changes (3.x → 4.0) will provide migration paths.
+A: Commands removed in a major release are listed in that release's section above. The 5.0.0 removals are in [v4.x → v5.0: Workflow Retirement](#v4x--v50-workflow-retirement).
 
 **Q: What if I like explicit commands?**
-A: Keep using them! `/ralph`, `/ultrawork`, and `/omc-plan` work. Note: `/planner` now redirects to `/omc-plan`.
+A: Keep using them! `/ralph`, `/autopilot`, and `/plan` work.
 
 **Q: How do I know what Claude is doing?**
 A: Claude announces major behaviors: "I'm activating ralph-loop..." or set up `/hud` for real-time status.
@@ -2210,7 +1443,7 @@ A: Keywords are explicit shortcuts. Natural language triggers auto-detection. Bo
 ## Need Help?
 
 - **Diagnose issues**: Run `/omc-doctor`
-- **See all commands**: Run `/omc-help`
+- **See all commands**: See the command list in [REFERENCE.md](REFERENCE.md)
 - **View real-time status**: Run `/hud setup`
 - **Review detailed changelog**: See [CHANGELOG.md](../CHANGELOG.md)
 - **Report bugs**: [GitHub Issues](https://github.com/Yeachan-Heo/oh-my-claudecode/issues)
@@ -2221,7 +1454,7 @@ A: Keywords are explicit shortcuts. Natural language triggers auto-detection. Bo
 
 Now that you understand the migration:
 
-1. **For immediate impact**: Start using keywords (`ralph`, `ulw`, `plan`) in your work
+1. **For immediate impact**: Start using keywords (`autopilot`, `ralplan`, `tdd`) in your work
 2. **For full power**: Read [docs/CLAUDE.md](CLAUDE.md) to understand orchestration
 3. **For advanced usage**: Check [docs/ARCHITECTURE.md](ARCHITECTURE.md) for deep dives
 4. **For team onboarding**: Share this guide with teammates

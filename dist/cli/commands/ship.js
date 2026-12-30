@@ -564,4 +564,3 @@ export function shipCommand(execImpl = defaultExec, loadShipConfig = shipConfig,
     }));
     return cmd;
 }
-//# sourceMappingURL=ship.js.map

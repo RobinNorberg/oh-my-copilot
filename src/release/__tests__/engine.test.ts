@@ -207,7 +207,7 @@ describe('omg release engine (scripted git/gh/npm, no network)', () => {
       write('.claude-plugin/plugin.json', '{\n  "version": "5.12.1"\n}\n');
       write('plugin.json', '{\n  "version": "5.12.1"\n}\n');
       write('.claude-plugin/marketplace.json', '{"plugins":[{"version": "5.12.1"}],\n"version": "5.12.1"}\n');
-      for (const f of ['docs/CLAUDE.md', 'CLAUDE.md', '.github/CLAUDE.md', 'tests/fixtures/prompt-projection/claude-managed-block.golden']) {
+      for (const f of ['docs/CLAUDE.md', 'CLAUDE.md', 'tests/fixtures/prompt-projection/claude-managed-block.golden']) {
         write(f, 'head\n<!-- OMC:VERSION:5.12.1 -->\nbody\n');
       }
       write('.github/upstream-port.json', '{\n  "upstream_sha": "abc",\n  "fork_version": "5.12.1"\n}\n');

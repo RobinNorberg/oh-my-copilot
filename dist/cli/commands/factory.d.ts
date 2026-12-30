@@ -272,4 +272,3 @@ export declare function migrateFactoryRoutes(options?: {
     confirm?: (question: string) => Promise<boolean>;
     now?: Date;
 }): Promise<FactoryInitResult>;
-//# sourceMappingURL=factory.d.ts.map

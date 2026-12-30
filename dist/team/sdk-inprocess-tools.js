@@ -27,7 +27,8 @@
  * `cleanup` is the MCP server's shutdown cleanup (standalone-server.ts): the
  * owned Python REPL bridges and the LSP clients. The host runs it on teardown.
  */
-import { callTool, getEnabledTools, zodToJsonSchema } from '../mcp/tool-registry.js';
+import { callTool, getEnabledTools } from '../mcp/tool-registry.js';
+import { zodToJsonSchema } from '../tools/zod-json-schema.js';
 import { cleanupOwnedBridgeSessions } from '../tools/python-repl/bridge-manager.js';
 import { disconnectAll as disconnectAllLsp } from '../tools/lsp/index.js';
 /**
@@ -76,4 +77,3 @@ export function buildSdkInProcessTools(sdkModule, serverName, excludedTools, dis
     }));
     return { tools, disabledMcpServer: serverName, cleanup: cleanupInProcessTools };
 }
-//# sourceMappingURL=sdk-inprocess-tools.js.map

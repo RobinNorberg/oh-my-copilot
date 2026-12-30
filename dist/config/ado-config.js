@@ -26,4 +26,3 @@ export function getAdoConfig(dir) {
     const config = readOmpConfig(dir);
     return config?.ado ?? {};
 }
-//# sourceMappingURL=ado-config.js.map

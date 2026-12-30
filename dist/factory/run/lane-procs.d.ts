@@ -93,4 +93,3 @@ export declare function parseProcStat(stat: string): {
     start: bigint;
 } | null;
 export declare const defaultLaneProcsDeps: LaneProcsDeps;
-//# sourceMappingURL=lane-procs.d.ts.map

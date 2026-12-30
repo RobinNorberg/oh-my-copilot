@@ -78,4 +78,3 @@ export function clearAttemptHistory(directory, sessionId, taskId) {
         writeAttemptHistory(directory, history, sessionId);
     }
 }
-//# sourceMappingURL=attempt-tracker.js.map

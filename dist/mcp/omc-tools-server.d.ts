@@ -1,7 +1,7 @@
 /**
  * OMC Tools Server - tool-name registry and stdio server config for Agent SDK hosts
  *
- * Exposes the OMC custom tools (LSP, AST, python_repl, skills, state, ...) to
+ * Exposes the tools of the standalone registry (tool-registry.ts) to
  * local Node.js Agent SDK integrations as the "t" MCP server. The server is
  * the shipped standalone stdio bundle (bridge/mcp-server.cjs), so this module
  * needs no Agent SDK at runtime. This is not a VS Code extension host or CI
@@ -53,4 +53,3 @@ export declare function getOmcToolNames(options?: ToolNameFilterOptions): string
  * Test-only helper for deterministic category-filter verification independent of env startup state.
  */
 export declare function _getAllToolNamesForTests(options?: ToolNameFilterOptions): string[];
-//# sourceMappingURL=omc-tools-server.d.ts.map

@@ -605,4 +605,3 @@ export function scanForSecrets(text, options = {}) {
     }
     return hits.sort((a, b) => a.index - b.index);
 }
-//# sourceMappingURL=redact.js.map

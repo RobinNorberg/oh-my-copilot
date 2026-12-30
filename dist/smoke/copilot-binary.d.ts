@@ -24,4 +24,3 @@ export declare const LATEST_DOCUMENTED_COPILOT_VERSION = "1.0.103";
 export declare function compareCopilotVersions(a: string, b: string): number;
 /** Extract `x.y.z` from `copilot --version` output ("GitHub Copilot CLI 1.0.91."). */
 export declare function parseCopilotVersion(output: string): string | null;
-//# sourceMappingURL=copilot-binary.d.ts.map

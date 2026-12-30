@@ -104,4 +104,3 @@ export const createLocalForge = (exec, cwd, config, options) => {
         limitations: () => localForgeLimitations(),
     };
 };
-//# sourceMappingURL=index.js.map

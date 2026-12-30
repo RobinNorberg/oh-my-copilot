@@ -76,4 +76,3 @@ export declare function seedUltragoal(input: Pick<CliScenarioInput, 'root' | 'pr
 export declare function runCliScenario(input: CliScenarioInput): Promise<Omit<ScenarioRun, 'logText'> & {
     wedged: boolean;
 }>;
-//# sourceMappingURL=copilot-cli-scenarios.d.ts.map

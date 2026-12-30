@@ -80,4 +80,3 @@ export function resolveCachedOmcUpdate(cached, installedVersion, channel, compar
         return null;
     return { latestVersion: cached.latestVersion, source: channel };
 }
-//# sourceMappingURL=update-hint.js.map

@@ -26,6 +26,7 @@ import { readFileSync, existsSync, mkdtempSync, rmSync, writeFileSync, chmodSync
 import { join } from "path";
 import { tmpdir } from "os";
 import { describe, it, expect } from "vitest";
+import { syncPersistedSetupVersion } from "../../src/installer/index.js";
 
 const REPO_ROOT = join(import.meta.dirname, "../..");
 const PHASES_DIR = join(REPO_ROOT, "skills", "omc-setup", "phases");
@@ -186,6 +187,7 @@ describe("setup phases drift enforcement (issue #3871)", () => {
     const snippet = phase.match(/## Step 2\.4:[\s\S]*?```bash\n([\s\S]*?)\n```/)?.[1];
     expect(snippet, "Step 2.4 must keep an executable cleanup snippet").toBeTruthy();
     const root = mkdtempSync(join(tmpdir(), "setup-drift-cleanup-"));
+    const env = { ...process.env, OMC_SETUP_PLUGIN_ROOT: REPO_ROOT };
     const original = JSON.stringify({ silentAutoUpdate: false, defaultExecutionMode: "ultrawork" }, null, 2) + "\n";
     try {
       const config = join(root, ".omc-config.json");
@@ -381,4 +383,5 @@ describe("setup phases drift enforcement (issue #3871)", () => {
     // The resolution step the placeholder depends on, with its stop message.
     expect(skillMd).toMatch(/## Plugin Root[\s\S]*Base directory for this skill[\s\S]*scripts\/setup-config\.mjs` exists[\s\S]*copilot plugin marketplace add RobinNorberg\/oh-my-copilot/);
   });
+
 });

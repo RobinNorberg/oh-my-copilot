@@ -13,6 +13,9 @@
  *     Unknown alias -> omitted, so the agent inherits the session model.
  *   - `disallowedTools` -> `tools` allowlist of native Copilot tool names
  *     (Claude names like `Bash` silently drop the Windows shell).
+ *   - `tools` (Claude allowlist): `task` is dropped from the Copilot allowlist when
+ *     the list grants neither `Agent` nor `Task`. Everything else comes from
+ *     `disallowedTools`; the list is checked so a new Claude tool name throws.
  *   - `level`: dropped (Claude-only).
  *   - Every agent except `explore` and `document-specialist` gets
  *     `include-custom-instructions: true` so it sees AGENTS.md/CLAUDE.md as a
@@ -75,6 +78,12 @@ export const NO_COPILOT_COUNTERPART = new Set([
   'Artifact', 'ArtifactComments', 'ArtifactData', 'ArtifactCheck',
   'mcp__ccd_turn__*', 'mcp__ccd_session__*', 'mcp__visualize__*', 'mcp__Claude_Browser__*',
 ]);
+/** Claude tool names an agent's `tools` allowlist may hold (upstream #5575). */
+export const KNOWN_ALLOWED_TOOLS = new Set([
+  'Read', 'Grep', 'Glob', 'Bash', 'WebFetch', 'WebSearch', 'ToolSearch', 'SendMessage',
+  'TaskList', 'TaskGet', 'TaskUpdate', 'Agent', 'Task',
+  'mcp__plugin_oh-my-copilot_t__*', 'mcp__t__*', 'mcp__Claude_Browser__*',
+]);
 const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---\n/;
 const KEY_LINE_PATTERN = /^([A-Za-z][\w-]*):\s*(.*)$/;
 
@@ -83,6 +92,7 @@ export function buildCopilotAgent(sourceText, fileName = 'agent') {
   if (!match) throw new Error(`agents/${fileName}: missing "---" frontmatter`);
   const body = sourceText.slice(match[0].length);
   const out = [];
+  let mayDelegate = true;
   let agentName = fileName.replace(/\.md$/, '');
   for (const line of match[1].split('\n')) {
     const keyLine = KEY_LINE_PATTERN.exec(line);
@@ -103,8 +113,19 @@ export function buildCopilotAgent(sourceText, fileName = 'agent') {
         if (models) out.push(`models: ${JSON.stringify(models)}`);
         break;
       }
+      case 'tools': {
+        const allowed = value.split(',').map(t => t.trim()).filter(Boolean);
+        const unknown = allowed.find(tool => !KNOWN_ALLOWED_TOOLS.has(tool));
+        if (unknown) throw new Error(`agents/${fileName}: unmapped allowed tool "${unknown}"`);
+        // The Copilot allowlist is written by the disallowedTools line that follows.
+        if (!/^disallowedTools:.*\bWrite\b.*\bEdit\b/m.test(match[1])) {
+          throw new Error(`agents/${fileName}: a tools allowlist needs disallowedTools with Write and Edit`);
+        }
+        mayDelegate = allowed.includes('Agent') || allowed.includes('Task');
+        break;
+      }
       case 'disallowedTools': {
-        const removed = new Set();
+        const removed = new Set(mayDelegate ? [] : ['task']);
         let mappedAny = false;
         for (const tool of value.split(',').map(t => t.trim()).filter(Boolean)) {
           if (NO_COPILOT_COUNTERPART.has(tool)) continue;

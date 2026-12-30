@@ -86,4 +86,3 @@ export function renderCopilotModel(name, labels = DEFAULT_HUD_LABELS) {
         return null;
     return cyan(`${labels.model}:[${truncateToWidth(trimmed, 40)}]`);
 }
-//# sourceMappingURL=model.js.map

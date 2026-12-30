@@ -34,4 +34,3 @@ export interface RalphVerdictShadowArgs {
  * degrade inside the resolver and fall back to the twin.
  */
 export declare function applyRalphVerdictShadow(args: RalphVerdictShadowArgs): Promise<boolean>;
-//# sourceMappingURL=jev-shadow.d.ts.map
