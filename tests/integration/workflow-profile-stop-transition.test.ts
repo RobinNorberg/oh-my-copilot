@@ -53,6 +53,7 @@ describe('canonical workflow stage prompt serialization', () => {
       const installed = resolveInstalledWorkflowStagePrompt(stage, task);
       expect(installed).not.toContain('__OMC_SKILL_SLASH_');
       expect(installed).not.toContain('/oh-my-copilot:');
+      expect(installed).toBe(resolveCanonicalWorkflowStagePrompt(stage, task)!.replaceAll('/oh-my-copilot:', '/'));
     }
     expect(resolveInstalledWorkflowStagePrompt('ralplan', task)).toContain('/ralplan');
     const builder = readFileSync(join(root, 'scripts/build-workflow-stage-prompts.mjs'), 'utf8');

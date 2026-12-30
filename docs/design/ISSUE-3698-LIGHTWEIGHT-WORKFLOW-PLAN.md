@@ -75,7 +75,7 @@ user text / slash command
   -> generated projections / package install
 
 current paths:
-  templates/hooks/* -> scripts/plugin-setup.mjs -> hooks/hooks.json
+  hooks/hooks.json -> scripts/run.cjs -> scripts/*.mjs (plugin); templates/hooks/* -> src/installer (standalone)
   src/hooks/bridge.ts -> src/hooks/* handlers -> state/lock/cleanup helpers
   skills/* + commands/* -> prompt/keyword routing -> mode hooks
   src/agents/definitions.ts + prompt-sections/* -> generated coordinator/stage artifacts

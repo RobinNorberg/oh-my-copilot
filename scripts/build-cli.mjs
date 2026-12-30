@@ -16,8 +16,6 @@ const sharedExternal = [
   '@ast-grep/napi', 'node:sqlite',
   // Optional, undeclared package lazy-loaded by graph agent nodes; never bundle it
   '@anthropic-ai/claude-agent-sdk',
-  // Avoid bundling jsonc-parser's UMD internals
-  'jsonc-parser',
   // Avoid bundling the Agent SDK and its vulnerable fast-uri in the CLI bundle.
   '@anthropic-ai/claude-agent-sdk',
 ];
@@ -49,6 +47,9 @@ const cliConfig = {
   define: {
     'import.meta.url': 'importMetaUrl',
   },
+  // Prefer ESM entry points: jsonc-parser's UMD entry hides its requires from
+  // esbuild. It must be bundled, a plugin install has no node_modules.
+  mainFields: ['module', 'main'],
   alias: { 'zod/v4': 'zod' },
   external: sharedExternal,
 };

@@ -196,8 +196,6 @@
   "src/__tests__/permission-handler-runtime-entrypoint.test.ts": 745,
   "src/__tests__/pipeline-orchestrator.test.ts": 794,
   "src/__tests__/pipeline-signal-regex-escape.test.ts": 127,
-  "src/__tests__/plugin-setup-deps.test.ts": 303,
-  "src/__tests__/plugin-setup-devpaths.test.ts": 134,
   "src/__tests__/plugin-shipping-surface.test.ts": 36218,
   "src/__tests__/plugin-skill-budget.test.ts": 402,
   "src/__tests__/post-tool-rules-injector.test.ts": 593,

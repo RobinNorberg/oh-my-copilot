@@ -324,12 +324,12 @@ describe('keyword-detector.mjs mode-message dispatch', () => {
   it('drops code-editing modes when the prompt forbids implementation, unless it is a slash command', () => {
     const ctx = (p: string) => runKeywordDetector(p).hookSpecificOutput?.additionalContext ?? '';
     expect(ctx('ralph: review the auth module. Read-only review, no code changes.')).not.toContain('RALPH');
-    expect(ctx('/oh-my-copilot:ralph review src/auth.ts, no code changes')).toContain('RALPH');
+    expect(ctx('/oh-my-copilot:ralph review auth, no code changes')).toContain('RALPH');
   });
 
   it.each([
     ['ralph: fix the cron in src/cron.ts.\nRead the workflow docs first.', 'RALPH'],
-    ['/oh-my-copilot:ralph fix the cron in src/cron.ts.\nRead the workflow docs first.', 'RALPH'],
+    ['/oh-my-copilot:ralph fix the cron.\nRead the workflow docs first.', 'RALPH'],
     ['autopilot: lot 2.\nRead the docs first.', 'AUTOPILOT'],
     ['ralplan: plan the lot.\nRead the docs first.', 'RALPLAN'],
     ['ralph: fix M-4 in src/m4.ts.\nSteps: red → green.', 'RALPH'],
@@ -935,7 +935,7 @@ diff --git a/a b/b
 
   it('still activates ralph for explicit imperative prompts from issue #3162', () => {
     const cases = [
-      { prompt: '/ralph fix parser in src/parser.ts', mode: 'ralph' },
+      { prompt: '/ralph fix parser', mode: 'ralph' },
       { prompt: 'run ralph on this issue #42', mode: 'ralph' },
       { prompt: '랄프 켜 src/app.ts', mode: 'ralph' },
     ] as const;
@@ -1713,7 +1713,7 @@ describe('keyword-detector.mjs #4551 regression tests', () => {
         execFileSync('git', ['init', '--quiet'], { cwd, stdio: 'pipe' });
 
         const output = runKeywordDetector(
-          '/oh-my-copilot:ralph 按 src/REQUIREMENTS.md 完成第 4 阶段',
+          '/oh-my-copilot:ralph 按 REQUIREMENTS.md 完成第 4 阶段',
           cwd,
           sessionId,
         );
@@ -1910,6 +1910,25 @@ describe('keyword-detector script: ralph RALPLAN gate (issue #997)', () => {
     const { context, ralphState } = detectInFreshRepo('ralph: fix this', 'session-ralph-gate-on');
 
     expect(context.startsWith(`${RALPLAN_GATE_NOTE}\n\n`)).toBe(true);
+    expect(context).toContain('[MAGIC KEYWORD: RALPLAN]');
+    expect(context).not.toContain('[MAGIC KEYWORD: RALPH]');
+    expect(ralphState).toBe(false);
+  });
+
+  // The mode-message tests above name a file or an issue, because this gate redirects their short forms.
+  it.each([
+    'ralph this',
+    'ralph this task',
+    'ralph fix parser',
+    'ralph fix the tests',
+    'run ralph on this issue',
+    'ralph: fix the cron.\nRead the workflow docs first.',
+    'ralph: fix the login bug; 결과 알려줘',
+    '랄프 켜',
+    'ラルフ 起動',
+  ])('redirects the short prose request %j to ralplan', (prompt) => {
+    const { context, ralphState } = detectInFreshRepo(prompt, 'session-ralph-gate-short');
+
     expect(context).toContain('[MAGIC KEYWORD: RALPLAN]');
     expect(context).not.toContain('[MAGIC KEYWORD: RALPH]');
     expect(ralphState).toBe(false);

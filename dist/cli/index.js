@@ -107,6 +107,19 @@ function warnDeprecatedCommand(name, replacement) {
     const instead = replacement ? ` Use \`${replacement}\` instead.` : '';
     console.error(chalk.yellow(`[omc] \`omg ${name}\` is deprecated and will be removed in the next major.${instead}`));
 }
+// The session library is not bundled into the CLI and needs the npm dependencies,
+// which a plugin install does not have.
+async function importSessionLibrary() {
+    try {
+        return await import('../index.js');
+    }
+    catch (error) {
+        if (error.code !== 'ERR_MODULE_NOT_FOUND')
+            throw error;
+        console.error(chalk.red('This command needs the npm install of oh-my-copilot: npm install -g oh-my-copilot'));
+        process.exit(1);
+    }
+}
 const program = new Command();
 // Win32 platform warning - OMC requires tmux which is not available on native Windows
 warnIfWin32();
@@ -638,7 +651,7 @@ Examples:
   $ omg info                     Show agents, features, and MCP servers`)
     .action(async () => {
     warnDeprecatedCommand('info');
-    const { createOmcSessionAsync } = await import('../index.js');
+    const { createOmcSessionAsync } = await importSessionLibrary();
     const session = await createOmcSessionAsync();
     console.log(chalk.blue.bold('\nOh-My-Copilot System Information\n'));
     console.log(chalk.gray('━'.repeat(50)));
@@ -680,7 +693,7 @@ Examples:
   $ omg test-prompt "analyze this code"     Test prompt enhancement`)
     .action(async (prompt) => {
     warnDeprecatedCommand('test-prompt');
-    const { createOmcSessionAsync } = await import('../index.js');
+    const { createOmcSessionAsync } = await importSessionLibrary();
     const session = await createOmcSessionAsync();
     console.log(chalk.blue('Original prompt:'));
     console.log(chalk.gray(prompt));

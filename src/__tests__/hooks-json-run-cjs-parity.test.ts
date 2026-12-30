@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { delimiter, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -42,6 +42,9 @@ interface Outcome {
   changes: string[];
 }
 
+const IS_WIN = process.platform === 'win32';
+// Windows needs these to start node, git and cmd.
+const WIN_ENV_NAMES = ['PATH', 'SystemRoot', 'ComSpec', 'PATHEXT'];
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUN_CJS = join(REPO_ROOT, 'scripts', 'run.cjs');
 const PLUGIN_ROOT_VAR = '${CLAUDE_PLUGIN_ROOT}';
@@ -162,9 +165,15 @@ function hookCommands() {
   })));
 }
 
+// A Windows path also shows up JSON-escaped (once or twice) and with forward slashes.
+function baseForms(base: string): string[] {
+  if (!IS_WIN) return [base];
+  const escaped = base.replaceAll('\\', '\\\\');
+  return [escaped.replaceAll('\\', '\\\\'), escaped, base, base.replaceAll('\\', '/')];
+}
+
 function normalize(text: string, base: string): string {
-  return text
-    .split(base).join('<SB>')
+  return baseForms(base).reduce((out, form) => out.split(form).join('<SB>'), text)
     .replace(/\d{4}-\d\d-\d\dT\d\d[:-]\d\d[:-]\d\d(?:[.-]\d+)?Z?/g, '<TS>')
     .replace(/\b1[78]\d{8,11}\b/g, '<EPOCH>')
     .replace(/"(pid|t|durationMs|duration_ms|elapsedMs|ms|lastAccessed|uptime)":\s*[\d.]+/g, '"$1":<N>')
@@ -222,11 +231,20 @@ function changesBetween(before: Map<string, string>, after: Map<string, string>)
   return changes.sort();
 }
 
+// Windows cannot delete a directory while a detached child still runs in it, so wait for the child to end.
+function removeSandbox(base: string): void {
+  const deadline = Date.now() + (IS_WIN ? 30_000 : 0);
+  for (;;) {
+    try { rmSync(base, { recursive: true, force: true }); return; } catch (error) { if (Date.now() >= deadline) throw error; }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+}
+
 // Fresh sandbox built from scratch: no inherited environment except the explicit PATH.
 // The path is the same for every run of a scenario: hooks hash absolute paths (session-end scopeKey).
 function runOnce(scenario: Scenario, mode: 'run' | 'direct' | 'empty'): Outcome {
   const base = join(realpathSync(tmpdir()), `omc-parity-${process.pid}-${scenario.id}`);
-  rmSync(base, { recursive: true, force: true });
+  removeSandbox(base);
   mkdirSync(base);
   try {
     const home = join(base, 'home');
@@ -239,7 +257,7 @@ function runOnce(scenario: Scenario, mode: 'run' | 'direct' | 'empty'): Outcome 
     write(join(proj, 'AGENTS.md'), '# Rules\n\nUse 2 spaces.\n');
     for (const seed of scenario.seed ?? []) SEEDS[seed](home, proj);
     const env: Record<string, string> = {
-      PATH: `${dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin`,
+      PATH: [dirname(process.execPath), '/usr/local/bin', '/usr/bin', '/bin'].join(delimiter),
       HOME: home,
       LANG: 'C.UTF-8',
       TMPDIR: tmp,
@@ -248,13 +266,17 @@ function runOnce(scenario: Scenario, mode: 'run' | 'direct' | 'empty'): Outcome 
       CLAUDE_PLUGIN_DATA: join(home, '.claude', 'plugins', 'data', 'oh-my-copilot-omc'),
       GIT_CONFIG_GLOBAL: '/dev/null',
       GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t',
+      ...(IS_WIN ? {
+        ...Object.fromEntries(WIN_ENV_NAMES.map(name => [name, process.env[name] ?? ''])),
+        USERPROFILE: home, APPDATA: join(home, 'AppData', 'Roaming'), LOCALAPPDATA: join(home, 'AppData', 'Local'), TEMP: tmp, TMP: tmp,
+      } : {}),
       ...scenario.env,
     };
     execFileSync('git', ['init', '-q'], { cwd: proj, env });
     execFileSync('git', ['add', '-A'], { cwd: proj, env });
     execFileSync('git', ['commit', '-qm', 'init'], { cwd: proj, env });
 
-    const transcript = join(home, '.claude', 'projects', proj.replace(/[/.]/g, '-'), `${SESSION_ID}.jsonl`);
+    const transcript = join(home, '.claude', 'projects', proj.replace(/[/.:\\]/g, '-'), `${SESSION_ID}.jsonl`);
     const usage = { input_tokens: 1200, cache_read_input_tokens: 42000, cache_creation_input_tokens: 2000, output_tokens: 300 };
     write(transcript, [
       { type: 'user', sessionId: SESSION_ID, cwd: proj, uuid: 'u1', timestamp: '2026-12-15T20:00:01Z', message: { role: 'user', content: 'Fix the failing test in src/a.ts' } },
@@ -266,7 +288,7 @@ function runOnce(scenario: Scenario, mode: 'run' | 'direct' | 'empty'): Outcome 
       transcript_path: transcript,
       cwd: proj,
       permission_mode: 'default',
-      ...JSON.parse(JSON.stringify(scenario.payload).split('$PROJ').join(proj)),
+      ...JSON.parse(JSON.stringify(scenario.payload).split('$PROJ').join(JSON.stringify(proj).slice(1, -1))),
     });
     const argv = [...(mode === 'run' ? [RUN_CJS] : []), join(REPO_ROOT, 'scripts', scenario.script), ...(scenario.args ?? [])];
     const before = snapshot(base);
@@ -280,7 +302,7 @@ function runOnce(scenario: Scenario, mode: 'run' | 'direct' | 'empty'): Outcome 
       changes: changesBetween(before, after),
     };
   } finally {
-    rmSync(base, { recursive: true, force: true });
+    removeSandbox(base);
   }
 }
 
@@ -301,7 +323,7 @@ function firstAwaitInMain(script: string): string | undefined {
 
 const scenarioFor = (key: string) => SCENARIOS.filter(scenario => [scenario.script, ...(scenario.args ?? [])].join(' ') === key);
 
-describe.skipIf(process.platform === 'win32')('hooks/hooks.json through run.cjs matches direct execution', () => {
+describe('hooks/hooks.json through run.cjs matches direct execution', () => {
   beforeAll(() => {
     if (!existsSync(join(REPO_ROOT, 'dist', 'hooks'))) throw new Error('dist/hooks is missing; build dist first: npx tsc -p tsconfig.build.json');
   });

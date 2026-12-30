@@ -36,6 +36,8 @@ const WORKER_PROGRESS_WINDOW_MS = 10_000;
 // Never below two progress windows, so the ceiling cannot cut a live window short.
 // Also bounds the detached publisher's first manifest write, which has no progress to watch.
 const WORKER_HARD_CEILING_MS = Math.max(DETACHED_WORKER_CEILING_MS, WORKER_PROGRESS_WINDOW_MS) * 2;
+/** Default lock wait of withWikiLock (src/hooks/wiki/storage.ts). */
+const WIKI_LOCK_WAIT_MS = 5_000;
 const WIN_REAPER = [
   "const { rmSync } = require('node:fs');",
   'const deadline = Date.now() + 180_000;',
@@ -345,6 +347,28 @@ describe('SessionEnd run.cjs process exit regressions (#3477)', () => {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { actions: Record<string, { phase: string }> };
     expect(manifest.actions.callback.phase).toBe('deferred-best-effort');
     expect(manifest.actions.notification.phase).toBe('deferred-best-effort');
+  });
+
+  it.skipIf(!HAS_GENERATED_DIST)('session-end exits without waiting for a live wiki lock', async () => {
+    const cwd = createProject();
+    configureDeferredAdapters(cwd);
+    const wikiDir = join(getOmcRoot(cwd), 'wiki');
+    mkdirSync(wikiDir, { recursive: true });
+    writeFileSync(join(getOmcRoot(cwd), '.omc-config.json'), JSON.stringify({ wiki: { autoCapture: true } }));
+    writeFileSync(join(wikiDir, '.wiki-lock.lock'), JSON.stringify({ pid: process.pid, timestamp: Date.now() }));
+
+    // The runner gets more time than the 5 s wiki lock wait, so a hook that
+    // waits for the lock overruns the ceiling instead of being cut off.
+    const result = await runUntilClose(
+      join(REPO_ROOT, 'scripts', 'session-end.mjs'),
+      cwd,
+      validSessionEndInput(cwd, 'wiki-live-lock'),
+      WIKI_LOCK_WAIT_MS - 500,
+      { NODE_ENV: 'test', OMC_SESSION_END_TEST_FOREGROUND_TIMEOUT_MS: String(WIKI_LOCK_WAIT_MS * 2) },
+    );
+    expectPromptExit(result, WIKI_LOCK_WAIT_MS - 500);
+    const job = JSON.parse(readFileSync(join(getOmcRoot(cwd), 'state', 'session-end-jobs', 'wiki-live-lock.json'), 'utf-8')) as { producers: { wiki: { state: string } } };
+    expect(job.producers.wiki.state).toBe('sealed');
   });
 
   it('session-end loads the lean bootstraps, not the full SessionEnd index graph', () => {
