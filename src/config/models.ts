@@ -195,6 +195,16 @@ export function getDefaultModelLow(): string {
   return resolveTierModelFromEnv('LOW') || BUILTIN_TIER_MODEL_DEFAULTS.LOW;
 }
 
+/** The tier models set by env vars; a tier left to its built-in default is absent. */
+export function getEnvTierModels(): Partial<Record<ModelTier, string>> {
+  const models: Partial<Record<ModelTier, string>> = {};
+  for (const tier of ['LOW', 'MEDIUM', 'HIGH'] as const) {
+    const value = resolveTierModelFromEnv(tier);
+    if (value) models[tier] = value;
+  }
+  return models;
+}
+
 /**
  * Get all default tier models as a record.
  * Each call reads current env vars, so changes are reflected immediately.

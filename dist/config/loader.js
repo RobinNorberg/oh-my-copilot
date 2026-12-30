@@ -12,7 +12,7 @@ import { CANONICAL_TEAM_ROLES, KNOWN_AGENT_NAMES, } from "../shared/types.js";
 import { getConfigDir } from "../utils/paths.js";
 import { parseJsonc } from "../utils/jsonc.js";
 import { resolveProjectConfigPath } from "./project-config-path.js";
-import { getDefaultTierModels, BUILTIN_EXTERNAL_MODEL_DEFAULTS, shouldAutoForceInherit, } from "./models.js";
+import { getDefaultTierModels, getEnvTierModels, BUILTIN_EXTERNAL_MODEL_DEFAULTS, shouldAutoForceInherit, } from "./models.js";
 import { normalizeDelegationRole } from "../features/delegation-routing/types.js";
 import { isDeprecatedMcpProvider } from "../features/delegation-routing/index.js";
 /**
@@ -85,7 +85,8 @@ export function buildDefaultConfig() {
             forceInherit: false,
             escalationEnabled: true,
             maxEscalations: 2,
-            tierModels: { ...defaultTierModels },
+            // Built-in defaults are left out, so a tier set here is one the user chose.
+            tierModels: getEnvTierModels(),
             agentOverrides: {
                 architect: {
                     tier: "HIGH",

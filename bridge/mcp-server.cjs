@@ -37310,6 +37310,14 @@ function getDefaultModelMedium() {
 function getDefaultModelLow() {
   return resolveTierModelFromEnv("LOW") || BUILTIN_TIER_MODEL_DEFAULTS.LOW;
 }
+function getEnvTierModels() {
+  const models = {};
+  for (const tier of ["LOW", "MEDIUM", "HIGH"]) {
+    const value = resolveTierModelFromEnv(tier);
+    if (value) models[tier] = value;
+  }
+  return models;
+}
 function getDefaultTierModels() {
   return {
     LOW: getDefaultModelLow(),
@@ -37450,7 +37458,8 @@ function buildDefaultConfig() {
       forceInherit: false,
       escalationEnabled: true,
       maxEscalations: 2,
-      tierModels: { ...defaultTierModels },
+      // Built-in defaults are left out, so a tier set here is one the user chose.
+      tierModels: getEnvTierModels(),
       agentOverrides: {
         architect: {
           tier: "HIGH",
